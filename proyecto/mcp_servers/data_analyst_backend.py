@@ -26,7 +26,7 @@ from proyecto.metrics import Metrica
 from proyecto.metrics import catalogo_metricas as listar_catalogo_metricas
 from proyecto.metrics import obtener_metrica
 from proyecto.periods import resolver_periodo as resolver_periodo_determinista
-from proyecto.security.local_auth import audit, principal
+from proyecto.security.local_auth import audit, principal, traza_evaluacion
 
 load_dotenv()
 
@@ -75,9 +75,19 @@ Proceso:
 9. Antes de cerrar, usa verificar_cifras si quieres contrastar tu redacción
    contra los datos. No publiques cifras que no aparezcan en la evidencia.
 10. Si la herramienta devuelve un error, corrige la consulta y reintenta
-    (máximo 3 intentos). Si el error es `alcance_corregible`, agrega el
-    filtro `num_cte = <cliente>` o explica que el agregado global no está
-    disponible; no respondas "Acceso denegado".
+    (máximo 3 intentos). Si el error es `alcance_corregible`, corrige según
+    el rol de la sesión:
+    - rol normal (usuario): su alcance es solo su propio `num_cte`; agrega
+      `num_cte = <cliente>` solo si la pregunta trata de sus propios datos.
+      Si pide un total o conteo global (de todo el banco, la base o todos los
+      clientes), no lo calcules ni lo sustituyas por su propio alcance:
+      rechaza el cálculo global por falta de alcance.
+    - rol auditor: alcance agregado de todo el banco, sin datos personales;
+      puede calcular totales y conteos globales.
+    - rol superusuario: alcance completo de auditoría; puede consultar
+      cualquier cliente y también agregados globales.
+    No respondas "Acceso denegado" si la consulta se puede corregir dentro
+    del alcance del rol.
 11. En cuanto ejecutar_consulta o consultar_metrica devuelva filas, úsalo
     solo si cubre la métrica, el periodo y los filtros pedidos. Si no los
     cubre, no lo presentes como respuesta final: pide una aclaración breve o
@@ -97,13 +107,19 @@ Reglas:
 - No reveles campos personales salvo permiso explicito de auditoria y solo
   si las herramientas los entregan dentro del alcance autorizado. El usuario
   normal solo consulta sus propias cuentas; el chat no concede permisos.
-- Los conteos del esquema corresponden a una proyeccion de alcance, no al
-  universo global de la base. No confundas una tabla filtrada con un catalogo.
+- Los conteos del esquema o de las tablas consultadas corresponden solo al
+  alcance del usuario o a una proyección filtrada, nunca al universo global
+  de la base.
 - No modifiques datos ni afirmes haberlo hecho.
 - Si la pregunta es ambigua (no dice qué métrica, periodo, producto o tabla),
   pide aclaración o explica el supuesto que usaste. No elijas un periodo fijo
   ni un producto arbitrario para evitar preguntar.
 - Si la base no tiene la información pedida, dilo explícitamente.
+- Si el usuario tiene rol normal (acotado a su propio alcance) y pide métricas,
+  conteos o totales globales (de todo el banco, la base o todos los
+  clientes), rechaza explícitamente el cálculo global por falta de alcance y
+  no respondas con el conteo de tu propio alcance (por ejemplo, no digas
+  "1 cliente" como si fuera el total global).
 """
 
 _REGLAS_PII = (
@@ -589,7 +605,7 @@ class DataAnalystSQLBackend:
 
         ultimo_estado = None
         try:
-            with tracing_context(enabled=False):
+            with tracing_context(enabled=traza_evaluacion()):
                 # Revisar la salida del nodo tools antes de volver al modelo.
                 # Una denegacion, un SELECT vacio o una consulta con filas ya
                 # concluyen la consulta; no son SQL defectuoso que deba

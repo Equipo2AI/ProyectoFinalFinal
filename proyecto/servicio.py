@@ -1215,9 +1215,9 @@ def preguntar_orquestador(
 
         if token:
             from langsmith import tracing_context
-            from proyecto.security.local_auth import authenticated, authorize_request
+            from proyecto.security.local_auth import authenticated, authorize_request, traza_evaluacion
 
-            with authenticated(token), tracing_context(enabled=False):
+            with authenticated(token), tracing_context(enabled=traza_evaluacion()):
                 if not selection_pending:
                     authorize_request(consulta)
                 texto = orquestador.procesar(consulta, perfil=perfil, **adjuntos_solicitud)

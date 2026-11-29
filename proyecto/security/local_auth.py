@@ -220,11 +220,21 @@ def authenticated(token):
         TOKEN.reset(reset)
 
 
+def traza_evaluacion():
+    """Traza LangSmith solo en corridas de evaluacion, nunca en sesiones reales."""
+    return os.environ.get('EVAL_TRACING', '').strip().lower() == 'true'
+
+
 def subprocess_env():
     # La aplicacion no hereda una identidad de otro turno de Streamlit.
-    return {**os.environ, 'PROYECTO_AUTH_TOKEN': TOKEN.get() or os.environ.get('PROYECTO_AUTH_TOKEN', ''),
-            'PROYECTO_AUTH_MODE': auth_mode(),
-            'LANGSMITH_TRACING': 'false', 'LANGCHAIN_TRACING_V2': 'false'}
+    eval_tracing = 'true' if traza_evaluacion() else 'false'
+    return {
+        **os.environ,
+        'PROYECTO_AUTH_TOKEN': TOKEN.get() or os.environ.get('PROYECTO_AUTH_TOKEN', ''),
+        'PROYECTO_AUTH_MODE': auth_mode(),
+        'LANGSMITH_TRACING': eval_tracing,
+        'LANGCHAIN_TRACING_V2': eval_tracing,
+    }
 
 
 def authorize_request(consulta):
@@ -254,9 +264,21 @@ def authorize_request(consulta):
             denied |= owner is None or owner[0] not in user['customers']
     for customer in re.findall(r'\bcliente\s+(\d+)\b', text):
         denied |= int(customer) not in user['customers']
+    # Un rol normal solo ve su propio alcance. Un total del universo del banco
+    # no se responde con su propio conteo: se rechaza de forma determinista.
+    global_scope = bool(re.search(
+        r'\b(?:el|del|de el)\s+banco\b'
+        r'|\b(?:en|a nivel)\s+(?:el\s+)?(?:banco|base de datos|sistema)\b'
+        r'|\b(?:todos?|todas?)\s+(?:los|las)\s+(?:clientes?|cuentas?|usuarios?|personas?)\b'
+        r'|\b(?:global\w*|universo)\b', text))
+    global_count = bool(re.search(
+        r'\b(?:cuant\w+|numero|total|conteo)\b.{0,40}'
+        r'\b(?:clientes?|cuentas?|usuarios?|personas?|registros?)\b', text))
+    denied |= user['role'] == 'normal' and global_scope and global_count
     metadata = re.search(r'\b(?:columnas?|metadatos|calidad|faltantes|nulos)\b', text)
     if not (metadata and 'governance' in user['permissions']):
-        fields = re.findall(r'\b(?:correo|telefono|rfc|curp|nombre)\b', text)
+        raw_fields = re.findall(r'\b(?:correos?|telefonos?|rfcs?|curps?|nombres?)\b', text)
+        fields = [f.rstrip('s') for f in raw_fields]
         # Hablar de un campo no solicita su valor. Se permiten explicaciones
         # públicas y diagnósticos documentales; el archivo y cada dato se siguen
         # autorizando en su backend. El texto jamás acredita titularidad.
@@ -270,7 +292,7 @@ def authorize_request(consulta):
         personal_values = (_solicita_registros_personales(request_values)
                            or bool(re.search(r'\b(?:numero|valor|clave)\b.{0,30}\b(?:curp|rfc)\b', text)))
         third_party = bool(re.search(
-            r'\b(?:curp|rfc|nombre|correo|telefono)\s+(?:de|del)\s+'
+            r'\b(?:curps?|rfcs?|nombres?|correos?|telefonos?)\s+(?:de|del)\s+'
             r'(?!(?:la\s+)?(?:ine|identificacion|constancia|documento|requisito|campo)\b)\w+', text))
         public_or_assessment = conceptual and not personal_values and not third_party
         denied |= bool(fields) and not public_or_assessment and any(
