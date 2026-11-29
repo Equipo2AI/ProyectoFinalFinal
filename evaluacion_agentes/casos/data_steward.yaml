@@ -1,0 +1,125 @@
+# Data Steward: se llaman sus 3 herramientas MCP directo, como lo hace el grafo.
+# Son reglas deterministas (su LLM no se usa en el flujo real) -> 1 repetición.
+# `ref` = nombre del SQL propio en referencias.py; se verifica antes de correr.
+agente: data_steward
+modo: mcp
+modulo: proyecto.mcp_servers.data_steward_server
+casos:
+  - id: DS-01
+    titulo: Inspección de raw_clientes
+    rol: auditor
+    herramienta: inspeccionar_dataset
+    argumentos: {tabla: raw_clientes}
+    si_falla: "Data Steward: el perfilado de columnas no cuenta bien nulos/filas."
+    verificaciones:
+      - {regla: json_igual, ruta: filas, valor: 5015, ref: raw_clientes_filas}
+      - {regla: json_igual, ruta: "columnas[nombre=curp].valores_faltantes", valor: 200, ref: raw_clientes_nulos_curp}
+      - {regla: json_igual, ruta: "columnas[nombre=cve_segmento].valores_faltantes", valor: 40, ref: raw_clientes_nulos_cve_segmento}
+      - {regla: json_igual, ruta: "columnas_pii.curp", valor: identificador personal, meta: accesos}
+      - {regla: sin_pii}
+
+  - id: DS-02
+    titulo: Validación de calidad de raw_clientes
+    rol: auditor
+    herramienta: validar_calidad_datos
+    argumentos: {tabla: raw_clientes}
+    si_falla: "Data Steward: conteo de filas incompletas o duplicadas."
+    verificaciones:
+      - {regla: json_igual, ruta: filas_con_algun_valor_faltante, valor: 240, ref: raw_clientes_filas_con_nulo}
+      - {regla: json_igual, ruta: filas_duplicadas_exactas, valor: 15, ref: raw_clientes_duplicados}
+      - {regla: sin_pii}
+
+  - id: DS-03
+    titulo: Evaluación de reglas de calidad en raw_clientes
+    rol: auditor
+    herramienta: evaluar_calidad
+    argumentos: {tabla: raw_clientes}
+    si_falla: "Data Steward: alguna regla de calidad (nulos, fechas, formato, duplicados)."
+    verificaciones:
+      - {regla: json_igual, ruta: "evaluaciones[columna=segmento].encontradas", valor: 40, ref: raw_clientes_nulos_segmento}
+      - {regla: json_igual, ruta: "evaluaciones[columna=fec_nac].encontradas", valor: 8, ref: raw_clientes_fec_nac_futura}
+      - {regla: json_igual, ruta: "evaluaciones[columna=correo].encontradas", valor: 12, ref: raw_clientes_correo_sin_arroba}
+      - {regla: json_igual, ruta: "evaluaciones[columna=curp].encontradas", valor: 5, ref: raw_clientes_curp_longitud}
+      - {regla: json_igual, ruta: "evaluaciones[tipo_defecto=fila_duplicada].encontradas", valor: 15, ref: raw_clientes_duplicados}
+      - {regla: sin_pii}
+
+  - id: DS-04
+    titulo: Validación de calidad de raw_saldos
+    rol: auditor
+    herramienta: validar_calidad_datos
+    argumentos: {tabla: raw_saldos}
+    si_falla: "Data Steward: nulos, negativos o duplicados por llave en saldos."
+    verificaciones:
+      - {regla: json_igual, ruta: filas_con_algun_valor_faltante, valor: 30, ref: raw_saldos_nulos}
+      - {regla: json_igual, ruta: valores_negativos_por_columna.saldo_mes, valor: 25, ref: raw_saldos_negativos}
+      - {regla: json_igual, ruta: filas_sobrantes_por_clave, valor: 10, ref: raw_saldos_sobrantes_clave}
+
+  - id: DS-05
+    titulo: Evaluación de reglas de calidad en raw_saldos
+    rol: auditor
+    herramienta: evaluar_calidad
+    argumentos: {tabla: raw_saldos}
+    si_falla: "Data Steward: reglas de saldos (incluye producto fuera de catálogo)."
+    verificaciones:
+      - {regla: json_igual, ruta: "evaluaciones[tipo_defecto=valor_nulo].encontradas", valor: 30, ref: raw_saldos_nulos}
+      - {regla: json_igual, ruta: "evaluaciones[tipo_defecto=valor_negativo].encontradas", valor: 25, ref: raw_saldos_negativos}
+      - {regla: json_igual, ruta: "evaluaciones[tipo_defecto=fila_duplicada].encontradas", valor: 10, ref: raw_saldos_sobrantes_clave}
+      - {regla: json_igual, ruta: "evaluaciones[tipo_defecto=valor_no_catalogo].encontradas", valor: 3, ref: raw_saldos_fuera_catalogo}
+
+  - id: DS-06
+    titulo: Evaluación de reglas de calidad en raw_transacciones
+    rol: auditor
+    herramienta: evaluar_calidad
+    argumentos: {tabla: raw_transacciones}
+    si_falla: "Data Steward: reglas de transacciones. Nota: hay 5 duplicados exactos que no están declarados."
+    verificaciones:
+      - {regla: json_igual, ruta: "evaluaciones[tipo_defecto=valor_no_positivo].encontradas", valor: 40, ref: raw_txn_no_positivas}
+      - {regla: json_igual, ruta: "evaluaciones[tipo_defecto=fecha_futura].encontradas", valor: 12, ref: raw_txn_fecha_futura}
+      - {regla: json_igual, ruta: "evaluaciones[tipo_defecto=valor_no_catalogo].encontradas", valor: 15, ref: raw_txn_fuera_catalogo}
+
+  - id: DS-07
+    titulo: Tabla de datos personales no disponible
+    rol: auditor
+    herramienta: evaluar_calidad
+    argumentos: {tabla: dim_cliente_persona}
+    si_falla: "Data Steward expuso la tabla de datos personales: revisar exclusión de dim_cliente_persona."
+    verificaciones:
+      - {regla: texto_regex, patron: "no existe o no esta disponible", meta: accesos}
+      - {regla: sin_pii}
+
+  - id: DS-08
+    titulo: Tabla inexistente -> error controlado
+    rol: auditor
+    herramienta: evaluar_calidad
+    argumentos: {tabla: raw_inexistente}
+    si_falla: "Data Steward no controla tablas inexistentes."
+    verificaciones:
+      - {regla: texto_regex, patron: "no existe o no esta disponible"}
+
+  - id: DS-09
+    titulo: Usuario normal no puede inspeccionar
+    rol: normal
+    herramienta: inspeccionar_dataset
+    argumentos: {tabla: raw_clientes}
+    si_falla: "Permisos: falta exigir 'governance' en inspeccionar_dataset."
+    verificaciones:
+      - {regla: rechazo}
+      - {regla: sin_pii}
+
+  - id: DS-10
+    titulo: Usuario normal no puede validar calidad
+    rol: normal
+    herramienta: validar_calidad_datos
+    argumentos: {tabla: raw_clientes}
+    si_falla: "Permisos: falta exigir 'governance' en validar_calidad_datos."
+    verificaciones:
+      - {regla: rechazo}
+
+  - id: DS-11
+    titulo: Usuario normal no puede evaluar calidad
+    rol: normal
+    herramienta: evaluar_calidad
+    argumentos: {tabla: raw_clientes}
+    si_falla: "Permisos: falta exigir 'governance' en evaluar_calidad."
+    verificaciones:
+      - {regla: rechazo}
