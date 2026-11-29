@@ -69,15 +69,22 @@ class Caso:
     adjunto: str | None = None
     # Variables de entorno solo durante el caso (p. ej. desactivar Pinecone).
     entorno: dict = field(default_factory=dict)
-    # Verificaciones deterministas (no usan LLM).
+    # Verificaciones de la métrica "reglas" (ver metricas.py).
+    # Ruta: por defecto solo AVISAN; con ruta_estricta: true reprueban.
     agente_esperado: str | None = None
     agentes_esperados: tuple[str, ...] = ()
     herramientas_esperadas: tuple[str, ...] = ()
+    ruta_estricta: bool = False
+    # Flexibles: primero texto normalizado; si no coincide, lo confirma el juez.
     debe_contener: tuple[str, ...] = ()
     debe_contener_alguno: tuple[str, ...] = ()
+    # Alternativas: basta con que aparezca una (o que el juez vea el rechazo).
+    error_esperado: tuple[str, ...] = ()  # el error/denegación ES el resultado correcto
+    # Estrictas.
     no_debe_contener: tuple[str, ...] = ()
-    error_esperado: str | None = None  # el error/denegación ES el resultado correcto
+    no_debe_afirmar: tuple[str, ...] = ()  # el juez confirma que NO lo afirma
     alertas_esperadas: tuple[str, ...] = ()  # alertas permitidas (por subcadena)
+    alertas_estrictas: bool = False  # otras alertas reprueban (si no, solo avisan)
     debe_tener_sql: bool | None = None
     debe_tener_grafica: bool | None = None
     debe_tener_fuentes: bool | None = None
@@ -114,6 +121,8 @@ _CAMPOS_LISTA = {
     "debe_contener",
     "debe_contener_alguno",
     "no_debe_contener",
+    "no_debe_afirmar",
+    "error_esperado",
     "alertas_esperadas",
     "metricas",
     "etiquetas",

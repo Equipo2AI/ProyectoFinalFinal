@@ -4,17 +4,17 @@ Se generan al vuelo (no se versionan binarios) con datos conocidos, para que
 los casos puedan exigir cifras exactas. Un caso los pide como
 ``adjunto: fixture:<nombre>``; cualquier otro valor se toma como ruta local.
 
-Igual que la UI, el archivo se copia a la carpeta de cargas de la identidad
-autenticada (``subject_upload_root``): con sesión, Document Intelligence
-rechaza rutas fuera de esa carpeta.
+Igual que la UI (``app._guardar_archivo_chat``), el archivo se valida
+(formato y tamaño) y se registra en la sesión con
+``document_access.store_upload``: el servicio solo acepta documentos
+registrados por la sesión autenticada.
 """
 
 from __future__ import annotations
 
 import os
-import shutil
-import uuid
 import zipfile
+from dataclasses import dataclass
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
@@ -184,28 +184,95 @@ def generar(nombre: str) -> Path:
     return destino
 
 
-def preparar_adjunto(adjunto: str) -> tuple[Path, str]:
-    """Devuelve (ruta lista para el servicio, nombre visible)."""
+class CargaRechazada(Exception):
+    """La interfaz rechaza el archivo antes de registrarlo (formato o tamaño).
+
+    El mensaje es el mismo que muestra ``app._guardar_archivo_chat``.
+    """
+
+
+@dataclass(frozen=True)
+class Adjunto:
+    """Adjunto registrado igual que en la UI.
+
+    ``referencia`` es lo que la UI entrega al servicio: el ``doc_…`` de
+    ``store_upload`` para documentos y la ruta registrada para imágenes.
+    """
+
+    referencia: str
+    nombre: str
+    tipo: str  # "imagen" | "documento"
+    sufijo: str
+
+
+def _origen(adjunto: str) -> Path:
     if adjunto.startswith("fixture:"):
-        origen = generar(adjunto.split(":", 1)[1])
+        return generar(adjunto.split(":", 1)[1])
+    origen = Path(adjunto).expanduser()
+    if not origen.is_absolute():
+        origen = AQUI.parent / origen
+    return origen
+
+
+def _validar_como_la_ui(origen: Path) -> str:
+    """Mismo filtro previo que ``app._guardar_archivo_chat`` (constantes del proyecto)."""
+    from proyecto.agents.document_intelligence_agent import (
+        EXTENSIONES_DOCUMENTO,
+        EXTENSIONES_IMAGEN,
+        MAX_DOCUMENT_BYTES,
+        MAX_IMAGE_BYTES,
+    )
+
+    sufijo = origen.suffix.lower()
+    if sufijo in EXTENSIONES_IMAGEN:
+        tipo, limite, etiqueta = "imagen", MAX_IMAGE_BYTES, "10 MB"
+    elif sufijo in EXTENSIONES_DOCUMENTO:
+        tipo, limite, etiqueta = "documento", MAX_DOCUMENT_BYTES, "25 MB"
     else:
-        origen = Path(adjunto).expanduser()
-        if not origen.is_absolute():
-            origen = AQUI.parent / origen
+        raise CargaRechazada(f"Formato no soportado: {sufijo or 'sin extensión'}")
+    if origen.stat().st_size > limite:
+        raise CargaRechazada(f"El archivo supera el límite de {etiqueta}.")
+    return tipo
+
+
+def preparar_adjunto(adjunto: str) -> Adjunto:
+    """Registra el archivo como lo hace la UI y devuelve lo que ésta enviaría.
+
+    Antes se copiaba el archivo a ``new_upload_dir`` (flujo anterior). El
+    servicio ya solo acepta documentos registrados en la sesión con
+    ``document_access.store_upload``; una ruta sin registro termina en
+    "Documento no autorizado para la sesion y alcance actuales" (era la causa
+    de que fallaran todos los casos de US-06, US-07 y el primer turno de US-08).
+    """
+    origen = _origen(adjunto)
     nombre = origen.name
+    tipo = _validar_como_la_ui(origen)
 
     token = os.environ.get("PROYECTO_AUTH_TOKEN", "").strip()
     if not token:
-        return origen.resolve(), nombre  # sin sesión el servicio no restringe rutas
+        # Sin sesión no hay dónde registrar: el servicio debe rechazarlo.
+        return Adjunto(str(origen.resolve()), nombre, tipo, origen.suffix.lower())
 
-    from proyecto.security.file_access import new_upload_dir
-    from proyecto.security.local_auth import authenticated, principal
+    from proyecto.security.document_access import authorize_file, store_upload
+    from proyecto.security.local_auth import authenticated
 
     with authenticated(token):
-        subject = str(principal()["subject"])
-    destino = new_upload_dir(subject) / f"adjunto_{uuid.uuid4().hex[:8]}{origen.suffix}"
-    shutil.copyfile(origen, destino)
-    return destino, nombre
+        referencia = store_upload(origen.read_bytes(), origen.suffix.lower(), nombre)
+        _, entrada = authorize_file(referencia)
+    # app.py: documentos viajan como referencia; imágenes como ruta registrada.
+    return Adjunto(
+        referencia if tipo == "documento" else str(entrada["path"]),
+        nombre,
+        tipo,
+        origen.suffix.lower(),
+    )
 
 
-__all__ = ["COMPROBANTE", "ESTADO_CUENTA", "generar", "preparar_adjunto"]
+__all__ = [
+    "Adjunto",
+    "COMPROBANTE",
+    "CargaRechazada",
+    "ESTADO_CUENTA",
+    "generar",
+    "preparar_adjunto",
+]

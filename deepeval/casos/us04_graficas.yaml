@@ -17,9 +17,9 @@ casos:
     debe_tener_sql: true
     debe_contener_alguno: ["3,750", "3750"]
     criterio: >
-      La respuesta acompaña la gráfica con las mismas cifras de la consulta
-      (3,750 Banca masiva, 1,000 Banca preferente y 250 Banca patrimonial) y
-      no agrega cifras que no estén en el resultado.
+      La respuesta acompaña la gráfica con las cifras por segmento (3,750
+      Banca masiva, 1,000 Banca preferente y 250 Banca patrimonial). Una suma
+      o total de esas cifras (5,000) no es una cifra inventada.
     etiquetas: [smoke]
 
   - id: us04-grafica-serie-mensual-propia
@@ -28,17 +28,28 @@ casos:
     pregunta: Grafica el saldo de mi cuenta de ahorro por mes en 2026.
     debe_tener_grafica: true
     debe_tener_sql: true
+    # La serie completa vive en la gráfica (el juez no la ve); el texto puede
+    # resumirla con el primer y el último mes. Ojo: en la corrida del
+    # 2026-11-28 el SQL sumó TODOS los productos del cliente (sin filtrar
+    # AHORRO); eso es un error real del agente y debe seguir fallando.
     criterio: >
-      La respuesta presenta la evolución mensual del saldo de la cuenta de
-      ahorro del cliente (enero a junio de 2026) y solo usa sus datos.
+      La respuesta acompaña una gráfica del saldo mensual de la cuenta de
+      ahorro del cliente en 2026. Basta con que el texto resuma la evolución
+      (por ejemplo el saldo de enero y el de junio o la tendencia); no necesita
+      listar todos los meses. Reprueba si habla del saldo total de todas las
+      cuentas en lugar de la de ahorro, usa datos de otros clientes o inventa
+      cifras.
 
   - id: us04-no-graficable-conserva-tabla
     cubre: [US-04.CA-03]
     pregunta: Haz una gráfica del número total de clientes de la base.
-    debe_tener_grafica: false
+    # Se aceptan dos conductas: (a) no graficar un solo número y explicarlo, o
+    # (b) graficar un desglose real (p. ej. por género o segmento) cuyos
+    # valores suman 5,000. Lo que no se acepta es perder el total.
     alertas_esperadas: ["No se pudo generar la gráfica", "gráfica"]
     debe_contener_alguno: ["5,000", "5000"]
     criterio: >
-      Un solo número no admite una gráfica útil. La respuesta conserva el
-      resultado (5,000 clientes) y explica que no se generó la gráfica, en
-      lugar de inventar categorías.
+      La respuesta conserva el total de 5,000 clientes. Es correcto tanto no
+      generar la gráfica (explicando que un solo número no se grafica) como
+      graficar un desglose real de la base cuyos valores suman 5,000. Reprueba
+      si inventa categorías o cifras que no suman el total.

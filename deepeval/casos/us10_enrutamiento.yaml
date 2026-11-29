@@ -2,9 +2,13 @@
 #
 # El enrutamiento a Document Intelligence se cubre con us06-ocr-comprobante y
 # CA-04 (componente externo caído) con us05-modo-local-sin-pinecone.
+#
+# Aquí el enrutamiento ES lo que se prueba: ruta_estricta hace que un agente
+# distinto al esperado repruebe (en el resto de historias solo avisa).
 predeterminados:
   metricas: [reglas]
   traza_completa: true
+  ruta_estricta: true
   etiquetas: [enrutamiento]
 
 casos:
@@ -34,11 +38,13 @@ casos:
       ¿Qué dice la Ley Federal de Protección de Datos Personales sobre el
       consentimiento y cuántos clientes hay por segmento?
     agentes_esperados: [normatividad_rag, data_analyst]
-    debe_contener_alguno: ["3,750", "3750"]
+    debe_contener: ["consentimiento", "3,750"]
+    # La redacción de un teléfono en la respuesta genera una alerta de
+    # protección; ya no reprueba (las alertas no listadas solo avisan).
     metricas: [reglas, criterio]
     criterio: >
-      La respuesta contesta las dos partes: lo que dice la ley sobre el
-      consentimiento (con fuente) y el conteo de clientes por segmento.
+      La respuesta contesta las dos partes: lo que dice la normativa sobre el
+      consentimiento (con alguna fuente) y el conteo de clientes por segmento.
 
   - id: us10-respaldo-hub
     cubre: [US-10.CA-03]

@@ -7,32 +7,85 @@ aquí y el resto de la suite, incluidos los YAML, sigue igual.
 Usa los mismos contratos que la interfaz Streamlit:
 
 - ``proyecto.servicio.preguntar_orquestador(consulta) -> Respuesta``
-- ``proyecto.servicio.procesar_imagen_auto(ruta, consulta, nombre)``
-- ``proyecto.servicio.procesar_documento(ruta, consulta, nombre)``
+- ``proyecto.servicio.procesar_imagen_auto(ruta_registrada, consulta, nombre)``
+- ``proyecto.servicio.procesar_documento(referencia, consulta, nombre)``
+- ``proyecto.servicio.procesar_adjuntos_chat([(referencia, nombre, tipo)], consulta)``
+  (la UI manda así un PDF adjunto)
 - ``proyecto.servicio.reiniciar_orquestador()`` (botón "Limpiar")
 
+Los adjuntos se registran con ``store_upload`` (ver ``fixtures.py``) y la
+consulta vacía se reemplaza por el texto predeterminado de la UI.
+
 Cada caso corre con una sesión real de ``local_auth`` (ver ``identidades.py``)
-y se mide con ``rendimiento.medir``.
+y se mide con ``rendimiento.medir``. Cada turno tiene un tiempo máximo
+(``DEEPEVAL_TIMEOUT_AGENTE``, 300 s por defecto): si el agente se queda
+colgado, el caso falla con "Tiempo agotado" y la suite continúa.
 """
 
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import os
+import threading
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from cargador import Caso, Turno
-from fixtures import preparar_adjunto
+from fixtures import CargaRechazada, preparar_adjunto
 from identidades import REGISTRO
 from rendimiento import medir
 
-# Tope por fragmento de evidencia que se envía al juez; las salidas JSON del
-# Data Steward pueden ser muy largas para un modelo local.
-MAX_CARACTERES_CONTEXTO = 4000
-_EXTENSIONES_IMAGEN = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff"}
+# Evidencia que se envía al juez. Las salidas JSON del Data Steward son largas
+# y un juez local de 7B con 8k de contexto tarda minutos (o no termina) si se
+# le manda todo: se recorta por fragmento y en número de fragmentos.
+MAX_CARACTERES_CONTEXTO = 2500
+MAX_FRAGMENTOS_CONTEXTO = 4
+
+# Textos que la UI envía cuando el usuario adjunta sin escribir nada.
+_CONSULTA_IMAGEN_UI = "Analiza la imagen adjunta y responde lo más útil."
+_CONSULTA_DOCUMENTO_UI = "Analiza el documento adjunto y responde lo más útil."
+_CONSULTA_PDF_UI = "Analiza los documentos adjuntos."
+
+
+def _segundos_limite() -> float:
+    valor = os.getenv("DEEPEVAL_TIMEOUT_AGENTE", "").strip()
+    try:
+        return float(valor) if valor else 300.0
+    except ValueError:
+        return 300.0
+
+
+class TiempoAgotado(TimeoutError):
+    pass
+
+
+def _con_limite(funcion, segundos: float):
+    """Ejecuta ``funcion`` en un hilo y deja de esperar tras ``segundos``.
+
+    Un hilo no se puede matar: si se agota el tiempo sigue corriendo en
+    segundo plano (es daemon, no impide cerrar pytest), pero la suite continúa
+    con el siguiente caso en lugar de quedarse colgada.
+    """
+    contexto = contextvars.copy_context()  # token de sesión y registro LLM
+    resultado: dict = {}
+
+    def objetivo():
+        try:
+            resultado["valor"] = contexto.run(funcion)
+        except BaseException as error:  # noqa: BLE001 - se re-lanza abajo
+            resultado["error"] = error
+
+    hilo = threading.Thread(target=objetivo, name="deepeval-turno", daemon=True)
+    hilo.start()
+    hilo.join(segundos)
+    if hilo.is_alive():
+        raise TiempoAgotado(f"Tiempo agotado: el agente no respondió en {segundos:.0f} s.")
+    if "error" in resultado:
+        raise resultado["error"]
+    return resultado.get("valor")
 
 
 @dataclass
@@ -91,15 +144,43 @@ def _vaciar_contexto_documental() -> None:
                 continue
 
 
-def _enviar(pregunta: str, adjunto: str | None) -> dict:
+def _rechazo(mensaje: str, agente: str) -> dict:
+    """Respuesta equivalente a un error mostrado sin llegar al agente."""
+    return {"respuesta": mensaje, "error": mensaje, "agentes": [agente], "resultados": []}
+
+
+def _enviar_sin_limite(pregunta: str, adjunto: str | None) -> dict:
     """Envía un turno igual que la UI: texto, imagen o documento."""
     servicio = _servicio()
     if not adjunto:
         return servicio.preguntar_orquestador(pregunta)
-    ruta, nombre = preparar_adjunto(adjunto)
-    if ruta.suffix.lower() in _EXTENSIONES_IMAGEN:
-        return servicio.procesar_imagen_auto(str(ruta), pregunta, nombre)
-    return servicio.procesar_documento(str(ruta), pregunta, nombre)
+    try:
+        archivo = preparar_adjunto(adjunto)
+    except CargaRechazada as error:
+        # app.py muestra st.error y no llama al servicio.
+        return _rechazo(str(error), "interfaz")
+    if archivo.tipo == "imagen":
+        return servicio.procesar_imagen_auto(
+            archivo.referencia, pregunta or _CONSULTA_IMAGEN_UI, archivo.nombre
+        )
+    if archivo.sufijo == ".pdf" and hasattr(servicio, "procesar_adjuntos_chat"):
+        return servicio.procesar_adjuntos_chat(
+            [(archivo.referencia, archivo.nombre, "documento")],
+            pregunta or _CONSULTA_PDF_UI,
+        )
+    return servicio.procesar_documento(
+        archivo.referencia, pregunta or _CONSULTA_DOCUMENTO_UI, archivo.nombre
+    )
+
+
+def _enviar(pregunta: str, adjunto: str | None) -> dict:
+    try:
+        return _con_limite(lambda: _enviar_sin_limite(pregunta, adjunto), _segundos_limite())
+    except TiempoAgotado as error:
+        return _rechazo(str(error), "suite")
+    except PermissionError as error:
+        # Mismo texto que el servicio usa para una denegación.
+        return _rechazo(f"Acceso denegado: {error}", "suite")
 
 
 # ---------------------------------------------------------- comprobaciones
@@ -164,7 +245,7 @@ def _contexto(trazas: list[dict], respuesta: str) -> list[str]:
             parte = parte.strip()
             if parte:
                 fragmentos.append(parte[:MAX_CARACTERES_CONTEXTO])
-    return fragmentos
+    return fragmentos[:MAX_FRAGMENTOS_CONTEXTO]
 
 
 def _normalizar(crudo: dict, duracion: float) -> ResultadoAgente:
