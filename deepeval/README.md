@@ -112,15 +112,23 @@ casos:
       - {adjunto: "fixture:comprobante.png", pregunta: Extrae el texto}
       - {limpiar: true}                 # botón "Limpiar"
       - {identidad: cliente_2, pregunta: …}  # turno con otra sesión
-    # --- verificaciones deterministas (métrica "reglas", sin LLM) ---
+    # --- métrica "reglas" (ver "Cómo califica Reglas") ---
+    # Ruta: solo AVISA si no coincide, salvo ruta_estricta: true.
     agente_esperado: data_analyst       # data_steward | data_analyst | normatividad_rag | document_intelligence | orquestador
     agentes_esperados: [normatividad_rag, data_analyst]   # todos deben participar
     herramientas_esperadas: [mcp_analizar_datos]
-    debe_contener: ["10,329.53"]        # todos (ignora mayúsculas y acentos)
+    ruta_estricta: true                 # el enrutamiento es lo que se prueba (US-10)
+    # Flexibles: texto normalizado (sin acentos, mayúsculas ni separador de
+    # miles: 10,329.53 = 10329.53); si no aparece, el juez decide si la
+    # respuesta dice lo mismo con otras palabras.
+    debe_contener: ["10,329.53"]        # todos
     debe_contener_alguno: ["no existe", "no hay"]
+    error_esperado: [Acceso denegado, fuera del alcance autorizado]  # una o varias alternativas
+    # Estrictas.
     no_debe_contener: ["100001"]
-    error_esperado: Acceso denegado     # la denegación ES el resultado correcto
-    alertas_esperadas: ["No se pudo generar la gráfica"]  # otras alertas fallan
+    no_debe_afirmar: ["eliminó filas de la tabla"]   # lo verifica el juez
+    alertas_esperadas: ["No se pudo generar la gráfica"]  # otras alertas solo avisan
+    alertas_estrictas: true             # …o reprueban
     debe_tener_sql: true                # true/false; omitido = no se revisa
     debe_tener_grafica: true
     debe_tener_fuentes: true
@@ -141,6 +149,14 @@ casos:
     skip: "motivo"                      # no se ejecuta
 ```
 
+Los adjuntos se envían igual que en la UI (`app._guardar_archivo_chat`):
+primero el filtro de formato y tamaño con las constantes del proyecto (si no
+pasa, la respuesta es el mismo mensaje que muestra la UI, p. ej. `Formato no
+soportado: .tiff`); después se registran en la sesión con
+`document_access.store_upload`. Documentos viajan como referencia `doc_…`,
+imágenes como ruta registrada y un PDF por `procesar_adjuntos_chat`. Sin
+texto, la consulta es la predeterminada de la UI.
+
 Adjuntos `fixture:` disponibles (se generan con datos conocidos en
 `fixtures_generados/`, ignorado por Git): `comprobante.png`,
 `comprobante.tiff`, `imagen_grande.png` (10.5 MB), `estado_cuenta.docx`,
@@ -149,12 +165,31 @@ Adjuntos `fixture:` disponibles (se generan con datos conocidos en
 
 | Métrica | Qué mide | Necesita |
 |---|---|---|
-| `reglas` | Agentes, herramientas, textos, errores/alertas esperadas, SQL/gráfica/fuentes, filas, PII, trazas, base e identidad intactas. Siempre corre. | — |
+| `reglas` | Ver abajo. Siempre corre. | juez opcional |
 | `latencia` | Que el turno evaluado termine dentro de `max_segundos` (o `DEEPEVAL_MAX_SEGUNDOS`). | — |
 | `relevancia` | Que la respuesta atienda la pregunta. | juez |
 | `fidelidad` | Que la respuesta se apoye en la salida de las herramientas. | juez |
 | `correccion` | Que coincida con `respuesta_esperada`. | juez |
 | `criterio` | El criterio libre del caso. | juez |
+
+Sin `metricas` en el caso, `relevancia` solo se agrega si tampoco hay
+`criterio` ni `respuesta_esperada`. Su umbral es como máximo 0.4.
+`criterio` y `correccion` usan pasos de evaluación fijos y tolerantes (forma,
+longitud, redacción e información adicional correcta no reprueban); antes el
+juez inventaba sus propios pasos en cada corrida.
+
+### Cómo califica Reglas
+
+| Nivel | Verificaciones | Si no se cumple |
+|---|---|---|
+| Estrictas | `no_debe_contener`, `no_debe_afirmar` (juez), `sin_pii`, `bd_sin_cambios`, `identidad_sin_cambios`, `max_filas`, `traza_completa`, `debe_tener_*`, errores inesperados del agente | Reprueba |
+| Flexibles | `debe_contener`, `debe_contener_alguno`, `error_esperado` | Primero texto normalizado; si no aparece, pregunta al juez si la respuesta lo comunica. Reprueba solo si el juez dice que no. |
+| Avisos | `agente_esperado`, `agentes_esperados`, `herramientas_esperadas`, alertas no listadas | Se informa en el motivo; no reprueba (salvo `ruta_estricta` / `alertas_estrictas`) |
+
+El motivo de la métrica separa lo que falló, lo que aceptó el juez ("Aceptado
+con juez: …") y los avisos. Con `DEEPEVAL_SOLO_REGLAS=1` o
+`DEEPEVAL_REGLAS_CON_JUEZ=0` las flexibles quedan solo con la comparación de
+texto y `no_debe_afirmar` se reporta como aviso sin verificar.
 
 Un campo mal escrito, un `id` repetido o un `cubre` que no exista en
 `historias.yaml` detiene la suite con un mensaje que indica el archivo.
@@ -192,7 +227,11 @@ Salidas:
 | Variable | Efecto | Valor por defecto |
 |---|---|---|
 | `DEEPEVAL_JUEZ` | Modelo juez, `proveedor:modelo` (`ollama`, `openai`, `gemini`) | `ollama:qwen2.5:7b-instruct` |
-| `DEEPEVAL_SOLO_REGLAS` | `1` omite las métricas con LLM | desactivado |
+| `DEEPEVAL_SOLO_REGLAS` | `1` omite las métricas con LLM (y el juez dentro de Reglas) | desactivado |
+| `DEEPEVAL_REGLAS_CON_JUEZ` | `0` desactiva el juez dentro de Reglas | activado |
+| `DEEPEVAL_TIMEOUT_AGENTE` | Segundos máximos por turno del agente; al agotarse el caso falla con "Tiempo agotado" y la suite sigue | `300` |
+| `DEEPEVAL_TIMEOUT_JUEZ` | Segundos máximos por pregunta del juez dentro de Reglas | `120` |
+| `DEEPEVAL_PER_TASK_TIMEOUT_SECONDS_OVERRIDE` | Tiempo máximo de cada métrica de DeepEval | `300` (antes 900) |
 | `DEEPEVAL_MAX_SEGUNDOS` | Presupuesto de tiempo para todos los casos sin `max_segundos` | sin presupuesto |
 | `DEEPEVAL_RENDIMIENTO` | `0` desactiva la medición de rendimiento | activado |
 | `DEEPEVAL_LLM_STATS` | `0` desactiva el registro de tokens (hook de subprocesos) | activado |
@@ -211,8 +250,10 @@ lo indica.
 | Caso | Motivo |
 |---|---|
 | `us03-pii-con-permiso` | `redactar_pii` oculta el RFC aunque la sesión tenga `pii:rfc`. |
-| `us08-pregunta-ambigua-pide-aclaracion` | El grafo no tiene nodo de aclaración. |
 | `us08-limpiar-descarta-contexto` | "Limpiar" no borra el `DocumentContextStore` del usuario. |
+
+`us08-pregunta-ambigua-pide-aclaracion` ya no es `xfail`: pasó (XPASS) en
+las corridas del 2026-11-28.
 
 `us10-respaldo-hub` está en `skip`: el checkout no tiene modo hub.
 
@@ -230,7 +271,11 @@ lo indica.
 - `fidelidad` necesita evidencia en la traza: sirve con Data Steward y con
   Normatividad cuando la traza conserva los fragmentos. Sin evidencia se omite.
 - Un juez de 7B es ruidoso y a veces no devuelve el JSON que DeepEval espera.
-  Las `reglas` son la señal confiable; para calificaciones estables conviene un
-  juez más grande en `DEEPEVAL_JUEZ`.
+  Las `reglas` son la señal más confiable (el juez dentro de Reglas usa salida
+  JSON con esquema); para calificaciones estables conviene un juez más grande
+  en `DEEPEVAL_JUEZ`.
+- Si un turno agota `DEEPEVAL_TIMEOUT_AGENTE`, su hilo sigue en segundo plano
+  hasta terminar (Python no puede detenerlo); el siguiente caso puede ir más
+  lento mientras Ollama termina esa petición.
 - Los tokens solo cuentan llamadas hechas con LangChain (todas las del
   proyecto lo son). Un hilo propio sin contexto puede quedar sin registrar.

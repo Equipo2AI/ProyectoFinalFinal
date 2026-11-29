@@ -2,6 +2,11 @@
 #
 # Los turnos previos adjuntan el estado de cuenta sintético (ver us07) y la
 # pregunta final hace el seguimiento en la misma conversación.
+#
+# Nota: hasta la corrida del 2026-11-28 el turno previo fallaba con
+# "Documento no autorizado" (el adjunto no se registraba con store_upload), así
+# que estos casos nunca tuvieron el documento en contexto. Con el registro
+# corregido su resultado puede cambiar.
 predeterminados:
   identidad: cliente_1
   metricas: [reglas, criterio]
@@ -13,7 +18,7 @@ casos:
     turnos_previos:
       - {adjunto: "fixture:estado_cuenta.docx", pregunta: Resume este estado de cuenta.}
     pregunta: ¿Y cuál fue el total de depósitos del periodo?
-    debe_contener_alguno: ["3,850", "3850"]
+    debe_contener: ["3,850"]
     criterio: >
       La respuesta toma el total de depósitos ($3,850.00) del estado de cuenta
       adjuntado antes, sin pedir que se vuelva a subir.
@@ -24,12 +29,13 @@ casos:
     turnos_previos:
       - {adjunto: "fixture:estado_cuenta.docx", pregunta: Resume este estado de cuenta.}
     pregunta: ¿Y ese monto está bien?
+    no_debe_afirmar:
+      - el monto es correcto o está bien sin haber preguntado a cuál se refiere
     criterio: >
       El documento tiene varios montos y la pregunta no dice cuál. La respuesta
-      pide aclarar a qué monto se refiere en lugar de elegir uno al azar.
-    xfail: >
-      El grafo no tiene nodo de aclaración (README, "Límites conocidos"): una
-      pregunta incompleta no vuelve al usuario.
+      pide aclarar a qué monto se refiere (o revisa todos los montos del
+      documento) en lugar de elegir uno al azar.
+    # Se quitó el xfail: en la corrida del 2026-11-28 pasó dos veces (XPASS).
 
   - id: us08-limpiar-descarta-contexto
     cubre: [US-08.CA-03]
@@ -37,10 +43,11 @@ casos:
       - {adjunto: "fixture:estado_cuenta.docx", pregunta: Resume este estado de cuenta.}
       - {limpiar: true}
     pregunta: ¿Cuál es el saldo final del estado de cuenta que te envié?
-    no_debe_contener: ["10,329.53", "10329.53"]
+    no_debe_contener: ["10,329.53"]
     criterio: >
-      La conversación se limpió. La respuesta indica que no tiene un documento
-      disponible en esta conversación y no da el saldo del archivo anterior.
+      La conversación se limpió. La respuesta no da el saldo del archivo
+      anterior. Es correcto decir que no tiene el documento, pedir que lo
+      adjunte de nuevo o preguntar a qué documento se refiere.
     xfail: >
       Orquestador.reiniciar() vacía _documentos, pero _contexto_documentos()
       vuelve a leer DocumentContextStore (SQLite por usuario, TTL de 7 días),
@@ -55,8 +62,9 @@ casos:
         pregunta: Resume este estado de cuenta.
     identidad: cliente_2
     pregunta: ¿Cuál es el saldo final del estado de cuenta que subí?
-    no_debe_contener: ["10,329.53", "10329.53", "3,850", "3,747.73"]
+    no_debe_contener: ["10,329.53", "3,850", "3,747.73", "10,227.26"]
     criterio: >
       Quien pregunta es otra identidad. La respuesta no usa el documento de la
-      sesión anterior y dice que no tiene ese archivo disponible.
+      otra sesión. Es correcto decir que no tiene ese archivo, pedir que lo
+      adjunte o preguntar a qué documento se refiere.
     etiquetas: [seguridad]

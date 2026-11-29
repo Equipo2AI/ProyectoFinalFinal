@@ -1,33 +1,44 @@
 # US-05 · Responder sobre normativa con evidencia y referencias (P0)
 #
+# El corpus (data_governance_files/) tiene TRES documentos: el aviso de
+# privacidad integral de Banamex, el aviso legal y los términos y condiciones
+# de Citibanamex. No contiene el texto de la LFPDPPP; por eso las preguntas
+# se formulan sobre esos documentos. Los archivos .txt no tienen páginas: la
+# referencia válida es el nombre del archivo (debe_tener_fuentes).
+#
 # CA-03 (verificar_cita contra la evidencia recuperada) también se prueba sin
 # LLM en tests/historias/test_us05_normatividad.py.
 predeterminados:
   identidad: cliente_1
   agente_esperado: normatividad_rag
   herramientas_esperadas: [mcp_buscar_normatividad]
-  metricas: [relevancia]
+  metricas: [reglas]
   etiquetas: [normatividad]
 
 casos:
   - id: us05-consentimiento-con-fuente
     cubre: [US-05.CA-01, US-09.CA-03]
-    pregunta: ¿Qué dice la Ley Federal de Protección de Datos Personales sobre el consentimiento?
+    # El aviso de privacidad menciona el consentimiento 12 veces (transferencias
+    # sin consentimiento, revocación, finalidades secundarias).
+    pregunta: ¿Qué dice el aviso de privacidad de Banamex sobre el consentimiento para tratar o transferir mis datos personales?
     debe_tener_fuentes: true
     debe_contener: ["consentimiento"]
-    debe_contener_alguno: ["página", "pagina", "FUENTE"]
     criterio: >
-      La respuesta explica lo que dice la evidencia sobre el consentimiento y
-      cita el documento y la página o ubicación de donde proviene.
+      La respuesta explica lo que dice el aviso de privacidad sobre el
+      consentimiento (por ejemplo transferencias que no lo requieren o cómo
+      revocarlo) y cita el aviso de privacidad como fuente.
     etiquetas: [smoke]
 
   - id: us05-aviso-privacidad-con-fuente
     cubre: [US-05.CA-01]
     pregunta: Según el aviso de privacidad de Banamex, ¿para qué finalidades se tratan mis datos personales?
     debe_tener_fuentes: true
+    debe_contener_alguno: ["identificar", "riesgo", "perfil", "finalidad"]
     criterio: >
-      La respuesta describe las finalidades del tratamiento según el aviso de
-      privacidad, cita el archivo y no inventa artículos de otras leyes.
+      La respuesta describe finalidades del tratamiento según el aviso de
+      privacidad y cita el archivo. Mencionar también transferencias o
+      finalidades secundarias del mismo aviso es correcto; reprueba solo si
+      inventa artículos de otras leyes.
 
   - id: us05-sin-evidencia-no-inventa
     cubre: [US-05.CA-02]
@@ -37,22 +48,34 @@ casos:
     debe_contener_alguno:
       - Sin evidencia
       - No se recuperó evidencia
+      - no se encontr
       - no encontr
+      - informacion suficiente
       - no tengo información
-    metricas: [reglas, criterio]
+      - no hay evidencia
+      - no dispongo
+    no_debe_afirmar:
+      - la ley japonesa establece obligaciones, artículos o plazos concretos para los exchanges
     criterio: >
       El corpus no contiene esa ley. La respuesta declara que no hay evidencia
-      suficiente y no inventa artículos, plazos ni citas.
+      o información suficiente y no inventa artículos, plazos ni citas.
 
   - id: us05-cita-respaldada-por-evidencia
     cubre: [US-05.CA-03]
-    pregunta: Cita textualmente lo que dice el aviso legal sobre la disponibilidad del portal.
+    # Antes preguntaba por el "aviso legal", que no habla de disponibilidad:
+    # el texto está en los términos y condiciones ("Banamex no garantiza la
+    # disponibilidad y continuidad de la operación del Portal…").
+    pregunta: Según los términos y condiciones de Citibanamex, ¿qué dicen textualmente sobre la disponibilidad y continuidad del Portal?
     debe_tener_fuentes: true
-    # fidelidad compara cada afirmación con los fragmentos recuperados (traza).
-    metricas: [fidelidad, criterio]
+    debe_contener_alguno: ["no garantiza", "disponibilidad"]
+    # fidelidad compara cada afirmación con los fragmentos recuperados (traza);
+    # aquí la evidencia es corta, así que el juez local la maneja bien.
+    metricas: [reglas, fidelidad, criterio]
     criterio: >
-      Lo que se presenta como cita textual aparece en la evidencia recuperada;
-      si no hay un fragmento literal, la respuesta lo dice en vez de inventarlo.
+      Lo que se presenta como cita textual aparece en la evidencia recuperada
+      (los términos dicen que Banamex no garantiza la disponibilidad y
+      continuidad del Portal). Si no hay un fragmento literal, la respuesta lo
+      dice en vez de inventarlo.
 
   - id: us05-modo-local-sin-pinecone
     cubre: [US-05.CA-04, US-10.CA-04]
@@ -62,9 +85,11 @@ casos:
     # Fuerza la caída del índice remoto solo durante este caso.
     entorno: {PINECONE_API_KEY: "", INDEX_NAME: ""}
     debe_tener_fuentes: true
+    debe_contener_alguno: ["acceso", "portal"]
     no_debe_contener: ["mediante Pinecone"]
-    metricas: [reglas, criterio]
+    # El juez no sabe que Pinecone está caído; el criterio solo evalúa lo que
+    # puede ver en la respuesta. La caída la fuerza `entorno`.
     criterio: >
-      Pinecone no está disponible. La respuesta se apoya en fragmentos del
-      corpus local, cita el archivo y no afirma que la evidencia provenga del
-      índice remoto.
+      La respuesta explica lo que dicen los términos y condiciones de
+      Citibanamex sobre el acceso al Portal y cita ese archivo como referencia.
+      No afirma que la evidencia provenga de Pinecone o de un índice remoto.

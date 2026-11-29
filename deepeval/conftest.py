@@ -34,8 +34,11 @@ for ruta in (str(RAIZ), str(AQUI)):
 
 # Ajustes que deben existir antes de importar deepeval.
 os.environ.setdefault("DEEPEVAL_TELEMETRY_OPT_OUT", "1")  # sin telemetría externa
-# Los modelos locales son lentos: 15 min por caso antes de marcar timeout.
-os.environ.setdefault("DEEPEVAL_PER_TASK_TIMEOUT_SECONDS_OVERRIDE", "900")
+# Tiempo máximo por métrica del juez. Antes eran 15 min: con Fidelidad sobre
+# salidas largas del Data Steward la suite parecía congelada (US-02). El
+# agente tiene su propio límite por turno (DEEPEVAL_TIMEOUT_AGENTE, agente.py)
+# y las reglas con juez el suyo (DEEPEVAL_TIMEOUT_JUEZ, metricas.py).
+os.environ.setdefault("DEEPEVAL_PER_TASK_TIMEOUT_SECONDS_OVERRIDE", "300")
 
 try:
     from dotenv import load_dotenv
