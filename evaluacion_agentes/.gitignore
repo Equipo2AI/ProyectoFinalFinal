@@ -1,0 +1,4 @@
+# Solo se versionan las corridas oficiales (base, mejora, nube). Las de prueba no.
+resultados/*_prueba_*
+resultados/*_parcial.*
+__pycache__/

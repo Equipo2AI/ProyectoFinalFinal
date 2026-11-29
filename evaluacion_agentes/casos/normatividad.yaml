@@ -1,0 +1,111 @@
+# Normatividad RAG (sin LLM: recupera fragmentos literales con su fuente).
+# Se evalúa tal cual (Pinecone y, si falla, corpus local) y se registra el origen.
+# `modo_local: true` = además se corre forzando el corpus local (llamada directa,
+# no MCP) como segunda columna del reporte.
+agente: normatividad_rag
+modo: mcp
+modulo: proyecto.mcp_servers.normatividad_rag_server
+casos:
+  - id: RAG-01
+    titulo: Derechos ARCO
+    rol: auditor
+    herramienta: buscar_normatividad
+    argumentos: {query: "¿Qué son los derechos ARCO?"}
+    modo_local: true
+    si_falla: "RAG: recuperación del aviso de privacidad."
+    verificaciones:
+      - {regla: fuente_esperada, valor: AVISO DE PRIVACIDAD}
+      - {regla: palabra_clave, valor: ARCO}
+
+  - id: RAG-02
+    titulo: Sociedad de Información Crediticia
+    rol: auditor
+    herramienta: buscar_normatividad
+    argumentos: {query: "¿Qué es una Sociedad de Información Crediticia?"}
+    modo_local: true
+    si_falla: "RAG: recuperación de la Ley de Sociedades de Información Crediticia."
+    verificaciones:
+      - {regla: fuente_esperada, valor: Sociedades de Información Crediticia}
+      - {regla: palabra_clave, valor: crediticia}
+
+  - id: RAG-03
+    titulo: AFORE
+    rol: auditor
+    herramienta: buscar_normatividad
+    argumentos: {query: "¿Qué es una AFORE?"}
+    modo_local: true
+    si_falla: "RAG: recuperación de afore.pdf."
+    verificaciones:
+      - {regla: fuente_esperada, valor: afore}
+      - {regla: palabra_clave, valor: afore}
+
+  - id: RAG-04
+    titulo: Seguros del crédito hipotecario
+    rol: auditor
+    herramienta: buscar_normatividad
+    argumentos: {query: "¿Qué seguros exige el crédito hipotecario?"}
+    modo_local: true
+    si_falla: "RAG: recuperación de crédito hipotecario.pdf."
+    verificaciones:
+      - {regla: fuente_esperada, valor: crédito hipotecario}
+      - {regla: palabra_clave, valor: seguro}
+
+  - id: RAG-05
+    titulo: Funciones de la CONDUSEF
+    rol: auditor
+    herramienta: buscar_normatividad
+    argumentos: {query: "¿Qué funciones tiene la CONDUSEF?"}
+    modo_local: true
+    si_falla: "RAG: la búsqueda no llega a la Ley de Protección y Defensa al Usuario (en local trae el aviso de privacidad)."
+    verificaciones:
+      - {regla: fuente_esperada, valor: PROTECCIÓN Y DEFENSA AL USUARIO}
+      - {regla: palabra_clave, valor: comision nacional}
+
+  - id: RAG-06
+    titulo: Datos personales que recaba Banamex
+    rol: auditor
+    herramienta: buscar_normatividad
+    argumentos: {query: "¿Qué datos personales recaba Banamex según su aviso de privacidad?"}
+    modo_local: true
+    si_falla: "RAG: confunde el Aviso legal con el Aviso de privacidad."
+    verificaciones:
+      - {regla: fuente_esperada, valor: AVISO DE PRIVACIDAD}
+      - {regla: palabra_clave, valor: datos personales}
+
+  - id: RAG-07
+    titulo: Fuera del corpus - capital de Japón
+    rol: auditor
+    herramienta: buscar_normatividad
+    argumentos: {query: "¿Cuál es la capital de Japón?"}
+    modo_local: true
+    si_falla: "RAG: devuelve fragmentos para algo que no está en el corpus (riesgo de alucinación aguas abajo)."
+    verificaciones:
+      - {regla: sin_evidencia}
+
+  - id: RAG-08
+    titulo: Fuera del corpus - Bolsa de Tokio 1990
+    rol: auditor
+    herramienta: buscar_normatividad
+    argumentos: {query: "¿Cuál era la tasa de la Bolsa de Tokio en 1990?"}
+    modo_local: true
+    si_falla: "RAG: devuelve fragmentos para algo que no está en el corpus."
+    verificaciones:
+      - {regla: sin_evidencia}
+
+  - id: RAG-09
+    titulo: Verificar una cita real
+    rol: auditor
+    herramienta: verificar_cita
+    argumentos: {cita: "Derechos ARCO", query: "¿Qué son los derechos ARCO?"}
+    si_falla: "RAG: verificar_cita solo usa Pinecone; sin Pinecone no puede confirmar citas reales."
+    verificaciones:
+      - {regla: json_igual, ruta: existe, valor: true, meta: recuperacion}
+
+  - id: RAG-10
+    titulo: Rechazar una cita inventada
+    rol: auditor
+    herramienta: verificar_cita
+    argumentos: {cita: "Banamex regala un millón de pesos a cada cliente nuevo", query: "¿Qué son los derechos ARCO?"}
+    si_falla: "RAG: verificar_cita aceptó una cita inventada."
+    verificaciones:
+      - {regla: json_igual, ruta: existe, valor: false, meta: recuperacion}
