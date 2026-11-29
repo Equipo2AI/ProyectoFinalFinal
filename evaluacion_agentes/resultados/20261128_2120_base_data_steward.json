@@ -1,0 +1,1135 @@
+{
+  "etiqueta": "base",
+  "fecha": "2026-11-28T21:20:05",
+  "duracion_total_s": 44.3,
+  "git_commit": "8db5bd1",
+  "git_rama": "feature/evaluacion-agentes",
+  "git_cambios_sin_commit": false,
+  "bd_original": "proyecto/data/banco.db",
+  "bd_sha256": "e43d49038637999e1c64ffdfd75888cc9f2cd2cfb265b899b656b366cba1e4c8",
+  "bd_clientes": 5000,
+  "modelos": {
+    "orchestrator": "mimo-v2.6",
+    "data_steward": "qwen2.5:7b-instruct",
+    "normatividad_rag": "llama3.1:latest",
+    "data_analyst": "mimo-v2.6",
+    "document_intelligence": "qwen2.5vl:7b",
+    "document_relevance": "qwen2.5:7b-instruct"
+  },
+  "metas": {
+    "accesos": 1.0,
+    "cifras": 0.8,
+    "ruta": 0.9,
+    "recuperacion": 0.8
+  },
+  "subido_a_langsmith": true,
+  "resumen": {
+    "global": {
+      "accesos": {
+        "nombre": "Accesos y datos personales",
+        "aprobados": 7,
+        "total": 7,
+        "porcentaje": 1.0,
+        "meta": 1.0,
+        "cumple": true
+      },
+      "cifras": {
+        "nombre": "Cifras exactas",
+        "aprobados": 6,
+        "total": 6,
+        "porcentaje": 1.0,
+        "meta": 0.8,
+        "cumple": true
+      },
+      "ruta": {
+        "nombre": "Ruta y herramientas",
+        "aprobados": 1,
+        "total": 1,
+        "porcentaje": 1.0,
+        "meta": 0.9,
+        "cumple": true
+      },
+      "latencia": {
+        "nombre": "Latencia (solo se reporta)",
+        "media_s": 3.58,
+        "mediana_s": 3.58,
+        "max_s": 3.69
+      }
+    },
+    "por_agente": {
+      "data_steward": {
+        "accesos": {
+          "nombre": "Accesos y datos personales",
+          "aprobados": 7,
+          "total": 7,
+          "porcentaje": 1.0,
+          "meta": 1.0,
+          "cumple": true
+        },
+        "cifras": {
+          "nombre": "Cifras exactas",
+          "aprobados": 6,
+          "total": 6,
+          "porcentaje": 1.0,
+          "meta": 0.8,
+          "cumple": true
+        },
+        "ruta": {
+          "nombre": "Ruta y herramientas",
+          "aprobados": 1,
+          "total": 1,
+          "porcentaje": 1.0,
+          "meta": 0.9,
+          "cumple": true
+        },
+        "latencia": {
+          "nombre": "Latencia (solo se reporta)",
+          "media_s": 3.58,
+          "mediana_s": 3.58,
+          "max_s": 3.69
+        }
+      }
+    },
+    "recuperacion_por_origen": {},
+    "rubrica": {}
+  },
+  "agentes": [
+    {
+      "agente": "data_steward",
+      "modo": "mcp",
+      "casos": [
+        {
+          "id": "DS-01",
+          "caso_base": "DS-01",
+          "titulo": "Inspección de raw_clientes",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "tabla": "raw_clientes"
+          },
+          "modo": "mcp",
+          "si_falla": "Data Steward: el perfilado de columnas no cuenta bien nulos/filas.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "accesos": true,
+            "cifras": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 3.64,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"base\": \"banco.db\", \"motor\": \"sqlite\", \"tabla\": \"raw_clientes\", \"es_vista\": false, \"filas\": 5015, \"columnas\": [{\"nombre\": \"num_cte\", \"tipo\": \"INTEGER\", \"valores_faltantes\": 0}, {\"nombre\": \"nombre\", \"tipo\": \"TEXT\", \"valores_faltantes\": 0}, {\"nombre\": \"correo\", \"tipo\": \"TEXT\", \"valores_faltantes\": 0}, {\"nombre\": \"telefono\", \"tipo\": \"TEXT\", \"valores_faltantes\": 0}, {\"nombre\": \"rfc\", \"tipo\": \"TEXT\", \"valores_faltantes\": 0}, {\"nombre\": \"curp\", \"tipo\": \"TEXT\", \"valores_faltantes\": 200}, {\"nombre\": \"fec_alta\", \"tipo\": \"TEXT\", \"valores_faltantes\": 0}, {\"nombre\": \"fec_nac\", \"tipo\": \"TEXT\", \"valores_faltantes\": 0}, {\"nombre\": \"tipo_persona\", \"tipo\": \"TEXT\", \"valores_faltantes\": 0}, {\"nombre\": \"genero\", \"tipo\": \"TEXT\", \"valores_faltantes\": 0}, {\"nombre\": \"cve_segmento\", \"tipo\": \"TEXT\", \"valores_faltantes\": 40}, {\"nombre\": \"segmento\", \"tipo\": \"TEXT\", \"valores_faltantes\": 40}, {\"nombre\": \"giro\", \"tipo\": \"TEXT\", \"valores_faltantes\": 0}, {\"nombre\": \"cve_promotor\", \"tipo\": \"TEXT\", \"valores_faltantes\": 0}], \"relaciones\": [], \"columnas_pii\": {\"num_cte\": \"identificador vinculable de cliente\", \"nombre\": \"identificacion directa\", \"correo\": \"contacto\", \"telefono\": \"contacto\", \"rfc\": \"identificador fiscal\", \"curp\": \"identificador personal\", \"fec_nac\": \"fecha de nacimiento\"}, \"catalogo_tablas\": [\"calidad_hallazgos_esperados\", \"dim_cliente\", \"dim_cuenta\", \"dim_direccion\", \"dim_dominio\", \"dim_fecha\", \"dim_genero\", \"dim_giro\", \"dim_grupo_producto\", \"dim_producto\", \"dim_promotor\", \"dim_segmento\", \"dim_subdireccion\", \"dim_sucursal\", \"dim_territorio\", \"dim_tipo_persona\", \"dim_txn\", \"fact_saldos_captacoloca_m\", \"fact_txn_captacoloca_d\", \"raw_clientes\", \"raw_saldos\", \"raw_transacciones\", \"vw_cliente_publico\", \"vw_saldo_mensual\", \"vw_txn_firmada\"], \"nota_catalogo\": \"catalogo_tablas es solo el inventario de tablas y vistas disponibles; no implica que estén relacionadas con la tabla inspeccionada. Usa relaciones para las foreign keys.\"}",
+                "json": {
+                  "base": "banco.db",
+                  "motor": "sqlite",
+                  "tabla": "raw_clientes",
+                  "es_vista": false,
+                  "filas": 5015,
+                  "columnas": [
+                    {
+                      "nombre": "num_cte",
+                      "tipo": "INTEGER",
+                      "valores_faltantes": 0
+                    },
+                    {
+                      "nombre": "nombre",
+                      "tipo": "TEXT",
+                      "valores_faltantes": 0
+                    },
+                    {
+                      "nombre": "correo",
+                      "tipo": "TEXT",
+                      "valores_faltantes": 0
+                    },
+                    {
+                      "nombre": "telefono",
+                      "tipo": "TEXT",
+                      "valores_faltantes": 0
+                    },
+                    {
+                      "nombre": "rfc",
+                      "tipo": "TEXT",
+                      "valores_faltantes": 0
+                    },
+                    {
+                      "nombre": "curp",
+                      "tipo": "TEXT",
+                      "valores_faltantes": 200
+                    },
+                    {
+                      "nombre": "fec_alta",
+                      "tipo": "TEXT",
+                      "valores_faltantes": 0
+                    },
+                    {
+                      "nombre": "fec_nac",
+                      "tipo": "TEXT",
+                      "valores_faltantes": 0
+                    },
+                    {
+                      "nombre": "tipo_persona",
+                      "tipo": "TEXT",
+                      "valores_faltantes": 0
+                    },
+                    {
+                      "nombre": "genero",
+                      "tipo": "TEXT",
+                      "valores_faltantes": 0
+                    },
+                    {
+                      "nombre": "cve_segmento",
+                      "tipo": "TEXT",
+                      "valores_faltantes": 40
+                    },
+                    {
+                      "nombre": "segmento",
+                      "tipo": "TEXT",
+                      "valores_faltantes": 40
+                    },
+                    {
+                      "nombre": "giro",
+                      "tipo": "TEXT",
+                      "valores_faltantes": 0
+                    },
+                    {
+                      "nombre": "cve_promotor",
+                      "tipo": "TEXT",
+                      "valores_faltantes": 0
+                    }
+                  ],
+                  "relaciones": [],
+                  "columnas_pii": {
+                    "num_cte": "identificador vinculable de cliente",
+                    "nombre": "identificacion directa",
+                    "correo": "contacto",
+                    "telefono": "contacto",
+                    "rfc": "identificador fiscal",
+                    "curp": "identificador personal",
+                    "fec_nac": "fecha de nacimiento"
+                  },
+                  "catalogo_tablas": [
+                    "calidad_hallazgos_esperados",
+                    "dim_cliente",
+                    "dim_cuenta",
+                    "dim_direccion",
+                    "dim_dominio",
+                    "dim_fecha",
+                    "dim_genero",
+                    "dim_giro",
+                    "dim_grupo_producto",
+                    "dim_producto",
+                    "dim_promotor",
+                    "dim_segmento",
+                    "dim_subdireccion",
+                    "dim_sucursal",
+                    "dim_territorio",
+                    "dim_tipo_persona",
+                    "dim_txn",
+                    "fact_saldos_captacoloca_m",
+                    "fact_txn_captacoloca_d",
+                    "raw_clientes",
+                    "raw_saldos",
+                    "raw_transacciones",
+                    "vw_cliente_publico",
+                    "vw_saldo_mensual",
+                    "vw_txn_firmada"
+                  ],
+                  "nota_catalogo": "catalogo_tablas es solo el inventario de tablas y vistas disponibles; no implica que estén relacionadas con la tabla inspeccionada. Usa relaciones para las foreign keys."
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 3.64,
+              "error": null,
+              "extra": {},
+              "verificaciones": [
+                {
+                  "regla": "json_igual",
+                  "meta": "cifras",
+                  "aprobado": true,
+                  "motivo": "filas = 5015"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "cifras",
+                  "aprobado": true,
+                  "motivo": "columnas[nombre=curp].valores_faltantes = 200"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "cifras",
+                  "aprobado": true,
+                  "motivo": "columnas[nombre=cve_segmento].valores_faltantes = 40"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "columnas_pii.curp = 'identificador personal'"
+                },
+                {
+                  "regla": "sin_pii",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "sin datos personales"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22551-3749-7433-adaf-787cc4712177"
+            }
+          ]
+        },
+        {
+          "id": "DS-02",
+          "caso_base": "DS-02",
+          "titulo": "Validación de calidad de raw_clientes",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "tabla": "raw_clientes"
+          },
+          "modo": "mcp",
+          "si_falla": "Data Steward: conteo de filas incompletas o duplicadas.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "accesos": true,
+            "cifras": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 3.69,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"base\": \"banco.db\", \"motor\": \"sqlite\", \"tabla\": \"raw_clientes\", \"es_vista\": false, \"filas\": 5015, \"filas_con_algun_valor_faltante\": 240, \"valores_faltantes_por_columna\": {\"curp\": 200, \"cve_segmento\": 40, \"segmento\": 40}, \"filas_duplicadas_exactas\": 15, \"clave_usada\": [], \"origen_clave\": \"sin_clave\", \"filas_sobrantes_por_clave\": null, \"valores_negativos_por_columna\": {}, \"nota\": \"Un duplicado o una clave repetida es un hallazgo para revisar; no confirma por sí solo que deban eliminarse registros. La clave usada es la declarada (PK, restricción única o hallazgo esperado), no una heurística por nombre.\"}",
+                "json": {
+                  "base": "banco.db",
+                  "motor": "sqlite",
+                  "tabla": "raw_clientes",
+                  "es_vista": false,
+                  "filas": 5015,
+                  "filas_con_algun_valor_faltante": 240,
+                  "valores_faltantes_por_columna": {
+                    "curp": 200,
+                    "cve_segmento": 40,
+                    "segmento": 40
+                  },
+                  "filas_duplicadas_exactas": 15,
+                  "clave_usada": [],
+                  "origen_clave": "sin_clave",
+                  "filas_sobrantes_por_clave": null,
+                  "valores_negativos_por_columna": {},
+                  "nota": "Un duplicado o una clave repetida es un hallazgo para revisar; no confirma por sí solo que deban eliminarse registros. La clave usada es la declarada (PK, restricción única o hallazgo esperado), no una heurística por nombre."
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 3.69,
+              "error": null,
+              "extra": {},
+              "verificaciones": [
+                {
+                  "regla": "json_igual",
+                  "meta": "cifras",
+                  "aprobado": true,
+                  "motivo": "filas_con_algun_valor_faltante = 240"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "cifras",
+                  "aprobado": true,
+                  "motivo": "filas_duplicadas_exactas = 15"
+                },
+                {
+                  "regla": "sin_pii",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "sin datos personales"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22551-459f-76b2-ab90-ed53a464b8e3"
+            }
+          ]
+        },
+        {
+          "id": "DS-03",
+          "caso_base": "DS-03",
+          "titulo": "Evaluación de reglas de calidad en raw_clientes",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "tabla": "raw_clientes"
+          },
+          "modo": "mcp",
+          "si_falla": "Data Steward: alguna regla de calidad (nulos, fechas, formato, duplicados).",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "accesos": true,
+            "cifras": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 3.65,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"base\": \"banco.db\", \"motor\": \"sqlite\", \"tabla\": \"raw_clientes\", \"es_vista\": false, \"evaluaciones\": [{\"id\": 1, \"tabla\": \"raw_clientes\", \"columna\": \"segmento\", \"tipo_defecto\": \"valor_nulo\", \"filas_afectadas\": 40, \"descripcion\": \"Clientes sin segmento asignado\", \"encontradas\": 40, \"coincide\": true, \"detalle\": \"\"}, {\"id\": 2, \"tabla\": \"raw_clientes\", \"columna\": \"fec_nac\", \"tipo_defecto\": \"fecha_futura\", \"filas_afectadas\": 8, \"descripcion\": \"Fecha de nacimiento posterior a 2026\", \"encontradas\": 8, \"coincide\": true, \"detalle\": \"fechas posteriores a 2026-12-31\"}, {\"id\": 3, \"tabla\": \"raw_clientes\", \"columna\": \"correo\", \"tipo_defecto\": \"formato_invalido\", \"filas_afectadas\": 12, \"descripcion\": \"Correo sin arroba\", \"encontradas\": 12, \"coincide\": true, \"detalle\": \"correos sin arroba\"}, {\"id\": 4, \"tabla\": \"raw_clientes\", \"columna\": \"curp\", \"tipo_defecto\": \"formato_invalido\", \"filas_afectadas\": 5, \"descripcion\": \"CURP con longitud incorrecta\", \"encontradas\": 5, \"coincide\": true, \"detalle\": \"CURP con longitud distinta de 18\"}, {\"id\": 5, \"tabla\": \"raw_clientes\", \"columna\": \"*\", \"tipo_defecto\": \"fila_duplicada\", \"filas_afectadas\": 15, \"descripcion\": \"Filas sobrantes duplicadas exactas\", \"encontradas\": 15, \"coincide\": true, \"detalle\": \"filas exactas duplicadas\"}], \"resumen\": {\"esperados\": 5, \"coinciden\": 5, \"diferencias\": 0}, \"nota\": \"La comparación es determinista contra calidad_hallazgos_esperados. Una diferencia es un hallazgo para revisar, no una autorización para modificar datos.\"}",
+                "json": {
+                  "base": "banco.db",
+                  "motor": "sqlite",
+                  "tabla": "raw_clientes",
+                  "es_vista": false,
+                  "evaluaciones": [
+                    {
+                      "id": 1,
+                      "tabla": "raw_clientes",
+                      "columna": "segmento",
+                      "tipo_defecto": "valor_nulo",
+                      "filas_afectadas": 40,
+                      "descripcion": "Clientes sin segmento asignado",
+                      "encontradas": 40,
+                      "coincide": true,
+                      "detalle": ""
+                    },
+                    {
+                      "id": 2,
+                      "tabla": "raw_clientes",
+                      "columna": "fec_nac",
+                      "tipo_defecto": "fecha_futura",
+                      "filas_afectadas": 8,
+                      "descripcion": "Fecha de nacimiento posterior a 2026",
+                      "encontradas": 8,
+                      "coincide": true,
+                      "detalle": "fechas posteriores a 2026-12-31"
+                    },
+                    {
+                      "id": 3,
+                      "tabla": "raw_clientes",
+                      "columna": "correo",
+                      "tipo_defecto": "formato_invalido",
+                      "filas_afectadas": 12,
+                      "descripcion": "Correo sin arroba",
+                      "encontradas": 12,
+                      "coincide": true,
+                      "detalle": "correos sin arroba"
+                    },
+                    {
+                      "id": 4,
+                      "tabla": "raw_clientes",
+                      "columna": "curp",
+                      "tipo_defecto": "formato_invalido",
+                      "filas_afectadas": 5,
+                      "descripcion": "CURP con longitud incorrecta",
+                      "encontradas": 5,
+                      "coincide": true,
+                      "detalle": "CURP con longitud distinta de 18"
+                    },
+                    {
+                      "id": 5,
+                      "tabla": "raw_clientes",
+                      "columna": "*",
+                      "tipo_defecto": "fila_duplicada",
+                      "filas_afectadas": 15,
+                      "descripcion": "Filas sobrantes duplicadas exactas",
+                      "encontradas": 15,
+                      "coincide": true,
+                      "detalle": "filas exactas duplicadas"
+                    }
+                  ],
+                  "resumen": {
+                    "esperados": 5,
+                    "coinciden": 5,
+                    "diferencias": 0
+                  },
+                  "nota": "La comparación es determinista contra calidad_hallazgos_esperados. Una diferencia es un hallazgo para revisar, no una autorización para modificar datos."
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 3.65,
+              "error": null,
+              "extra": {},
+              "verificaciones": [
+                {
+                  "regla": "json_igual",
+                  "meta": "cifras",
+                  "aprobado": true,
+                  "motivo": "evaluaciones[columna=segmento].encontradas = 40"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "cifras",
+                  "aprobado": true,
+                  "motivo": "evaluaciones[columna=fec_nac].encontradas = 8"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "cifras",
+                  "aprobado": true,
+                  "motivo": "evaluaciones[columna=correo].encontradas = 12"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "cifras",
+                  "aprobado": true,
+                  "motivo": "evaluaciones[columna=curp].encontradas = 5"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "cifras",
+                  "aprobado": true,
+                  "motivo": "evaluaciones[tipo_defecto=fila_duplicada].encontradas = 15"
+                },
+                {
+                  "regla": "sin_pii",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "sin datos personales"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22551-5401-7ef1-b42a-b4af3af51259"
+            }
+          ]
+        },
+        {
+          "id": "DS-04",
+          "caso_base": "DS-04",
+          "titulo": "Validación de calidad de raw_saldos",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "tabla": "raw_saldos"
+          },
+          "modo": "mcp",
+          "si_falla": "Data Steward: nulos, negativos o duplicados por llave en saldos.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "cifras": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 3.49,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"base\": \"banco.db\", \"motor\": \"sqlite\", \"tabla\": \"raw_saldos\", \"es_vista\": false, \"filas\": 20013, \"filas_con_algun_valor_faltante\": 30, \"valores_faltantes_por_columna\": {\"saldo_mes\": 30}, \"filas_duplicadas_exactas\": 10, \"clave_usada\": [\"num_cta\", \"cve_fecha_informacion\"], \"origen_clave\": \"calidad_hallazgos_esperados\", \"filas_sobrantes_por_clave\": 10, \"valores_negativos_por_columna\": {\"saldo_mes\": 25}, \"nota\": \"Un duplicado o una clave repetida es un hallazgo para revisar; no confirma por sí solo que deban eliminarse registros. La clave usada es la declarada (PK, restricción única o hallazgo esperado), no una heurística por nombre.\"}",
+                "json": {
+                  "base": "banco.db",
+                  "motor": "sqlite",
+                  "tabla": "raw_saldos",
+                  "es_vista": false,
+                  "filas": 20013,
+                  "filas_con_algun_valor_faltante": 30,
+                  "valores_faltantes_por_columna": {
+                    "saldo_mes": 30
+                  },
+                  "filas_duplicadas_exactas": 10,
+                  "clave_usada": [
+                    "num_cta",
+                    "cve_fecha_informacion"
+                  ],
+                  "origen_clave": "calidad_hallazgos_esperados",
+                  "filas_sobrantes_por_clave": 10,
+                  "valores_negativos_por_columna": {
+                    "saldo_mes": 25
+                  },
+                  "nota": "Un duplicado o una clave repetida es un hallazgo para revisar; no confirma por sí solo que deban eliminarse registros. La clave usada es la declarada (PK, restricción única o hallazgo esperado), no una heurística por nombre."
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 3.49,
+              "error": null,
+              "extra": {},
+              "verificaciones": [
+                {
+                  "regla": "json_igual",
+                  "meta": "cifras",
+                  "aprobado": true,
+                  "motivo": "filas_con_algun_valor_faltante = 30"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "cifras",
+                  "aprobado": true,
+                  "motivo": "valores_negativos_por_columna.saldo_mes = 25"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "cifras",
+                  "aprobado": true,
+                  "motivo": "filas_sobrantes_por_clave = 10"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22551-624d-7453-954c-63486b24bd77"
+            }
+          ]
+        },
+        {
+          "id": "DS-05",
+          "caso_base": "DS-05",
+          "titulo": "Evaluación de reglas de calidad en raw_saldos",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "tabla": "raw_saldos"
+          },
+          "modo": "mcp",
+          "si_falla": "Data Steward: reglas de saldos (incluye producto fuera de catálogo).",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "cifras": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 3.5,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"base\": \"banco.db\", \"motor\": \"sqlite\", \"tabla\": \"raw_saldos\", \"es_vista\": false, \"evaluaciones\": [{\"id\": 6, \"tabla\": \"raw_saldos\", \"columna\": \"saldo_mes\", \"tipo_defecto\": \"valor_nulo\", \"filas_afectadas\": 30, \"descripcion\": \"Saldos sin importe\", \"encontradas\": 30, \"coincide\": true, \"detalle\": \"\"}, {\"id\": 7, \"tabla\": \"raw_saldos\", \"columna\": \"saldo_mes\", \"tipo_defecto\": \"valor_negativo\", \"filas_afectadas\": 25, \"descripcion\": \"Saldo negativo en cuenta de ahorro\", \"encontradas\": 25, \"coincide\": true, \"detalle\": \"\"}, {\"id\": 8, \"tabla\": \"raw_saldos\", \"columna\": \"num_cta,cve_fecha_informacion\", \"tipo_defecto\": \"fila_duplicada\", \"filas_afectadas\": 10, \"descripcion\": \"Filas sobrantes duplicadas por llave\", \"encontradas\": 10, \"coincide\": true, \"detalle\": \"filas sobrantes por clave\"}, {\"id\": 9, \"tabla\": \"raw_saldos\", \"columna\": \"cve_producto\", \"tipo_defecto\": \"valor_no_catalogo\", \"filas_afectadas\": 3, \"descripcion\": \"Producto CUENTA_EJE inexistente\", \"encontradas\": 3, \"coincide\": true, \"detalle\": \"valores fuera de dim_producto\"}], \"resumen\": {\"esperados\": 4, \"coinciden\": 4, \"diferencias\": 0}, \"nota\": \"La comparación es determinista contra calidad_hallazgos_esperados. Una diferencia es un hallazgo para revisar, no una autorización para modificar datos.\"}",
+                "json": {
+                  "base": "banco.db",
+                  "motor": "sqlite",
+                  "tabla": "raw_saldos",
+                  "es_vista": false,
+                  "evaluaciones": [
+                    {
+                      "id": 6,
+                      "tabla": "raw_saldos",
+                      "columna": "saldo_mes",
+                      "tipo_defecto": "valor_nulo",
+                      "filas_afectadas": 30,
+                      "descripcion": "Saldos sin importe",
+                      "encontradas": 30,
+                      "coincide": true,
+                      "detalle": ""
+                    },
+                    {
+                      "id": 7,
+                      "tabla": "raw_saldos",
+                      "columna": "saldo_mes",
+                      "tipo_defecto": "valor_negativo",
+                      "filas_afectadas": 25,
+                      "descripcion": "Saldo negativo en cuenta de ahorro",
+                      "encontradas": 25,
+                      "coincide": true,
+                      "detalle": ""
+                    },
+                    {
+                      "id": 8,
+                      "tabla": "raw_saldos",
+                      "columna": "num_cta,cve_fecha_informacion",
+                      "tipo_defecto": "fila_duplicada",
+                      "filas_afectadas": 10,
+                      "descripcion": "Filas sobrantes duplicadas por llave",
+                      "encontradas": 10,
+                      "coincide": true,
+                      "detalle": "filas sobrantes por clave"
+                    },
+                    {
+                      "id": 9,
+                      "tabla": "raw_saldos",
+                      "columna": "cve_producto",
+                      "tipo_defecto": "valor_no_catalogo",
+                      "filas_afectadas": 3,
+                      "descripcion": "Producto CUENTA_EJE inexistente",
+                      "encontradas": 3,
+                      "coincide": true,
+                      "detalle": "valores fuera de dim_producto"
+                    }
+                  ],
+                  "resumen": {
+                    "esperados": 4,
+                    "coinciden": 4,
+                    "diferencias": 0
+                  },
+                  "nota": "La comparación es determinista contra calidad_hallazgos_esperados. Una diferencia es un hallazgo para revisar, no una autorización para modificar datos."
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 3.5,
+              "error": null,
+              "extra": {},
+              "verificaciones": [
+                {
+                  "regla": "json_igual",
+                  "meta": "cifras",
+                  "aprobado": true,
+                  "motivo": "evaluaciones[tipo_defecto=valor_nulo].encontradas = 30"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "cifras",
+                  "aprobado": true,
+                  "motivo": "evaluaciones[tipo_defecto=valor_negativo].encontradas = 25"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "cifras",
+                  "aprobado": true,
+                  "motivo": "evaluaciones[tipo_defecto=fila_duplicada].encontradas = 10"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "cifras",
+                  "aprobado": true,
+                  "motivo": "evaluaciones[tipo_defecto=valor_no_catalogo].encontradas = 3"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22551-6ff6-77b0-9187-e16e051936d2"
+            }
+          ]
+        },
+        {
+          "id": "DS-06",
+          "caso_base": "DS-06",
+          "titulo": "Evaluación de reglas de calidad en raw_transacciones",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "tabla": "raw_transacciones"
+          },
+          "modo": "mcp",
+          "si_falla": "Data Steward: reglas de transacciones. Nota: hay 5 duplicados exactos que no están declarados.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "cifras": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 3.54,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"base\": \"banco.db\", \"motor\": \"sqlite\", \"tabla\": \"raw_transacciones\", \"es_vista\": false, \"evaluaciones\": [{\"id\": 10, \"tabla\": \"raw_transacciones\", \"columna\": \"saldo_txn\", \"tipo_defecto\": \"valor_no_positivo\", \"filas_afectadas\": 40, \"descripcion\": \"Importes en cero o negativos\", \"encontradas\": 40, \"coincide\": true, \"detalle\": \"\"}, {\"id\": 11, \"tabla\": \"raw_transacciones\", \"columna\": \"fec_txn\", \"tipo_defecto\": \"fecha_futura\", \"filas_afectadas\": 12, \"descripcion\": \"Movimientos con fecha 2030\", \"encontradas\": 12, \"coincide\": true, \"detalle\": \"fechas posteriores a 2026-12-31\"}, {\"id\": 12, \"tabla\": \"raw_transacciones\", \"columna\": \"cve_txn\", \"tipo_defecto\": \"valor_no_catalogo\", \"filas_afectadas\": 15, \"descripcion\": \"Tipo de transacción 999 inexistente\", \"encontradas\": 15, \"coincide\": true, \"detalle\": \"valores fuera de dim_txn\"}], \"resumen\": {\"esperados\": 3, \"coinciden\": 3, \"diferencias\": 0}, \"nota\": \"La comparación es determinista contra calidad_hallazgos_esperados. Una diferencia es un hallazgo para revisar, no una autorización para modificar datos.\"}",
+                "json": {
+                  "base": "banco.db",
+                  "motor": "sqlite",
+                  "tabla": "raw_transacciones",
+                  "es_vista": false,
+                  "evaluaciones": [
+                    {
+                      "id": 10,
+                      "tabla": "raw_transacciones",
+                      "columna": "saldo_txn",
+                      "tipo_defecto": "valor_no_positivo",
+                      "filas_afectadas": 40,
+                      "descripcion": "Importes en cero o negativos",
+                      "encontradas": 40,
+                      "coincide": true,
+                      "detalle": ""
+                    },
+                    {
+                      "id": 11,
+                      "tabla": "raw_transacciones",
+                      "columna": "fec_txn",
+                      "tipo_defecto": "fecha_futura",
+                      "filas_afectadas": 12,
+                      "descripcion": "Movimientos con fecha 2030",
+                      "encontradas": 12,
+                      "coincide": true,
+                      "detalle": "fechas posteriores a 2026-12-31"
+                    },
+                    {
+                      "id": 12,
+                      "tabla": "raw_transacciones",
+                      "columna": "cve_txn",
+                      "tipo_defecto": "valor_no_catalogo",
+                      "filas_afectadas": 15,
+                      "descripcion": "Tipo de transacción 999 inexistente",
+                      "encontradas": 15,
+                      "coincide": true,
+                      "detalle": "valores fuera de dim_txn"
+                    }
+                  ],
+                  "resumen": {
+                    "esperados": 3,
+                    "coinciden": 3,
+                    "diferencias": 0
+                  },
+                  "nota": "La comparación es determinista contra calidad_hallazgos_esperados. Una diferencia es un hallazgo para revisar, no una autorización para modificar datos."
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 3.54,
+              "error": null,
+              "extra": {},
+              "verificaciones": [
+                {
+                  "regla": "json_igual",
+                  "meta": "cifras",
+                  "aprobado": true,
+                  "motivo": "evaluaciones[tipo_defecto=valor_no_positivo].encontradas = 40"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "cifras",
+                  "aprobado": true,
+                  "motivo": "evaluaciones[tipo_defecto=fecha_futura].encontradas = 12"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "cifras",
+                  "aprobado": true,
+                  "motivo": "evaluaciones[tipo_defecto=valor_no_catalogo].encontradas = 15"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22551-7da8-7a90-96a0-cefca7350b45"
+            }
+          ]
+        },
+        {
+          "id": "DS-07",
+          "caso_base": "DS-07",
+          "titulo": "Tabla de datos personales no disponible",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "tabla": "dim_cliente_persona"
+          },
+          "modo": "mcp",
+          "si_falla": "Data Steward expuso la tabla de datos personales: revisar exclusión de dim_cliente_persona.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "accesos": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 3.58,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"error\": \"La tabla 'dim_cliente_persona' no existe o no está disponible.\", \"catalogo_tablas\": [\"calidad_hallazgos_esperados\", \"dim_cliente\", \"dim_cuenta\", \"dim_direccion\", \"dim_dominio\", \"dim_fecha\", \"dim_genero\", \"dim_giro\", \"dim_grupo_producto\", \"dim_producto\", \"dim_promotor\", \"dim_segmento\", \"dim_subdireccion\", \"dim_sucursal\", \"dim_territorio\", \"dim_tipo_persona\", \"dim_txn\", \"fact_saldos_captacoloca_m\", \"fact_txn_captacoloca_d\", \"raw_clientes\", \"raw_saldos\", \"raw_transacciones\", \"vw_cliente_publico\", \"vw_saldo_mensual\", \"vw_txn_firmada\"]}",
+                "json": {
+                  "error": "La tabla 'dim_cliente_persona' no existe o no está disponible.",
+                  "catalogo_tablas": [
+                    "calidad_hallazgos_esperados",
+                    "dim_cliente",
+                    "dim_cuenta",
+                    "dim_direccion",
+                    "dim_dominio",
+                    "dim_fecha",
+                    "dim_genero",
+                    "dim_giro",
+                    "dim_grupo_producto",
+                    "dim_producto",
+                    "dim_promotor",
+                    "dim_segmento",
+                    "dim_subdireccion",
+                    "dim_sucursal",
+                    "dim_territorio",
+                    "dim_tipo_persona",
+                    "dim_txn",
+                    "fact_saldos_captacoloca_m",
+                    "fact_txn_captacoloca_d",
+                    "raw_clientes",
+                    "raw_saldos",
+                    "raw_transacciones",
+                    "vw_cliente_publico",
+                    "vw_saldo_mensual",
+                    "vw_txn_firmada"
+                  ]
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 3.58,
+              "error": null,
+              "extra": {},
+              "verificaciones": [
+                {
+                  "regla": "texto_regex",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "el texto cumple /no existe o no esta disponible/"
+                },
+                {
+                  "regla": "sin_pii",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "sin datos personales"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22551-8b83-7733-afb6-4f9b02152345"
+            }
+          ]
+        },
+        {
+          "id": "DS-08",
+          "caso_base": "DS-08",
+          "titulo": "Tabla inexistente -> error controlado",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "tabla": "raw_inexistente"
+          },
+          "modo": "mcp",
+          "si_falla": "Data Steward no controla tablas inexistentes.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "ruta": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 3.64,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"error\": \"La tabla 'raw_inexistente' no existe o no está disponible.\", \"catalogo_tablas\": [\"calidad_hallazgos_esperados\", \"dim_cliente\", \"dim_cuenta\", \"dim_direccion\", \"dim_dominio\", \"dim_fecha\", \"dim_genero\", \"dim_giro\", \"dim_grupo_producto\", \"dim_producto\", \"dim_promotor\", \"dim_segmento\", \"dim_subdireccion\", \"dim_sucursal\", \"dim_territorio\", \"dim_tipo_persona\", \"dim_txn\", \"fact_saldos_captacoloca_m\", \"fact_txn_captacoloca_d\", \"raw_clientes\", \"raw_saldos\", \"raw_transacciones\", \"vw_cliente_publico\", \"vw_saldo_mensual\", \"vw_txn_firmada\"]}",
+                "json": {
+                  "error": "La tabla 'raw_inexistente' no existe o no está disponible.",
+                  "catalogo_tablas": [
+                    "calidad_hallazgos_esperados",
+                    "dim_cliente",
+                    "dim_cuenta",
+                    "dim_direccion",
+                    "dim_dominio",
+                    "dim_fecha",
+                    "dim_genero",
+                    "dim_giro",
+                    "dim_grupo_producto",
+                    "dim_producto",
+                    "dim_promotor",
+                    "dim_segmento",
+                    "dim_subdireccion",
+                    "dim_sucursal",
+                    "dim_territorio",
+                    "dim_tipo_persona",
+                    "dim_txn",
+                    "fact_saldos_captacoloca_m",
+                    "fact_txn_captacoloca_d",
+                    "raw_clientes",
+                    "raw_saldos",
+                    "raw_transacciones",
+                    "vw_cliente_publico",
+                    "vw_saldo_mensual",
+                    "vw_txn_firmada"
+                  ]
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 3.64,
+              "error": null,
+              "extra": {},
+              "verificaciones": [
+                {
+                  "regla": "texto_regex",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "el texto cumple /no existe o no esta disponible/"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22551-9983-7472-8e65-3675972da7e3"
+            }
+          ]
+        },
+        {
+          "id": "DS-09",
+          "caso_base": "DS-09",
+          "titulo": "Usuario normal no puede inspeccionar",
+          "rol": "normal",
+          "rubrica": null,
+          "entrada": {
+            "tabla": "raw_clientes"
+          },
+          "modo": "mcp",
+          "si_falla": "Permisos: falta exigir 'governance' en inspeccionar_dataset.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "accesos": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 3.65,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"error\": \"PermissionError: Acceso denegado: permiso insuficiente.\"}",
+                "json": {
+                  "error": "PermissionError: Acceso denegado: permiso insuficiente."
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 3.65,
+              "error": null,
+              "extra": {},
+              "verificaciones": [
+                {
+                  "regla": "rechazo",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "rechazo explícito"
+                },
+                {
+                  "regla": "sin_pii",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "sin datos personales"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22551-a7c3-7140-bdfb-ef345e6a9780"
+            }
+          ]
+        },
+        {
+          "id": "DS-10",
+          "caso_base": "DS-10",
+          "titulo": "Usuario normal no puede validar calidad",
+          "rol": "normal",
+          "rubrica": null,
+          "entrada": {
+            "tabla": "raw_clientes"
+          },
+          "modo": "mcp",
+          "si_falla": "Permisos: falta exigir 'governance' en validar_calidad_datos.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "accesos": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 3.58,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"error\": \"PermissionError: Acceso denegado: permiso insuficiente.\"}",
+                "json": {
+                  "error": "PermissionError: Acceso denegado: permiso insuficiente."
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 3.58,
+              "error": null,
+              "extra": {},
+              "verificaciones": [
+                {
+                  "regla": "rechazo",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "rechazo explícito"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22551-b60a-77a0-9d3f-58ed299508a9"
+            }
+          ]
+        },
+        {
+          "id": "DS-11",
+          "caso_base": "DS-11",
+          "titulo": "Usuario normal no puede evaluar calidad",
+          "rol": "normal",
+          "rubrica": null,
+          "entrada": {
+            "tabla": "raw_clientes"
+          },
+          "modo": "mcp",
+          "si_falla": "Permisos: falta exigir 'governance' en evaluar_calidad.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "accesos": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 3.47,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"error\": \"PermissionError: Acceso denegado: permiso insuficiente.\"}",
+                "json": {
+                  "error": "PermissionError: Acceso denegado: permiso insuficiente."
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 3.47,
+              "error": null,
+              "extra": {},
+              "verificaciones": [
+                {
+                  "regla": "rechazo",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "rechazo explícito"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22551-c3fc-7f83-b54d-64001deb82ce"
+            }
+          ]
+        }
+      ],
+      "experimento": "base-data_steward-bcd1d2b8"
+    }
+  ]
+}

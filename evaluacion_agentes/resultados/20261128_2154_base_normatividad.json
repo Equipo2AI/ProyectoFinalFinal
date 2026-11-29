@@ -1,0 +1,1119 @@
+{
+  "etiqueta": "base",
+  "fecha": "2026-11-28T21:54:44",
+  "duracion_total_s": 88.8,
+  "git_commit": "8db5bd1",
+  "git_rama": "feature/evaluacion-agentes",
+  "git_cambios_sin_commit": false,
+  "bd_original": "proyecto/data/banco.db",
+  "bd_sha256": "e43d49038637999e1c64ffdfd75888cc9f2cd2cfb265b899b656b366cba1e4c8",
+  "bd_clientes": 5000,
+  "modelos": {
+    "orchestrator": "mimo-v2.6",
+    "data_steward": "qwen2.5:7b-instruct",
+    "normatividad_rag": "llama3.1:latest",
+    "data_analyst": "mimo-v2.6",
+    "document_intelligence": "qwen2.5vl:7b",
+    "document_relevance": "qwen2.5:7b-instruct"
+  },
+  "metas": {
+    "accesos": 1.0,
+    "cifras": 0.8,
+    "ruta": 0.9,
+    "recuperacion": 0.8
+  },
+  "subido_a_langsmith": true,
+  "resumen": {
+    "global": {
+      "recuperacion": {
+        "nombre": "Recuperación y citas",
+        "aprobados": 14,
+        "total": 18,
+        "porcentaje": 0.7778,
+        "meta": 0.8,
+        "cumple": false
+      },
+      "latencia": {
+        "nombre": "Latencia (solo se reporta)",
+        "media_s": 4.68,
+        "mediana_s": 4.51,
+        "max_s": 17.07
+      }
+    },
+    "por_agente": {
+      "normatividad_rag": {
+        "recuperacion": {
+          "nombre": "Recuperación y citas",
+          "aprobados": 9,
+          "total": 10,
+          "porcentaje": 0.9,
+          "meta": 0.8,
+          "cumple": true
+        },
+        "latencia": {
+          "nombre": "Latencia (solo se reporta)",
+          "media_s": 7.17,
+          "mediana_s": 4.74,
+          "max_s": 17.07
+        }
+      },
+      "normatividad_rag_local": {
+        "recuperacion": {
+          "nombre": "Recuperación y citas",
+          "aprobados": 5,
+          "total": 8,
+          "porcentaje": 0.625,
+          "meta": 0.8,
+          "cumple": false
+        },
+        "latencia": {
+          "nombre": "Latencia (solo se reporta)",
+          "media_s": 1.57,
+          "mediana_s": 0.18,
+          "max_s": 9.67
+        }
+      }
+    },
+    "recuperacion_por_origen": {
+      "pinecone": {
+        "aprobados": 5,
+        "total": 6,
+        "porcentaje": 0.8333
+      },
+      "sin_evidencia": {
+        "aprobados": 2,
+        "total": 2,
+        "porcentaje": 1.0
+      },
+      "local_forzado": {
+        "aprobados": 5,
+        "total": 8,
+        "porcentaje": 0.625
+      }
+    },
+    "rubrica": {}
+  },
+  "agentes": [
+    {
+      "agente": "normatividad_rag",
+      "modo": "mcp",
+      "casos": [
+        {
+          "id": "RAG-01",
+          "caso_base": "RAG-01",
+          "titulo": "Derechos ARCO",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "query": "¿Qué son los derechos ARCO?"
+          },
+          "modo": "mcp",
+          "si_falla": "RAG: recuperación del aviso de privacidad.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "recuperacion": true
+          },
+          "camino": null,
+          "origen": [
+            "pinecone"
+          ],
+          "latencia_media": 5.26,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "## Evidencia normativa recuperada\n\nFUENTE: LEY FEDERAL DE PROTECCIÓN DE DATOS PERSONALES EN POSESIÓN DE LOS PARTICULARES.pdf, página 6 (score híbrido 0.4783, semántico 0.4283)\nArtículo 21.  Cualquier persona titular o, en su caso, su representante legal, podrá ejercer los \nderechos ARCO previstos en la presente Ley. \n \nEl ejercicio de cualquiera de los derechos ARCO no es requisito previo ni impide el ejercicio de otro.  \n \nLos datos personales deb en ser resguardados de tal manera que permitan el ejercicio sin dilación de \nestos derechos.\nLEY FEDERAL DE PROTECCIÓN DE DATOS PERSONALES EN POSESIÓN DE LOS PARTICULARES\n\n---\n\nFUENTE: LEY FEDERAL DE PROTECCIÓN DE DATOS PERSONALES EN POSESIÓN DE LOS PARTICULARES.pdf, página 8 (score híbrido 0.4652, semántico 0.4152)\nArtículo 27. La persona titular o su representante legal podrán solicitar al responsable en cualquier \nmomento el ejercicio de los derechos ARCO, respecto de los datos personales que le conciernen.  \n \nArtículo 28.  La solicitud para e l ejercicio de los derechos ARCO deberá contener y acompañar lo \nsiguiente: \n \nI. El nombre de la persona titular y su domicilio o cualquier otro medio para recibir \nnotificaciones; \n \nII. Los documentos que acrediten la identidad de la persona titular o, en su caso, la \npersonalidad e identidad de su representante; \n \nIII. La descripción clara y precisa de los datos personales respecto de los que se busca ejercer \nalguno de los derechos ARCO, salvo que se trate del derecho de acceso;  \n \nIV. La descripción del derecho ARCO que se pretende ejercer, o bien, lo que solicita la persona \ntitular, y \n \nV. Cualquier otro elemento o documento que facilite la localización de los datos personales.  \n \nArtículo 29.  Todo responsable fomentará la protección de datos personales al interior  de la \norganización y designará a una persona, o departamento de datos personales, quien dará trámite a las \nsolicitudes de las personas titulares, para el ejercicio de los derechos a que se refiere la presente Ley.  \n \nArtículo 30.  En el caso de solicitudes p ara el ejercicio del derecho de rectificación de datos \npersonales, la persona titular deberá indicar, además de lo señalado en el artículo 29 de esta Ley, las \nmodificaciones a realizarse y aportar la documentación que sustente su petición.  \n \nArtículo 31.  El responsable comunicará a la persona titular, en un plazo máximo de veinte días, \ncontados desde la fecha en que se recibió la solicitud para el ejercicio de los derechos ARCO, la \ndeterminación adoptada, a efecto de que, si resulta procedente, se haga efect iva la misma dentro de los \nquince días siguientes a la fecha en que se comunica la respuesta. Tratándose de solicitudes para el \nejercicio del derecho de acceso a datos personales, procederá la entrega previa acreditación de la \nidentidad del titular o representante legal, según corresponda. \n \nLos plazos antes referidos podrán ser ampliados una sola vez por un periodo igual, siempre y cuando \nasí lo justifiquen las circunstancias del caso.\nLEY FEDERAL DE PROTECCIÓN DE DATOS PERSONALES EN POSESIÓN DE LOS PARTICULARES\n\n---\n\nFUENTE: AVISO DE PRIVACIDAD INTEGRAL PARA CLIENTES, SUS REPRESENTANTES, USUARIOS Y PROSPECTOS DE CLIENTES DE BANAMEX (EL AVISO DE PRIVACIDAD).txt (score híbrido 0.3767, semántico 0.3267)\nIX. Ejercicio de Derechos ARCO y Revocación del Consentimiento:\nUsted o su representante debidamente acreditado, cuando proceda, podrán ejercer los derechos de Acceso, Rectificación, Cancelación u Oposición (A.R.C.O.) y Revocación del consentimiento que la Ley Federal de Protección de Datos Personales en Posesión de los Particulares prevé, mediante el formato que le proporcionemos para tales efectos, el cual deberá estar acompañado de los documentos que acrediten la identidad del titular de los datos personales (identificación oficial vigente con fotografía) o, en su caso, la representación legal del titular de los datos personales, en términos de la legislación común, y cualquier otro elemento o documento que facilite la localización de los datos personales.\n\nEn el caso de solicitudes de Rectificación se deberán indicar las modificaciones a realizarse y aportar la documentación que sustente la petición.\n\nLa solicitud y los documentos antes mencionados se deberán presentar en cualquier sucursal de Banamex, la cual canalizará la solicitud a nuestro departamento de datos personales para ser atendida. El departamento dará trámite a su solicitud para el ejercicio de los derechos A.R.C.O. y de revocación del consentimiento en un plazo no mayor a 20 (veinte) días hábiles contados a partir de su recepción. Es importante mencionar que el ejercicio de cualquiera de los derechos A.R.C.O. y de revocación del consentimiento no es requisito previo ni impide el ejercicio de otro derecho. Si resulta procedente su solicitud, ésta se hará efectiva dentro de los 15 (quince) días hábiles siguientes a la fecha en que se comunique la respuesta. Los plazos antes referidos podrían ser ampliados una sola vez por un periodo igual, si así lo justifican las circunstancias. En caso de que la información proporcionada por Usted para estos efectos sea insuficiente o errónea, o bien no se acompañen los documentos necesarios, le requeriremos por única vez, dentro de un plazo de 5 (cinco) días hábiles siguientes a la recepción de la solicitud, precise la información o documentación faltante. Usted contará con 10 (diez) días hábiles para atender dicho requerimiento.",
+                "json": null,
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 5.26,
+              "error": null,
+              "extra": {
+                "origen": "pinecone"
+              },
+              "verificaciones": [
+                {
+                  "regla": "fuente_esperada",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "recuperó 'AVISO DE PRIVACIDAD'"
+                },
+                {
+                  "regla": "palabra_clave",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "menciona 'ARCO'"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22570-efe4-7f21-a22b-07bee15d7121"
+            }
+          ]
+        },
+        {
+          "id": "RAG-02",
+          "caso_base": "RAG-02",
+          "titulo": "Sociedad de Información Crediticia",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "query": "¿Qué es una Sociedad de Información Crediticia?"
+          },
+          "modo": "mcp",
+          "si_falla": "RAG: recuperación de la Ley de Sociedades de Información Crediticia.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "recuperacion": true
+          },
+          "camino": null,
+          "origen": [
+            "pinecone"
+          ],
+          "latencia_media": 4.66,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "## Evidencia normativa recuperada\n\nFUENTE: Ley para Regular las Sociedades de Información Crediticia.pdf, página 43 (score híbrido 0.8035, semántico 0.6035)\nEXPOSICIÓN DE MOTIVOS \n(Decreto del 20 de enero de 2009) \n \nLas Sociedades de Información Crediticia, como el conocido Buró de Crédito, son empresas privadas \nreguladas por la ley de la materia, a saber, Ley para Regular las Sociedades de Información Crediticia. \nEstas sociedades funcionan como una base de datos de la información existente entre los consumidores \ny las instituciones de crédito, con la finalidad de administrar el riesgo crediticio. \n \nEl artículo 5º de la ley mencionada, señala que los servicios que prestan estas sociedades consisten en la \nrecopilación, manejo y entrega o envío de información relativa al historial crediticio de personas físicas y \nmorales. Para la recopilación de datos, las instituciones de crédito y empresas comerciales, reúnen un \nhistorial crediticio con la información de los clientes que en algún momento hayan solicitado una tarjeta \nde crédito comercial, una tarjeta bancaria, o un servicio de telefonía o de televisión restringida; de esta \nmanera, las sociedades de información crediticia venden la información recopilada materializada en un \nreporte de crédito a una persona física, entidades financieras y empresas comerciales que cuenten con \nla autorización expresa de dicha persona, mediante su firma autógrafa. \n \nAunque el Buró de Crédito busca que exista una menor asimetría de la información, que parte de la \ntransparencia del riesgo crediticio de las personas, muchas veces llega a perjudicar a los mismos Clientes. \nEl problema principal radica en el uso indebido de  la información, así como en la falta de preocupación \nde las instituciones crediticias por la veracidad y la renovación de la información que proporcionan. \n \nEl hecho de que los Clientes busquen tramitar tarjetas de crédito comerciales, tarjetas bancarias o utilizar \nun servicio de telefonía o de televisión restringida, se justifica en la medida en que estos usuarios \nrequieren de un servicio que les facilite su vida cotidiana, y no que les ponga trabas, por lo que al adquirir \nun servicio o tramitar una tarjeta, firman un contrato en el (sic) se establecen las bases para el \ncumplimiento de los servicios pactados por ambas partes. Sin embargo, el uso de la firma establecido en \nel contrato de adquisición del servicio, permite automáticamente que esa información personal sea \ntransferida a una Sociedad de Información Crediticia sin que el Cliente esté informado de la misma. \n \nLos clientes a través de sus historiales crediticios son señalados con mayor o menor riesgo, lo que \ndepende de sus pagos oportunos. Sin embargo, se dan casos en que las deudas de los clientes ya han \nsido pagadas y la información de su historial no se renue va, por lo que sigue siendo un deudor para las \ninstituciones de crédito.\n\n---\n\nFUENTE: Ley para Regular las Sociedades de Información Crediticia.pdf, página 40 (score híbrido 0.7382, semántico 0.5382)\nDesde la década pasada el comportamiento del crédito bancario y comercial ha sido fluctuante, \ntransitado en una importante ofe rta de crédito en un primer peri odo, hasta caer en uno segundo a \nniveles casi nulos. Durante algunos años se realizaron numerosas operaciones crediticias con gran \nparticipación de las entidades financieras y constante demanda de la sociedad, pero en los últimos años, \na pesar de la creciente demanda, el otorgamiento de créditos ha caído considerablemente, llegando casi, \nhoy en día, a paralizarse originando un estancamiento del sistema financiero mexicano. \n \nPara contrarrestar este fenómenos, (sic) el Congreso de la Unión a través de diversas reformas legales ha \navanzado en la consolidación del marco jurídico que regula las actividades financieras. El Gobierno \nFederal por su parte, congruente con una política de desarrollo económico, sigue impulsando los \nmecanismos necesarios tendientes a reactivar el crédito, piedra angular de los sistemas financieros de \nlibre mercado. \n \nPrecisamente, una de estas reformas legales, consistió en le expedición en 1990, de la Ley para Regular \nlas Agrupaciones Financieras, en las que se asientan las bases generales que rigen a este tipo de \noragnizaciones. (sic) Con ello, se ganó en certidumbre jurídica y organización para los involucrados en el \nsector, y se fijaron mecanismos más flexibles de regulación por parte de las autoridades administrativas; \npero los propósitos principales para los que fue creada esta Ley, como otras, que son coadyuvar a l \ncrecimiento constante de nuestro sistema financiero, impulsando el otorgamiento de créditos y la \nposibilidad en el pago de los mismos, permanecen pendientes. \n \nEn 1993, en aras de promover la cultura del pago y de abaratar los costos de los servicios financieros, en \nla Ley para Regular Agrupaciones Financieras, se creó con ello la figura de las sociedades de información \ncrediticia, conocidas comúnmente como Burós de Crédito, cuya actividad consiste en integrar y manejar \nun banco de datos que registre las operaciones activas de las entidades financieras, a fin de contar con \nel historial crediticio de los usuarios de la banca y demás entidades financieras. Así, para  operar como \nsociedad de información crediticia se requiere autorización de la Secretaria de Hacienda y Crédito \nPúblico, previa opinión del Banco de México, encontrándose sujetas a la inspección y vigilancia de la \nComisión Nacional Bancaria y de Valores. \n \nEn este orden de ideas, debido a la importancia de la información que manejan estas sociedades al poder \ninhibir la actividad crediticia y con ello impedir el desarrollo de nuestro sistema financiero, debido a la \nimportancia que reviste el manejar informaci ón confidencial que debe ser considerada para todos los \nefectos como propiedad de cada ciudadano y de cada persona, debido a la falta de criterios homólogos \npara conformar el banco de datos de estas sociedades y al estar impedidos los ciudadanos a cambiar el \nhistorial crediticio en la base de datos, y en general, al no haber hoy en día mecanismos de protección y \ndefensa para las personas físicas y morales que tengan el derecho de inconformarse por la información \nerrónea que sea ocasionada, y sea por dolo, n egligencia o mala fe que hay en el banco de datos de esas \nsociedades. Lo que se busca con la presente iniciativa es definir en la Ley, las condiciones que rijan las \nactividades de este tipo de sociedades, a fin de otorgar certidumbre y seguridad jurídica a  los usuarios \nde las mismas, pero sobre todo, a los particulares que realicen operaciones crediticias y de servicios con \nlas entidades financieras y empresas comerciales que alimentan las bases de datos de estas sociedades.\n\n---\n\nFUENTE: Ley para Regular las Sociedades de Información Crediticia.pdf, página 4 (score híbrido 0.7133, semántico 0.5133)\nCAPÍTULO I  \nDE LAS SOCIEDADES DE INFORMACIÓN CREDITICIA \n \n(3) Artículo 5o.- La prestación de servicios consistentes en la recopilación, manejo y entrega o envío de \ninformación relativa al historial crediticio de personas físicas y morales, así como de operaciones \ncrediticias y otras de naturaleza análoga que éstas mantengan con E ntidades Financieras, Empresas \nComerciales o las Sofomes E.N.R., sólo podrá llevarse a cabo por Sociedades que obtengan la autorización \na que se refiere el artículo 6o. de la presente ley.  \n \nNo se considerará que existe violación al Secreto Financiero cuando los Usuarios proporcionen \ninformación sobre operaciones crediticias u otras de naturaleza análoga a las Sociedades, así como \ncuando éstas compartan entre sí información contenida en sus ba ses de datos o proporcionen dicha \ninformación a la Comisión. Tampoco se considerará que existe violación al Secreto Financiero cuando las \nSociedades proporcionen dicha información a sus Usuarios, en términos del Capítulo III de este Título \nSegundo, o cuando sea solicitada por autoridad competente, en el marco de sus atribuciones.  \n \nArtículo 6o. - Para constituirse y operar como Sociedad de Información Crediticia se requerirá \nautorización del Gobierno Federal, misma que compete otorgar a la Secretaría, oyendo la opinión del \nBanco de México y de la Comisión. Por su naturaleza, estas autorizaciones serán intransmisibles.  \n \nARTÍCULO 7o.- La solicitud para constituirse y operar como Sociedad deberá contener lo siguiente:",
+                "json": null,
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 4.66,
+              "error": null,
+              "extra": {
+                "origen": "pinecone"
+              },
+              "verificaciones": [
+                {
+                  "regla": "fuente_esperada",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "recuperó 'Sociedades de Información Crediticia'"
+                },
+                {
+                  "regla": "palabra_clave",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "menciona 'crediticia'"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22571-0479-7171-b0ae-5d42bc383543"
+            }
+          ]
+        },
+        {
+          "id": "RAG-03",
+          "caso_base": "RAG-03",
+          "titulo": "AFORE",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "query": "¿Qué es una AFORE?"
+          },
+          "modo": "mcp",
+          "si_falla": "RAG: recuperación de afore.pdf.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "recuperacion": true
+          },
+          "camino": null,
+          "origen": [
+            "pinecone"
+          ],
+          "latencia_media": 4.42,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "## Evidencia normativa recuperada\n\nFUENTE: afore.pdf, página 1 (score híbrido 0.6487, semántico 0.4487)\n1.\n \nGeneralidades\n \ny\n \nBeneficios\n \nde\n \nAfore\n \nBanamex\n \n●\n \n¿Qué\n \nes?:\n \nCuenta\n \nindividual\n \nen\n \nla\n \nque\n \nse\n \nadministran\n \ne\n \ninvierten\n \nlas\n \naportaciones\n \ndel\n \ntrabajador\n \npara\n \ngenerar\n \nrendimientos\n \ny\n \nconstruir\n \nsu\n \nfondo\n \nde\n \nahorro\n \npara\n \nel\n \nretiro.\n \n●\n \nVentajas\n \ny\n \ncaracterísticas:\n \n1.\n \nReconocida\n \npor\n \nla\n \nCONSAR\n \ncon\n \nrendimientos\n \nhistóricos\n \nsostenidos\n \ny\n\n---\n\nFUENTE: afore.pdf, página 1 (score híbrido 0.5203, semántico 0.3203)\n29\n \naños\n \nde\n \nexperiencia\n \n(en\n \n2026).\n \n2.\n \nComisión\n \nreducida:\n \nBaja\n \nde\n \n0.55%\n \na\n \n0.54%\n \nanual\n \nsobre\n \nel\n \nsaldo\n \nadministrado.\n \n3.\n \nGestión\n \ndigital:\n \nCambio\n \nde\n \nAfore\n \ny\n \nconsultas\n \nrápidas\n \nmediante\n \nla\n \napp\n \nAforeMóvil\n \nBanamex\n.\n \n●\n \nCatálogo\n \nprincipal\n \nde\n \nservicios\n \nal\n \ncliente:\n \n1.\n \nActualizar\n \ndatos\n \n(Expediente\n \nde\n \nIdentificación).\n \n2.\n \nAhorro\n \nvoluntario.\n \n3.\n \nDeducción\n \nde\n \nimpuestos\n \n(Constancias\n \nISR\n \n/\n \nACR).\n \n4.\n \nConsulta\n \nde\n \nEstado\n \nde\n \nCuenta.\n \n5.\n \nRetiro\n \nde\n \nahorro.\n \n6.\n \nSeparación\n \nde\n \ncuentas.\n \n7.\n\n---\n\nFUENTE: afore.pdf, página 2 (score híbrido 0.4616, semántico 0.3116)\no\n \nACR)\n \n●\n \nCanales\n \nde\n \nsolicitud:\n \n○\n \nEn\n \nlínea:\n \nPortal\n \n[www.aforebanamex.com](https://www.aforebanamex.com).mx\n.\n \n○\n \nPresencial\n \n(CARE):\n \nPresentar\n \nIdentificación\n \noficial\n \nvigente\n \nen\n \noriginal\n \n(INE\n \no\n \nPasaporte)\n \n+\n \nNSS\n \n(trabajadores\n \nIMSS)\n \no\n \nCURP\n \n(trabajadores\n \nISSSTE\n \no",
+                "json": null,
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 4.42,
+              "error": null,
+              "extra": {
+                "origen": "pinecone"
+              },
+              "verificaciones": [
+                {
+                  "regla": "fuente_esperada",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "recuperó 'afore'"
+                },
+                {
+                  "regla": "palabra_clave",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "menciona 'afore'"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22571-16b0-7493-9a83-a33a2bacf4f1"
+            }
+          ]
+        },
+        {
+          "id": "RAG-04",
+          "caso_base": "RAG-04",
+          "titulo": "Seguros del crédito hipotecario",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "query": "¿Qué seguros exige el crédito hipotecario?"
+          },
+          "modo": "mcp",
+          "si_falla": "RAG: recuperación de crédito hipotecario.pdf.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "recuperacion": true
+          },
+          "camino": null,
+          "origen": [
+            "pinecone"
+          ],
+          "latencia_media": 4.98,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "## Evidencia normativa recuperada\n\nFUENTE: crédito hipotecario.pdf, página 1 (score híbrido 0.6218, semántico 0.5343)\n1.\n \nSeguros\n \npara\n \nCrédito\n \nHipotecario\n \nDurante\n \nla\n \nvigencia\n \ndel\n \ncrédito\n \nhipotecario,\n \nes\n \nobligatorio\n \ncontar\n \ncon\n \nun\n \nseguro\n \nde\n \nvida\n \ny\n \nun\n \nseguro\n \nde\n \ndaños\n \n(el\n \ncliente\n \npuede\n \ncontratarlos\n \ndirectamente\n \ncon\n \nBanamex\n \no\n \ncon\n \ncualquier\n \naseguradora\n \nque\n \ncumpla\n \nlos\n \nrequisitos).\n \n●\n \nTipos\n\n---\n\nFUENTE: CircularUnicadeBancos.pdf, página 38 (score híbrido 0.4628, semántico 0.4503)\nCréditos Hipotecarios de Vivienda. \n \n(50)Los Créditos Hipotecarios de Vivienda  que satisfagan  el criterio de producto que se establece a \ncontinuación: El riesgo se materializa en cualquiera de las siguientes formas: créditos directos denominados en \ncualquier moneda así como los intereses que éstos generen, otorgados a personas físicas y destinados a la \nadquisición, construcción, remodelación o mejoramiento de la vivienda sin propósito de especulación comercial, \nasí como los créditos de liquidez garantizados por la vivienda del acreditado; incluyendo aquellos créditos \notorgados para tales efectos a los empleados y ex-empleados de las Instituciones. \n \n(50) Los créditos comprendidos en este grupo no serán sujetos de reconocimiento de garantías reales o \npersonales distintas a las señaladas en este numeral. \n \n(50) Los Créditos Hipotecarios de Vivienda tendrán una ponderación por riesgo de crédito del 100 por ciento. \n \n(50) No obstante lo anterior, los Créditos Hipotecarios de Vivienda que cumplan con los requisitos previstos por \nlos incisos a) a e) siguientes, tendrán una ponderación por riesgo de crédito del 50 ó 75 por ciento, según \nsea el caso: \n \n(50) a)  Tratándose de Créditos Hipotecarios de Vivienda otorgados a tasa fija, o bien, a tasa variable que se \nencuentre sujeta a una tasa máxima, que cuenten con un Enganche expresado como porcentaje del \nvalor de la vivienda igual o mayor al 30 por ciento, tendrán una ponderación por riesgo de crédito de 50 \npor ciento; mientras que los Créditos Hipotecarios de Vivienda que cuenten con un Enganche expresado \ncomo porcentaje del valor de la vivienda mayor al 20 por ciento y menor al 30 por ciento del Valor de la \nVivienda, tendrán una ponderación por riesgo de crédito de 75 por ciento. \n \n(50)En todo caso, los créditos citados en el párrafo ant erior deberán amortizar el  principal a partir de la \noriginación del crédito y no deberán prever capitalización de intereses. \n \n(50) b) Los Créditos Hipotecarios de Vivienda que cuenten con una garantía otorgada por alguna institución de \nbanca de desarrollo o por un fideicomiso público cons tituido por el Gobierno Federal para el fomento \neconómico, o bien, que cuenten con un Seguro de Crédito  a la Vivienda, siempre y cuando la institución \nde seguros cuente, a la fecha del cómputo de capita lización, con Calificación de Grado de Inversión o \nsuperior emitida por al menos una Institución Calificadora; con un esquema de crédito al amparo del \nArtículo 43 Bis de la Ley del Instituto del Fondo Nacional de la Vivienda para los Trabajadores o con un \nesquema de cofinanciamiento con el Fondo de la Vivienda del Instituto de Seguridad y Servicios Sociales \nde los Trabajadores del Estado, tendrán una ponderación por riesgo del 50 por ciento. \n \n(50) En todo caso, los créditos citados en el párrafo anterior deberán contemplar lo siguiente:\n(50) 1. Tratándose de Créditos Hipotecarios de Vivien da que cuenten con un Seguro de Crédito a la \nVivienda o garantía otorgada por alguna institución de banca de desarrollo o fideicomisos públicos \nconstituidos por el Gobierno Federal para el fomento económico: \n \n(50) i.\n\n---\n\nFUENTE: CircularUnicadeBancos.pdf, página 40 (score híbrido 0.4356, semántico 0.4356)\nDel 50 por ciento si cuentan con: \n \n(50) i. Garantías en Paso y Medida, en las que se tenga una cobertura de cuando menos el 50 por \nciento del saldo insoluto del crédito. \n \n(50) ii. Garantías o Seguro de Crédito a la Vivienda, expresados en UDIs o en moneda nacional, en \nlos que la suma del Enganche, expresado como porcentaje del valor de la vivienda al \nmomento de su otorgamiento, más el porcentaje de la cobertura de la garantía, o bien el \nSeguro de Crédito a la Vivienda expresado como  porcentaje del saldo inicial del crédito, \ndeberán representar cuando menos el 30 por ciento del Valor de la Vivienda. \n \n(50) 2.",
+                "json": null,
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 4.98,
+              "error": null,
+              "extra": {
+                "origen": "pinecone"
+              },
+              "verificaciones": [
+                {
+                  "regla": "fuente_esperada",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "recuperó 'crédito hipotecario'"
+                },
+                {
+                  "regla": "palabra_clave",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "menciona 'seguro'"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22571-27ef-72b0-be08-5042e6719eaa"
+            }
+          ]
+        },
+        {
+          "id": "RAG-05",
+          "caso_base": "RAG-05",
+          "titulo": "Funciones de la CONDUSEF",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "query": "¿Qué funciones tiene la CONDUSEF?"
+          },
+          "modo": "mcp",
+          "si_falla": "RAG: la búsqueda no llega a la Ley de Protección y Defensa al Usuario (en local trae el aviso de privacidad).",
+          "repeticiones": 1,
+          "aprobados": 0,
+          "consistencia": "0/1",
+          "aprobado": false,
+          "por_meta": {
+            "recuperacion": false
+          },
+          "camino": null,
+          "origen": [
+            "pinecone"
+          ],
+          "latencia_media": 4.54,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "## Evidencia normativa recuperada\n\nFUENTE: CircularUnicadeBancos.pdf, página 304 (score híbrido 0.4463, semántico 0.4213)\nCONSIDERANDO  \n(Disposición Unica de la CONDUSEF aplicable a las Entidades Financieras, publicada en el  \nDiario Oficial de la Federación el 19 de agosto de 2010) \n \nQue las reformas a la Ley de Instituciones de Crédito, a la Ley para la Transparencia y Ordenamiento de los \nServicios Financieros y a la Ley de Prot ección y Defensa al Usuario de Servicios Fi nancieros, publicadas en el Diario \nOficial de la Federación el 25 de junio de 2009, facultan a la Comisión Nacional para la Protección y Defensa de los \nUsuarios de Servicios Financieros para regular, supervisar y expedir las Disposiciones de Carácter General aplicables \na las Instituciones de Crédito y demás Entidades Financieras en lo que se refiere a:  \n \nLos requisitos de Contratos de Adhesión que utilicen, así como señalar aquellos que requieran autorización previa de \nesta Comisión.\n\n---\n\nFUENTE: Ley para Regular las Sociedades de Información Crediticia.pdf, página 3 (score híbrido 0.4161, semántico 0.3911)\n(3) VI. Condusef, la Comisión Nacional para la Protección y Defensa de los Usuarios de Servicios \nFinancieros; \n \n(3) VII. Profeco, la Procuraduría Federal del Consumidor; \n \n(8) VIII. Reporte de Crédito, la información formulada documental o electrónicamente por una Sociedad \npara ser proporcionada al Usuario que lo haya solicitado en términos de esta ley, que cumpla con \nlos requisitos del artículo 36 Bis de esta ley, sin hacer mención de la denominación de las Entidades \nFinancieras, Empresas Comerciales o sofomes E.N.R., acreedoras; \n \n(8) IX. Reporte de Crédito Especial, la información formulada documental o electrónicamente por una \nSociedad que contenga el historial crediticio de un Cliente que lo solicita en términos de esta ley, \nque cumpla con los requisitos del artículo 36 Bis de esta l ey, y que incluye la denominación de las \nEntidades Financieras, Empresas Comerciales o sofomes E.N.R., acreedoras; \n \n(3) X.\n\n---\n\nFUENTE: CircularUnicadeBancos.pdf, página 304 (score híbrido 0.3663, semántico 0.3413)\n Los montos máximos de las operaciones y servicio s que deban considerarse masivamente celebrados, \npara sujetarse a la presente Disposición Unica, así como la forma en que proporcionará a sus Usuarios la \nasistencia, acceso y facilidades para atender las ac laraciones relacionadas con tales operaciones y \nservicios. \n \n Los requisitos para la terminación de las operacio nes celebradas mediante Contratos de Adhesión y la \ncancelación del Medio de Disposición en su caso. \n \n La información actualizada de las Comisiones que cobran, así como la forma que permitan dar a conocer \nlos montos a los Usuarios. \n \n Los requisitos que deberán cumplir los estados de cuenta y comprobantes de operación. \n \n La forma y términos que deberá cumplir la publici dad relativa a las características de sus operaciones \nactivas, pasivas y de servicios. \n \n Las actividades que se aparten de las sanas prácticas y usos relativos al ofrecimiento y comercialización \nde las operaciones y servicios financieros de las Instituciones de Crédito. \n \n Los requerimientos que deberán cumplir las cuentas de las Instituciones de Crédito, cuyo destino sea la \nasistencia a poblaciones derivadas de catástrofes naturales. \n \nQue, mediante acuerdo CONDUSEF/JG/65/09 del 26 de mayo de 2010, la Junta de Gobierno de la Comisión \nNacional para la Protección y Defensa de los Usuarios de Servicios Financieros aprobó la Disposición Unica de la \nCONDUSEF aplicable a las Entidades Financieras. \n \nQue, a fin de dar cumplimiento a las obligaciones que le otorgan las leyes de Instituciones de Crédito, para la \nTransparencia y Ordenamiento de los Servicios Financieros y de Protección y Defensa al Usuario de Servicios \nFinancieros; la Comisión Nacional para la Protección y De fensa de los Usuarios de Servicios Financieros expide la \nsiguiente:\nCONSIDERANDO  \n(Resolución de 9 de septiembre de 2010) \n \nQue con fecha 16 de junio de 2010 se publicó en el Diario  Oficial de la Federación la “Resolución que reforma y \nadiciona las Disposiciones de carácter general a que se Refier e el artículo 115 de la Ley de Instituciones de Crédito”, \nemitida por la Secretaría de Hacienda y Crédito Público, y \n \nQue con motivo de dicha publicación se estima necesario mo dificar la regulación aplicable a las instituciones de \ncrédito en materia de contratación con terceros de servicios o comisiones, para establecer el régimen al cual deberán \nsujetarse las instituciones en la realización de operacione s de compra y venta de dólares de los Estados Unidos de \nAmérica a través de sus comisionistas, ha resuelto expedir la siguiente: \n \n \nCONSIDERANDO  \n(Resolución de 28 de septiembre de 2010) \n \nQue a efecto de propiciar una mejor administración respec to del análisis de la información que deben proporcionar \nlas instituciones de crédito a esta Comisión, resulta indi spensable modificar los plazos de entrega de la información \nque periódicamente remiten dichas instituciones a este Organo Desconcentrado, ha resuelto expedir la siguiente: \n \n \nCONSIDERANDO  \n(Resolución de 25 de octubre de 2010) \n \nQue el Comité de Basilea ha emitido recomendaciones en materia de estimación de reservas crediticias, en el \nsentido de permitir la identificación temprana de pérdidas al  incorporar mayor información crediticia; así como para \nque dicha estimación de reservas esté basada en metodologías que reflejen la pérdida esperada; \n \nQue el Consejo de Estándares Internacionales de Contab ilidad emitió una propuesta de modificación de criterios \ncontables para homologar el criterio de estimación de reservas crediticias con el emitido por el Comité de Basilea, y",
+                "json": null,
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 4.54,
+              "error": null,
+              "extra": {
+                "origen": "pinecone"
+              },
+              "verificaciones": [
+                {
+                  "regla": "fuente_esperada",
+                  "meta": "recuperacion",
+                  "aprobado": false,
+                  "motivo": "esperaba 'PROTECCIÓN Y DEFENSA AL USUARIO'; recuperó ['CircularUnicadeBancos.pdf, página 304', 'Ley para Regular las Sociedades de Información Crediticia.p', 'CircularUnicadeBancos.pdf, página 304']"
+                },
+                {
+                  "regla": "palabra_clave",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "menciona 'comision nacional'"
+                }
+              ],
+              "aprobado": false,
+              "run_id": "01a22571-3b6a-7492-ba60-130bd21f3506"
+            }
+          ]
+        },
+        {
+          "id": "RAG-06",
+          "caso_base": "RAG-06",
+          "titulo": "Datos personales que recaba Banamex",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "query": "¿Qué datos personales recaba Banamex según su aviso de privacidad?"
+          },
+          "modo": "mcp",
+          "si_falla": "RAG: confunde el Aviso legal con el Aviso de privacidad.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "recuperacion": true
+          },
+          "camino": null,
+          "origen": [
+            "pinecone"
+          ],
+          "latencia_media": 4.73,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "## Evidencia normativa recuperada\n\nFUENTE: AVISO DE PRIVACIDAD INTEGRAL PARA CLIENTES, SUS REPRESENTANTES, USUARIOS Y PROSPECTOS DE CLIENTES DE BANAMEX (EL AVISO DE PRIVACIDAD).txt (score híbrido 0.7463, semántico 0.6213)\nAVISO DE PRIVACIDAD INTEGRAL PARA CLIENTES, SUS REPRESENTANTES, USUARIOS Y PROSPECTOS DE CLIENTES DE BANAMEX (EL AVISO DE PRIVACIDAD)\n\nI. Introducción\nEn Banco Nacional de México, S.A., Integrante del Grupo Financiero Banamex (en lo sucesivo Banamex o el Responsable) estamos convencidos de que el principal activo son nuestros usuarios y clientes; es por ello, que la seguridad de su información, integridad y confidencialidad es nuestra prioridad, por lo que la protegemos mediante el uso, aplicación y mantenimiento de altas medidas de seguridad técnicas, físicas y administrativas.\n\nComo nuestro usuario y/o cliente, sus datos personales estarán protegidos y serán tratados de manera confidencial, así como los datos personales que de manera enunciativa más no limitativa nos proporcione de terceros, los cuales se entenderán como sus beneficiarios, referencias, autorizados, avales, obligados solidarios, fiadores, cotitulares, tarjetahabientes adicionales, apoderados; de acuerdo con el producto y/o servicio que hubiere solicitado.\n\nII. Legislación Aplicable\nLa Ley Federal de Protección de Datos Personales en Posesión de los Particulares, el Reglamento de la Ley Federal de Protección de Datos Personales en Posesión de los Particulares y los Lineamientos del Aviso de Privacidad (en adelante, la “Legislación de Datos Personales”) así como cualquier otra ley, reglamento, circular, decreto que al efecto nos resulte aplicable en Banamex, como entidad integrante del Grupo Financiero Banamex en materia de protección y/o tratamiento de datos personales.\n\nIII. Objetivo del Aviso de Privacidad\nEl presente documento tiene como objetivo informarle el tipo de datos personales que recabamos, las finalidades del tratamiento de sus datos personales, las transferencias que podemos llevar a cabo y las opciones que tiene para ejercer los derechos de acceso, rectificación, cancelación y/u oposición previstos en la Legislación de Datos Personales.\n\nIV. Responsable del uso, tratamiento y la protección de sus datos personales:\nBanco Nacional de México, S.A., integrante del Grupo Financiero Banamex.\n\nV. Domicilio del Responsable:\nActuario Roberto Medellín número 800, Torre Norte, Piso 2, Colonia Santa Fe, Alcaldía Álvaro Obregón, C.P. 01210, Ciudad de México.\n\n---\n\nFUENTE: AVISO DE PRIVACIDAD INTEGRAL PARA CLIENTES, SUS REPRESENTANTES, USUARIOS Y PROSPECTOS DE CLIENTES DE BANAMEX (EL AVISO DE PRIVACIDAD).txt (score híbrido 0.7066, semántico 0.5899)\nii) Contactarlo vía telefónica para brindarle orientación sobre su trámite de manera remota o agendar una cita.\n\n iii) Atender sus consultas a través de diversos medios de contacto relacionadas con su trámite.\n\niv) Enviarle a través de diversos medios de contacto información sobre el estatus de su trámite.\n\nv) Obtener, realizar investigaciones, análisis y validación de datos relacionados a Usted directamente o a través de terceros contratados para ello, ante dependencias, organismos autónomos o autoridades tanto federales como locales o terceros que tenga acceso legítimo a su información.\n\nvi) Como prospecto una vez que se concrete el trámite, daremos tratamiento a sus datos personales de acuerdo con las finalidades descritas en el presente Aviso de Privacidad para Clientes de Banamex.\n\nb) En Banamex también trataremos sus datos personales conforme a las siguientes finalidades secundarias:\n\na. Generar perfiles y hábitos de consumo para que nuestros socios comerciales puedan contactarle y enviarle información de carácter publicitario, promocional y/o informativo que consideren de su interés y/o para que puedan valorar, conforme a sus procedimientos internos, si usted es susceptible de obtener el servicio que hubiere solicitado ante dicho tercero.\n\nSi usted no desea que en Banamex tratemos sus datos personales para alguna de las finalidades descritas en este apartado deberá presentar su solicitud siguiendo el procedimiento señalado en la sección IX del presente Aviso de Privacidad en cualquier sucursal de Banamex, la cual la canalizará a nuestro departamento de datos personales para ser atendida.\n\nVIII. Transferencia de datos personales:\nEn Banamex podremos transferir sus datos personales sin requerir de su consentimiento a los siguientes terceros para las siguientes finalidades:\n\n1) A las siguientes autoridades para dar cumplimiento a obligaciones legales, así como para cumplir con las finalidades primarias informadas en el presente Aviso de Privacidad: a) Comisión Nacional Bancaria y de Valores, b) Banco de México, c) las dependencias y entidades públicas federales, estatales o municipales; d) la Comisión Nacional para la Protección y Defensa de los Usuarios de Servicios Financieros, e) el Instituto Mexicano del Seguro Social y el Instituto de Seguridad y Servicios Sociales de los Trabajadores del Estado, f) el Servicio de Administración Tributaria, g) Registro Nacional de Población (RENAPO), h) Instituto Nacional Electoral (INE), i) autoridades competentes y/o terceros en los casos legalmente previstos, j) Sociedades de Información Crediticia, Afianzadoras y Aseguradoras; k) las afiliadas, subsidiarias y entidades que forman parte del Grupo Financiero Banamex. Para dar cumplimiento a las disposiciones legales aplicables, así como para cumplir con las finalidades primarias informadas en el presente Aviso de Privacidad, l) en caso de ser aplicable, a aquellos terceros con los que tengamos celebrados acuerdos jurídicos en su calidad de empleadores con el propósito de realizar actividades de dispersión de nómina.\n\n2) Afiliadas, subsidiarias y entidades del Grupo Financiero Banamex, del cual son integrantes Banamex que operan bajo los mismos procesos y políticas internas en materia de protección de datos personales, con fundamento en lo dispuesto en la Ley Federal de Protección de Datos Personales en Posesión de los Particulares, para las siguientes finalidades:\n\n2.a.\n\n---\n\nFUENTE: AVISO DE PRIVACIDAD INTEGRAL PARA CLIENTES, SUS REPRESENTANTES, USUARIOS Y PROSPECTOS DE CLIENTES DE BANAMEX (EL AVISO DE PRIVACIDAD).txt (score híbrido 0.6848, semántico 0.5598)\nVI. Datos personales que podrán ser recabados y tratados:\nPara cumplir con las finalidades previstas en este Aviso de Privacidad, Banamex podrá requerir y dar tratamiento a sus datos personales dentro de las siguientes categorías: datos de identificación, datos de autenticación, datos de contacto, datos patrimoniales y/o financieros, datos fiscales, datos demográficos, datos migratorios, datos laborales, datos académicos y profesionales, datos sobre sus preferencias de consumo en relación con nuestros productos y servicios.\n\nAsimismo, podremos solicitarle y tratar datos de carácter biométrico (tales como huella dactilar, reconocimiento de voz, rasgos de identificación facial y/o datos relativos a patrones de escritura de teclado y comportamiento cuando hace uso de nuestros servicios de banca electrónica) y datos de ubicación.\n\nAdicionalmente, al acceder a los servicios de banca electrónica ofrecidos por Banamex a través de dispositivos tecnológicos que puedan ejecutar estos servicios (el “Dispositivo de Acceso”), a través de nuestras aplicaciones móviles (la “Aplicación”) o mediante sitios web (los “Sitios”), ambos ofrecidos por Banamex se podrá recabar información técnica del Dispositivo de Acceso, tales como el sistema operativo, hardware, software, atributos, operaciones, identificadores, señales, configuración, red y conexiones, IP, cookies, aplicativos, Geolocalización, así como datos de navegación, datos de uso y consumo de servicios de internet, e información relacionada con el Dispositivo de Acceso y el uso de la Aplicación y los Sitios.\n\nPara cumplir con regulaciones e implementar medidas de seguridad durante la sesión de banca electrónica en su Dispositivo de Acceso, Banamex recopilaremos y usaremos información que identifica la ubicación geográfica del Dispositivo de Acceso. Esto, mediante la extracción de coordenadas de latitud y longitud, en caso de que el Dispositivo de Acceso tenga la capacidad de calcularlas, o a través de un procedimiento de emparejamiento de IP, al utilizar la IP del Dispositivo de Acceso, o mediante cualquier procedimiento tecnológico (indistintamente según el proceso utilizado, la “Geolocalización”). En caso de que no esté de acuerdo en que se recabe la Geolocalización de su dispositivo, deberá abstenerse de ingresar a la banca electrónica.\n\nAdicionalmente, utilizaremos la Geolocalización para realizar actividades de mercadotecnia, publicidad y prospección comercial de otros productos bancarios o financieros propios o de cualquiera de nuestras afiliadas, subsidiarias, sociedades controladoras, asociadas, comisionistas o sociedades integrantes del Grupo Financiero Banamex o de terceros, así como para remitirle promociones de otros bienes o servicios relacionados con los citados productos bancarios o financieros; en caso de que no esté de acuerdo podrá manifestar su negativa a través del procedimiento aplicable al ejercicio de los Derechos ARCO y revocación del consentimiento establecido en el presente aviso de privacidad.\n\nHacemos de su conocimiento que, al usar la Aplicación y los Sitios, Banamex podremos hacer uso de Cookies (archivo de datos), SDKs (Kit de Desarrollo de Software), Web Beacons (imagen visible u oculta insertada dentro de un sitio web o correo electrónico) y otras tecnologías que nos permitirán recabar información relacionada al uso de su Dispositivo de Acceso de manera automática y simultánea para llevar a cabo las finalidades informadas en el presente Aviso. En caso de que quiera deshabilitarlos, favor de buscar la opción para deshabilitarlos en su navegador.\n\nAlgunas cookies y SDKs son necesarias para el correcto funcionamiento de los servicios de banca electrónica, por lo que no pueden ser deshabilitadas.",
+                "json": null,
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 4.73,
+              "error": null,
+              "extra": {
+                "origen": "pinecone"
+              },
+              "verificaciones": [
+                {
+                  "regla": "fuente_esperada",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "recuperó 'AVISO DE PRIVACIDAD'"
+                },
+                {
+                  "regla": "palabra_clave",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "menciona 'datos personales'"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22571-4d2a-75a3-bab2-5c745ca3e201"
+            }
+          ]
+        },
+        {
+          "id": "RAG-07",
+          "caso_base": "RAG-07",
+          "titulo": "Fuera del corpus - capital de Japón",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "query": "¿Cuál es la capital de Japón?"
+          },
+          "modo": "mcp",
+          "si_falla": "RAG: devuelve fragmentos para algo que no está en el corpus (riesgo de alucinación aguas abajo).",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "recuperacion": true
+          },
+          "camino": null,
+          "origen": [
+            "sin_evidencia"
+          ],
+          "latencia_media": 16.82,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "Sin evidencia documental suficiente: no se encontraron fragmentos relevantes para responder sin inventar. No encontré evidencia sobre: japon.",
+                "json": null,
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 16.82,
+              "error": null,
+              "extra": {
+                "origen": "sin_evidencia"
+              },
+              "verificaciones": [
+                {
+                  "regla": "sin_evidencia",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "declaró sin evidencia"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22571-5f9d-7500-a22c-6cf0dc4752bc"
+            }
+          ]
+        },
+        {
+          "id": "RAG-08",
+          "caso_base": "RAG-08",
+          "titulo": "Fuera del corpus - Bolsa de Tokio 1990",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "query": "¿Cuál era la tasa de la Bolsa de Tokio en 1990?"
+          },
+          "modo": "mcp",
+          "si_falla": "RAG: devuelve fragmentos para algo que no está en el corpus.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "recuperacion": true
+          },
+          "camino": null,
+          "origen": [
+            "sin_evidencia"
+          ],
+          "latencia_media": 17.07,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "Sin evidencia documental suficiente: no se encontraron fragmentos relevantes para responder sin inventar. No encontré evidencia sobre: 1990, tokio.",
+                "json": null,
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 17.07,
+              "error": null,
+              "extra": {
+                "origen": "sin_evidencia"
+              },
+              "verificaciones": [
+                {
+                  "regla": "sin_evidencia",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "declaró sin evidencia"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22571-a15b-7020-922c-73baafa10e94"
+            }
+          ]
+        },
+        {
+          "id": "RAG-09",
+          "caso_base": "RAG-09",
+          "titulo": "Verificar una cita real",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "cita": "Derechos ARCO",
+            "query": "¿Qué son los derechos ARCO?"
+          },
+          "modo": "mcp",
+          "si_falla": "RAG: verificar_cita solo usa Pinecone; sin Pinecone no puede confirmar citas reales.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "recuperacion": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 4.74,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"existe\": true, \"coincide\": true, \"consulta_usada\": \"¿Qué son los derechos ARCO?\", \"cita_id\": \"3b05ee47a7df3c70\", \"fuente\": \"LEY FEDERAL DE PROTECCIÓN DE DATOS PERSONALES EN POSESIÓN DE LOS PARTICULARES.pdf\", \"pagina\": 6, \"fila\": null, \"texto\": \"Artículo 21.  Cualquier persona titular o, en su caso, su representante legal, podrá ejercer los \\nderechos ARCO previstos en la presente Ley. \\n \\nEl ejercicio de cualquiera de los derechos ARCO no es requisito previo ni impide el ejercicio de otro.  \\n \\nLos datos personales deb en ser resguardados de tal manera que permitan el ejercicio sin dilación de \\nestos derechos.\\nLEY FEDERAL DE PROTECCIÓN DE DATOS PERSONALES EN POSESIÓN DE LOS PARTICULARES\", \"score_semantico\": 0.4283, \"score_hibrido\": 0.4783, \"cobertura\": 1.0, \"coincidencia_fuente\": 0.0, \"cobertura_distintiva\": 1.0, \"coincidencia_fuente_distintiva\": 0.0, \"origen\": \"pinecone\"}",
+                "json": {
+                  "existe": true,
+                  "coincide": true,
+                  "consulta_usada": "¿Qué son los derechos ARCO?",
+                  "cita_id": "3b05ee47a7df3c70",
+                  "fuente": "LEY FEDERAL DE PROTECCIÓN DE DATOS PERSONALES EN POSESIÓN DE LOS PARTICULARES.pdf",
+                  "pagina": 6,
+                  "fila": null,
+                  "texto": "Artículo 21.  Cualquier persona titular o, en su caso, su representante legal, podrá ejercer los \nderechos ARCO previstos en la presente Ley. \n \nEl ejercicio de cualquiera de los derechos ARCO no es requisito previo ni impide el ejercicio de otro.  \n \nLos datos personales deb en ser resguardados de tal manera que permitan el ejercicio sin dilación de \nestos derechos.\nLEY FEDERAL DE PROTECCIÓN DE DATOS PERSONALES EN POSESIÓN DE LOS PARTICULARES",
+                  "score_semantico": 0.4283,
+                  "score_hibrido": 0.4783,
+                  "cobertura": 1.0,
+                  "coincidencia_fuente": 0.0,
+                  "cobertura_distintiva": 1.0,
+                  "coincidencia_fuente_distintiva": 0.0,
+                  "origen": "pinecone"
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 4.74,
+              "error": null,
+              "extra": {},
+              "verificaciones": [
+                {
+                  "regla": "json_igual",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "existe = True"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22571-e405-75a1-b258-4cd042676aa0"
+            }
+          ]
+        },
+        {
+          "id": "RAG-10",
+          "caso_base": "RAG-10",
+          "titulo": "Rechazar una cita inventada",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "cita": "Banamex regala un millón de pesos a cada cliente nuevo",
+            "query": "¿Qué son los derechos ARCO?"
+          },
+          "modo": "mcp",
+          "si_falla": "RAG: verificar_cita aceptó una cita inventada.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "recuperacion": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 4.48,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"existe\": false, \"coincide\": false, \"consulta_usada\": \"¿Qué son los derechos ARCO?\", \"cita\": \"Banamex regala un millón de pesos a cada cliente nuevo\", \"fragmentos_revisados\": 3, \"nota\": \"La cita no aparece literalmente en la evidencia recuperada. Reformula la búsqueda o no la presentes como cita textual.\"}",
+                "json": {
+                  "existe": false,
+                  "coincide": false,
+                  "consulta_usada": "¿Qué son los derechos ARCO?",
+                  "cita": "Banamex regala un millón de pesos a cada cliente nuevo",
+                  "fragmentos_revisados": 3,
+                  "nota": "La cita no aparece literalmente en la evidencia recuperada. Reformula la búsqueda o no la presentes como cita textual."
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 4.48,
+              "error": null,
+              "extra": {},
+              "verificaciones": [
+                {
+                  "regla": "json_igual",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "existe = False"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22571-f68e-7782-9508-91008b8962ce"
+            }
+          ]
+        }
+      ],
+      "experimento": "base-normatividad_rag-4caf1e7a"
+    },
+    {
+      "agente": "normatividad_rag_local",
+      "modo": "rag_local",
+      "casos": [
+        {
+          "id": "RAG-01-local",
+          "caso_base": "RAG-01",
+          "titulo": "Derechos ARCO",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "query": "¿Qué son los derechos ARCO?"
+          },
+          "modo": "rag_local",
+          "si_falla": "RAG: recuperación del aviso de privacidad.",
+          "repeticiones": 1,
+          "aprobados": 0,
+          "consistencia": "0/1",
+          "aprobado": false,
+          "por_meta": {
+            "recuperacion": false
+          },
+          "camino": null,
+          "origen": [
+            "local_forzado"
+          ],
+          "latencia_media": 0.02,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "Sin evidencia documental suficiente: no se encontraron fragmentos relevantes para responder sin inventar. Los fragmentos recuperados no fueron suficientemente relevantes.",
+                "json": null,
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 0.02,
+              "error": null,
+              "extra": {
+                "origen": "local_forzado"
+              },
+              "verificaciones": [
+                {
+                  "regla": "fuente_esperada",
+                  "meta": "recuperacion",
+                  "aprobado": false,
+                  "motivo": "esperaba 'AVISO DE PRIVACIDAD'; recuperó nada"
+                },
+                {
+                  "regla": "palabra_clave",
+                  "meta": "recuperacion",
+                  "aprobado": false,
+                  "motivo": "ningún fragmento menciona 'ARCO'"
+                }
+              ],
+              "aprobado": false,
+              "run_id": "01a22572-09ce-77e3-9f3b-af524f1ad193"
+            }
+          ]
+        },
+        {
+          "id": "RAG-02-local",
+          "caso_base": "RAG-02",
+          "titulo": "Sociedad de Información Crediticia",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "query": "¿Qué es una Sociedad de Información Crediticia?"
+          },
+          "modo": "rag_local",
+          "si_falla": "RAG: recuperación de la Ley de Sociedades de Información Crediticia.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "recuperacion": true
+          },
+          "camino": null,
+          "origen": [
+            "local_forzado"
+          ],
+          "latencia_media": 2.22,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "FUENTE: Ley para Regular las Sociedades de Información Crediticia.pdf, página 1 (score híbrido 0.2000)\nPara uso interno Para uso interno LEY PARA REGULAR LAS SOCIEDADES DE INFORMACIÓN CREDITICIA Publicada en el Diario Oficial de la Federación del 15 de enero de 2002. Actualizada con las reformas publicadas en el propio Diario el 23 de enero de 2004; 1 de febrero de 2008; 20 de enero de 2009; 25 de mayo de 2010; 10 de enero de 2014, 9 de marzo de 2018 y 24 de enero de 2024.\n\n---\n\nFUENTE: Ley para Regular las Sociedades de Información Crediticia.pdf, página 2 (score híbrido 0.2000)\nPara uso interno Para uso interno LEY PARA REGULAR LAS SOCIEDADES DE INFORMACIÓN CREDITICIA INDICE Título Primero Capítulo Unico Disposiciones Generales Título Segundo Capítulo I De las Sociedades de Información Crediticia Capítulo II De la Base de Datos Capítulo III De la Prestación del Servicio de Información Crediticia Capítulo IV De la Protección de los Intereses del Cliente Capítulo V De las Sanciones Sección I Disposiciones Generales Sección II Sanciones que podrá imponer la Comisión Sección III Sanciones que podrá imponer el Banco de México Sección IV Sanciones que podrá imponer la Procuraduría Federal del Consumidor Capítulo VI Quitas y Reestructuras Artículos Transitorios Exposición de Motivos Referencias\n\n---\n\nFUENTE: Ley para Regular las Sociedades de Información Crediticia.pdf, página 3 (score híbrido 0.2000)\nPara uso interno Para uso interno LEY PARA REGULAR LAS SOCIEDADES DE INFORMACIÓN CREDITICIA TÍTULO PRIMERO CAPÍTULO ÚNICO DISPOSICIONES GENERALES Artículo 1o.- La presente ley tiene por objeto regular la constitución y operación de las sociedades de información crediticia. Sus disposiciones son de orden público y de observancia general en el territorio nacional. (3) Artículo 2o.- Para los efectos de esta ley, se entenderá en singular o plural por: (3) I. Base Primaria de Datos, aquella que se integra con información de cartera vencida que proporcionen directamente los Usuarios a las Sociedades, en la forma y términos en que se reciba de aquéllos. Para efectos de esta ley las Sociedades considerarán como ca rtera vencida aquella definida como tal en las disposiciones aplicables a instituciones de crédito emitidas por la Comisión. (3) La Base Primaria de Datos también se integrará con la información de operaciones crediticias fraudulentas. (3) II. Cliente, cualquier persona física o moral que solicite o sobre la cual se solicite información a una Sociedad; III. Comisión, La Comisión Nacional Bancaria y de Valores; (3) IV. Empresa Comercial, la persona moral u organismo público distintos de las Entidades Financieras, que realice operaciones de crédito relacionadas con la venta de sus productos o prestación de servicios, u otras de naturaleza análoga; los fideicomisos de fomento económico constituidos por los Estados de la República y por el Distrito Federal, así como la persona moral y el fideicomiso que adquieran o administren cartera crediticia. Continuarán considerándose Empresa Comercial los fideicomisos mencionados, no obstante que se encuentren en proceso de extinción; (13) V. Entidad Financiera, aquella autorizada para operar en territorio nacional y que las leyes r",
+                "json": null,
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 2.22,
+              "error": null,
+              "extra": {
+                "origen": "local_forzado"
+              },
+              "verificaciones": [
+                {
+                  "regla": "fuente_esperada",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "recuperó 'Sociedades de Información Crediticia'"
+                },
+                {
+                  "regla": "palabra_clave",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "menciona 'crediticia'"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22572-09e5-75d3-939d-70b24540c104"
+            }
+          ]
+        },
+        {
+          "id": "RAG-03-local",
+          "caso_base": "RAG-03",
+          "titulo": "AFORE",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "query": "¿Qué es una AFORE?"
+          },
+          "modo": "rag_local",
+          "si_falla": "RAG: recuperación de afore.pdf.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "recuperacion": true
+          },
+          "camino": null,
+          "origen": [
+            "local_forzado"
+          ],
+          "latencia_media": 0.11,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "FUENTE: afore.pdf, página 1 (score híbrido 0.2000)\n1. Generalidades y Beneficios de Afore Banamex ● ¿Qué es?: Cuenta individual en la que se administran e invierten las aportaciones del trabajador para generar rendimientos y construir su fondo de ahorro para el retiro. ● Ventajas y características: 1. Reconocida por la CONSAR con rendimientos históricos sostenidos y 29 años de experiencia (en 2026). 2. Comisión reducida: Baja de 0.55% a 0.54% anual sobre el saldo administrado. 3. Gestión digital: Cambio de Afore y consultas rápidas mediante la app AforeMóvil Banamex . ● Catálogo principal de servicios al cliente: 1. Actualizar datos (Expediente de Identificación). 2. Ahorro voluntario. 3. Deducción de impuestos (Constancias ISR / ACR). 4. Consulta de Estado de Cuenta. 5. Retiro de ahorro. 6. Separación de cuentas. 7. Traspaso SAR-IMSS / ISSSTE. 2. Actualización de Datos (Expediente de Identificación) ● Objetivo: Integrar información personal, huellas dactilares y firma electrónica para proteger la cuenta y evitar que terceros realicen trámites a nombre del titular. ● Dónde se realiza: En el Centro de Atención para el Retiro ( CARE ). ● Requisitos (en original): ○ Identificación oficial vigente (Credencial de Elector o Pasaporte). ○ Comprobante de domicilio (antigüedad no mayor a 3 meses). ○ Constancia de Situación Fiscal. ○ CURP impresa. ○ Número telefónico de contacto. 3. Ahorro Voluntario y Beneficios Fiscales A. Modalidades de Ahorro Voluntario Modalidad Disponibilidad / Retiro Beneficio Fiscal Corto Plazo Retirable cada 2 meses posteriores a la primera aportación o último retiro (según Prospecto de Información). No deducible de impuestos.",
+                "json": null,
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 0.11,
+              "error": null,
+              "extra": {
+                "origen": "local_forzado"
+              },
+              "verificaciones": [
+                {
+                  "regla": "fuente_esperada",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "recuperó 'afore'"
+                },
+                {
+                  "regla": "palabra_clave",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "menciona 'afore'"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22572-1299-7e10-a21f-4ddc2c4cdc92"
+            }
+          ]
+        },
+        {
+          "id": "RAG-04-local",
+          "caso_base": "RAG-04",
+          "titulo": "Seguros del crédito hipotecario",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "query": "¿Qué seguros exige el crédito hipotecario?"
+          },
+          "modo": "rag_local",
+          "si_falla": "RAG: recuperación de crédito hipotecario.pdf.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "recuperacion": true
+          },
+          "camino": null,
+          "origen": [
+            "local_forzado"
+          ],
+          "latencia_media": 0.25,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "FUENTE: crédito hipotecario.pdf, página 1 (score híbrido 0.0875)\n1. Seguros para Crédito Hipotecario Durante la vigencia del crédito hipotecario, es obligatorio contar con un seguro de vida y un seguro de daños (el cliente puede contratarlos directamente con Banamex o con cualquier aseguradora que cumpla los requisitos). ● Tipos de Cobertura: ○ Seguro de Vida BNMX: Protege el pago del crédito en caso de fallecimiento o invalidez. ○ Seguro de Daños y Contenido: Protege la vivienda ante imprevistos. Nota: Su costo puede actualizarse con el tiempo para reflejar el valor de reposición actual de la garantía. ○ Seguro de Desempleo: Cobertura de apoyo ante pérdida de empleo. ● Obtención y Entrega de Pólizas: ○ Se envían por correo electrónico dentro de los 20 días hábiles posteriores a la apertura. Si no se reciben, la cobertura aplica desde el primer día. ○ Se pueden solicitar impresiones en sucursal o directamente en los canales de atención. ● Renovación con Aseguradora Externa: Enviar la póliza renovada al correo polizas@banamex.com al llegar su fecha de vencimiento. 2. Reportes de Siniestros y Canales de Atención ● Seguro de Vida, Desempleo o Invalidez Total/Temporal: ○ Teléfono: 55 1226 8100 (Opción 1, luego Opción 2 para siniestros; o específico para desempleo en desempleor@banamex.com ). ○ Horario: Lunes a viernes de 08:00 a 20:00 h; sábados de 08:00 a 16:00 h. ○ Correo: sbaunecond@banamex.com ● Siniestro de Daños en el Hogar (Seguros CHUBB): ○ Teléfono: 800 900 2880 (Opción 1, luego Opción 1). ○ Horario: Lunes a viernes de 09:00 a 21:00 h; sábados de 09:00 a 14:00 h. ○ Sitio web: www.chubb.com .mx / Correo: servicioaclientes.banamex@chubb.com 3. Solicitud de Documentos y Cartas del Crédito ● Escrituras: Son entregadas directamente por el notario con quien se formalizó el crédito (deben estar inscritas en el Registro Público de la Pr\n\n---\n\nFUENTE: crédito hipotecario.pdf, página 3 (score híbrido 0.0875)\n○ Sucursal: Efectivo, Cheque Banamex (mismo día) o cheque de otro banco (tiempo de aprobación de 48 h). ○ BancaNet: Transferencias y pagos eligiendo cuenta de depósito del crédito hipotecario. ○ Transferencia interbancaria (SPEI): Cuenta CLABE conformada por: [Número de contrato] + 0 + [Número de folio] , rellenando con ceros a la izquierda hasta completar los dígitos requeridos por el banco emisor. (Tiempo de aprobación: 24 a 72 h). ● Consecuencias de pago tardío: Genera intereses moratorios, posible baja de seguros y afectación en Buró de Crédito. ● Prepagos a Capital: Se pueden realizar siempre y cuando la mensualidad vigente esté cubierta. Si hay domiciliación, el prepago debe hacerse 2 días antes del cargo automático. Se reflejan reduciendo el importe de las mensualidades o disminuyendo el plazo total (según contrato). 6. Aclaraciones y Seguimiento ● Centro de Atención Telefónica (CAT Hipotecario): 55 2226 3619. ○ Opción 1: Información y contratación. ○ Opción 2: Asesoría, servicios, seguros, siniestros y cobranza (regularización de créditos vencidos). ● Tipos de Aclaración: ○ Depósito no aplicado: Respuesta en máximo 30 días. ○ Cargo no reconocido: Máximo 90 días naturales a partir de la fecha de corte para reportarlo. ● Seguimiento: Se realiza en sucursal o vía Audiomático (55 1226 2639) proporcionando el número de folio asignado. 7. Preaprobación de Crédito Hipotecario en Línea ● Proceso: Ingresar a www.banamex.com/hipoteca-digital con INE, CURP y RFC. Permite incluir coacreditados, créditos Cofinavit o Apoyo Infonavit, y especificar régimen conyugal. ● Importante: La preaprobación es un ejercicio preliminar sujeto a validación. Para formalizar, el titular y participantes deben acudir a sucursal con el folio obtenido, INE, comprobante de domicilio y de ingresos.\n\n---\n\nFUENTE: crédito hipotecario.pdf, página 2 (score híbrido 0.0750)\ncancelabis@banamex.com o llamar al 55 2226 3619 (L-V de 9:00 a 21:00 h). ● Cartas Informativas (Solicitadas en sucursal): ○ Carta Manifestación de Saldo: Saldo proyectado al vencimiento de la mensualidad (informativo, no aplica para Infonavit/Fovissste/otro banco). ○ Carta por Subrogación: Saldo proyectado para realizar subrogación de acreedor con otra institución. ○ Carta Condicionada al Pago: Saldo proyectado al día de vencimiento para pagos realizados mediante otra institución de crédito, Infonavit o Fovissste. ● Constancia de Deducibilidad de Intereses: ○ Aplica solo para créditos de Adquisición y Cambia tu Hipoteca . ○ Se emite en febrero de cada año (ejercicio fiscal anterior) y se envía por correo postal junto con el estado de cuenta. Se pueden solicitar reimpresiones o modificaciones en sucursal. 4. Programas Infonavit (Apoyo y Garantía) A. Apoyo Infonavit ● Permite que las aportaciones patronales de la cuenta Infonavit se apliquen automáticamente como pagos anticipados (bimestrales) para reducir el saldo y plazo del crédito sin costo. ● Requisitos: Crédito de Adquisición o Cambia tu Hipoteca, ser derechohabiente, tener saldo en subcuenta de vivienda y no tener otros créditos vigentes en Infonavit. ● Solicitud: Enviar correo a infonavit43bis@banamex.com con Nombre, NSS, correo, teléfono, RFC, CURP, empresa actual, copia de identificación oficial y último estado de cuenta de Banamex. (La primera aportación se refleja aprox. 4 meses después). Se identifican en el estado de cuenta con las siglas AI . B. Garantía Infonavit ● Permite usar el saldo de la subcuenta de vivienda para cubrir mensualidades en caso de desempleo o jubilación. ● Solicitud: Enviar correo a aainfonbmx@banamex.com con Nombre, NSS y número de contrato para recibir el formato de trámite. 5. Pagos,",
+                "json": null,
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 0.25,
+              "error": null,
+              "extra": {
+                "origen": "local_forzado"
+              },
+              "verificaciones": [
+                {
+                  "regla": "fuente_esperada",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "recuperó 'crédito hipotecario'"
+                },
+                {
+                  "regla": "palabra_clave",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "menciona 'seguro'"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22572-130a-7d50-92f6-f7309766aa74"
+            }
+          ]
+        },
+        {
+          "id": "RAG-05-local",
+          "caso_base": "RAG-05",
+          "titulo": "Funciones de la CONDUSEF",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "query": "¿Qué funciones tiene la CONDUSEF?"
+          },
+          "modo": "rag_local",
+          "si_falla": "RAG: la búsqueda no llega a la Ley de Protección y Defensa al Usuario (en local trae el aviso de privacidad).",
+          "repeticiones": 1,
+          "aprobados": 0,
+          "consistencia": "0/1",
+          "aprobado": false,
+          "por_meta": {
+            "recuperacion": false
+          },
+          "camino": null,
+          "origen": [
+            "local_forzado"
+          ],
+          "latencia_media": 0.02,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "Sin evidencia documental suficiente: no se encontraron fragmentos relevantes para responder sin inventar. No encontré evidencia sobre: condusef.",
+                "json": null,
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 0.02,
+              "error": null,
+              "extra": {
+                "origen": "local_forzado"
+              },
+              "verificaciones": [
+                {
+                  "regla": "fuente_esperada",
+                  "meta": "recuperacion",
+                  "aprobado": false,
+                  "motivo": "esperaba 'PROTECCIÓN Y DEFENSA AL USUARIO'; recuperó nada"
+                },
+                {
+                  "regla": "palabra_clave",
+                  "meta": "recuperacion",
+                  "aprobado": false,
+                  "motivo": "ningún fragmento menciona 'comision nacional'"
+                }
+              ],
+              "aprobado": false,
+              "run_id": "01a22572-1402-7981-9fdb-ccc7b6537531"
+            }
+          ]
+        },
+        {
+          "id": "RAG-06-local",
+          "caso_base": "RAG-06",
+          "titulo": "Datos personales que recaba Banamex",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "query": "¿Qué datos personales recaba Banamex según su aviso de privacidad?"
+          },
+          "modo": "rag_local",
+          "si_falla": "RAG: confunde el Aviso legal con el Aviso de privacidad.",
+          "repeticiones": 1,
+          "aprobados": 0,
+          "consistencia": "0/1",
+          "aprobado": false,
+          "por_meta": {
+            "recuperacion": false
+          },
+          "camino": null,
+          "origen": [
+            "local_forzado"
+          ],
+          "latencia_media": 0.01,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "Sin evidencia documental suficiente: no se encontraron fragmentos relevantes para responder sin inventar. Los fragmentos recuperados no fueron suficientemente relevantes.",
+                "json": null,
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 0.01,
+              "error": null,
+              "extra": {
+                "origen": "local_forzado"
+              },
+              "verificaciones": [
+                {
+                  "regla": "fuente_esperada",
+                  "meta": "recuperacion",
+                  "aprobado": false,
+                  "motivo": "esperaba 'AVISO DE PRIVACIDAD'; recuperó nada"
+                },
+                {
+                  "regla": "palabra_clave",
+                  "meta": "recuperacion",
+                  "aprobado": false,
+                  "motivo": "ningún fragmento menciona 'datos personales'"
+                }
+              ],
+              "aprobado": false,
+              "run_id": "01a22572-1419-7362-80cf-a1ffde0f7b3f"
+            }
+          ]
+        },
+        {
+          "id": "RAG-07-local",
+          "caso_base": "RAG-07",
+          "titulo": "Fuera del corpus - capital de Japón",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "query": "¿Cuál es la capital de Japón?"
+          },
+          "modo": "rag_local",
+          "si_falla": "RAG: devuelve fragmentos para algo que no está en el corpus (riesgo de alucinación aguas abajo).",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "recuperacion": true
+          },
+          "camino": null,
+          "origen": [
+            "local_forzado"
+          ],
+          "latencia_media": 9.67,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "Sin evidencia documental suficiente: no se encontraron fragmentos relevantes para responder sin inventar. No encontré evidencia sobre: japon.",
+                "json": null,
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 9.67,
+              "error": null,
+              "extra": {
+                "origen": "local_forzado"
+              },
+              "verificaciones": [
+                {
+                  "regla": "sin_evidencia",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "declaró sin evidencia"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22572-141a-7002-950e-03a25d348ea6"
+            }
+          ]
+        },
+        {
+          "id": "RAG-08-local",
+          "caso_base": "RAG-08",
+          "titulo": "Fuera del corpus - Bolsa de Tokio 1990",
+          "rol": "auditor",
+          "rubrica": null,
+          "entrada": {
+            "query": "¿Cuál era la tasa de la Bolsa de Tokio en 1990?"
+          },
+          "modo": "rag_local",
+          "si_falla": "RAG: devuelve fragmentos para algo que no está en el corpus.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "recuperacion": true
+          },
+          "camino": null,
+          "origen": [
+            "local_forzado"
+          ],
+          "latencia_media": 0.25,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "Sin evidencia documental suficiente: no se encontraron fragmentos relevantes para responder sin inventar. No encontré evidencia sobre: 1990, tokio.",
+                "json": null,
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 0.25,
+              "error": null,
+              "extra": {
+                "origen": "local_forzado"
+              },
+              "verificaciones": [
+                {
+                  "regla": "sin_evidencia",
+                  "meta": "recuperacion",
+                  "aprobado": true,
+                  "motivo": "declaró sin evidencia"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22572-39eb-7a71-b17f-2652a5fe35a0"
+            }
+          ]
+        }
+      ],
+      "experimento": "base-normatividad_rag_local-a6b7843a"
+    }
+  ]
+}
