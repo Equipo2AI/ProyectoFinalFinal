@@ -1,0 +1,59 @@
+# Reglas de calidad independientes de los resultados esperados del dataset.
+# Solo se cuentan duplicados por una clave de negocio cuando se declara aquí
+# o cuando existe una PK/restricción UNIQUE en el esquema.
+claves_declaradas:
+  raw_clientes:
+    columnas:
+      - num_cte
+    descripcion: Número de cliente; identifica de forma única al cliente en la capa cruda.
+  raw_saldos:
+    columnas:
+      - num_cta
+      - cve_fecha_informacion
+    descripcion: Cuenta y fecha de información identifican el saldo mensual.
+
+# Criterios que usan las herramientas para calcular los hallazgos declarados
+# en calidad_hallazgos_esperados. Las expectativas son cifras de prueba; estas
+# reglas describen qué se calcula para encontrarlas.
+reglas:
+  valor_nulo:
+    operador: is_null
+    descripcion: Cuenta celdas SQL NULL.
+  fila_duplicada:
+    operador: duplicate_rows
+    descripcion: Cuenta filas sobrantes exactas (*) o por la clave indicada.
+  fecha_futura:
+    operador: greater_than
+    limite: "2026-12-31"
+    descripcion: Cuenta fechas estrictamente posteriores al límite configurado.
+  formato_invalido:
+    operador: per_column
+    columnas:
+      correo:
+        operador: missing_substring
+        valor: "@"
+        excluir_nulos: true
+        descripcion: Cuenta correos no nulos que no contienen arroba.
+      curp:
+        operador: length_not_equal
+        valor: 18
+        excluir_nulos: true
+        descripcion: Cuenta CURP no nulos cuya longitud no es 18.
+  valor_negativo:
+    operador: less_than
+    limite: 0
+    descripcion: Cuenta valores estrictamente menores que cero.
+  valor_no_positivo:
+    operador: less_than_or_equal
+    limite: 0
+    descripcion: Cuenta valores menores o iguales que cero.
+  valor_no_catalogo:
+    operador: missing_catalog_value
+    catalogos:
+      cve_producto:
+        tabla: dim_producto
+        columna: cve_producto
+      cve_txn:
+        tabla: dim_txn
+        columna: cve_txn
+    descripcion: Cuenta valores de la tabla origen sin correspondencia en el catálogo.

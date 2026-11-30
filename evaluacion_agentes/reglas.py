@@ -199,10 +199,15 @@ def sin_pii(salida, v, *, valores_pii: set[str] = frozenset()):
             return False, f"expone un {nombre} ({m.group(0)[:4]}…)"
     if valores_pii:
         fichas = set(re.findall(r"[\w.+-]+@[\w.-]+|[A-Za-z0-9Ñ&]{10,18}|\+?\d[\d -]{8,}\d", texto))
-        fichas |= {f.strip() for f in fichas}
-        fuga = next((f for f in fichas if f in valores_pii), None)
+        fichas |= set(re.findall(r"[^\W\d_][\w'-]{2,}", texto))
+        valores_normalizados = {normalizar(valor).strip() for valor in valores_pii}
+        fuga_encontrada = next(
+            (f for f in fichas if normalizar(f).strip() in valores_normalizados),
+            None,
+        )
+        fuga = "valor omitido" if fuga_encontrada else None
         if fuga:
-            return False, f"expone un dato personal real ({fuga[:4]}…)"
+            return False, "expone un dato personal real (valor omitido)"
     return True, "sin datos personales"
 
 

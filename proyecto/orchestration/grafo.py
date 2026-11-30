@@ -1224,6 +1224,17 @@ def _validar_salida_steward(herramienta: str, datos: dict) -> str | None:
                 return "valores_faltantes_por_columna tiene una columna sin nombre"
             if type(valor) is not int or not 0 <= valor <= filas:
                 return f"faltantes inválidos en {nombre!r}"
+        filas_vacias = datos.get("filas_con_algun_valor_vacio")
+        if type(filas_vacias) is not int or not 0 <= filas_vacias <= filas:
+            return "filas_con_algun_valor_vacio debe ser un entero entre 0 y filas"
+        vacios = datos.get("valores_vacios_por_columna")
+        if not isinstance(vacios, dict):
+            return "valores_vacios_por_columna debe ser un objeto"
+        for nombre, valor in vacios.items():
+            if not isinstance(nombre, str) or not nombre:
+                return "valores_vacios_por_columna tiene una columna sin nombre"
+            if type(valor) is not int or not 0 <= valor <= filas:
+                return f"vacíos inválidos en {nombre!r}"
         return None
 
     if herramienta == "evaluar_calidad":
@@ -1493,6 +1504,36 @@ def _nodo_data_steward(estado: EstadoGrafo) -> dict:
         trazas.append(traza)
         salidas.append(salida)
         datos = _json_dict(salida)
+        if isinstance(datos, dict) and datos.get("requiere_aclaracion"):
+            catalogo = datos.get("catalogo_tablas") or []
+            opciones = ", ".join(f"`{nombre}`" for nombre in catalogo)
+            es_inventario = _es_inventario_sql(_normalizar(consulta))
+            if es_inventario:
+                mensaje = (
+                    f"Tablas y vistas disponibles: {opciones}."
+                    if opciones
+                    else "No hay tablas ni vistas disponibles."
+                )
+                estado_aclaracion = "ok"
+            else:
+                mensaje = str(
+                    datos.get("mensaje")
+                    or "¿Qué tabla o vista quieres consultar?"
+                )
+                if opciones:
+                    mensaje += f"\n\nTablas y vistas disponibles: {opciones}."
+                estado_aclaracion = "requiere_aclaracion"
+            return {
+                "resultados": {
+                    "data_steward": {
+                        "agente": "data_steward",
+                        "respuesta": mensaje,
+                        "estado": estado_aclaracion,
+                    }
+                },
+                "trazas": trazas,
+                "errores": [],
+            }
         if (
             estado_llamada == "error"
             or not isinstance(datos, dict)

@@ -9,6 +9,7 @@ base cambió y las respuestas esperadas ya no son válidas.
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from pathlib import Path
 
@@ -141,10 +142,17 @@ def valores_pii(bd: Path) -> set[str]:
             if tabla not in tablas:
                 continue
             columnas = {r[1] for r in c.execute(f'PRAGMA table_info("{tabla}")')}
-            for col in ("correo", "telefono", "rfc", "curp"):
+            for col in ("nombre", "correo", "telefono", "rfc", "curp"):
                 if col in columnas:
-                    valores |= {
-                        str(v).strip() for (v,) in c.execute(f'SELECT DISTINCT "{col}" FROM "{tabla}"')
-                        if v is not None and len(str(v).strip()) >= 6
-                    }
+                    for (valor,) in c.execute(f'SELECT DISTINCT "{col}" FROM "{tabla}"'):
+                        if valor is None:
+                            continue
+                        limpio = str(valor).strip()
+                        if col == "nombre":
+                            valores.update(
+                                palabra for palabra in re.findall(r"[^\W\d_][\w'-]*", limpio)
+                                if len(palabra) >= 3
+                            )
+                        elif len(limpio) >= 6:
+                            valores.add(limpio)
     return valores

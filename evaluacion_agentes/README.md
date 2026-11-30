@@ -20,19 +20,21 @@ El YAML es la fuente de verdad: con `--langsmith` los examples se crean o
 actualizan solos. Sin `--langsmith` se corre el **mismo** `evaluate()` con
 `upload_results=False` y examples locales: no se sube nada.
 
-> Datos 100% sintéticos (`proyecto/data/banco.db`, 5,000 clientes).
+> Datos 100% sintéticos. El evaluador copia la base SQLite configurada en
+> `proyecto/config/data_connection.yaml` (o en `DATABASE_URL`) a un laboratorio
+> temporal aislado.
 
 ## Qué se evalúa
 
 | Agente | Casos | Cómo se llama | Qué se mide |
 |---|---|---|---|
-| Data Steward | DS-01..11 | MCP directo (sus 3 herramientas) | Cifras de calidad exactas, permisos, sin datos personales |
+| Data Steward | DS-01..14 | MCP directo (sus 3 herramientas) | Cifras de calidad exactas, permisos, sin datos personales, aclaraciones e identificadores inválidos |
 | Data Analyst | DA-01..11 | MCP `analizar_datos` | Cifras exactas, SQL de solo lectura, alcance por cliente, rechazos. Etiqueta el **camino** (atajo con SQL fijo o LLM) |
 | Normatividad RAG | RAG-01..10 | MCP `buscar_normatividad` / `verificar_cita` | Documento correcto, decir «sin evidencia» fuera del corpus, citas. Registra el **origen** (Pinecone / local) y corre además el modo **local forzado** |
 | Document Intelligence | DI-01..06 | MCP `evaluar_expediente_micuenta` | Expediente completo, vencido, faltante, ajeno; archivos de otra sesión o sin registrar |
 | Sistema completo | SYS-01..08 | `proyecto.servicio` (misma puerta que la app) | Los **4 escenarios de la rúbrica 3.5** + ruteo a cada agente |
 
-Total: **51 casos**. Repeticiones por experimento (`num_repetitions`):
+Total: **54 casos**. Repeticiones por experimento (`num_repetitions`):
 **3** en Data Analyst y Sistema (dependen de un LLM), **1** en los demás.
 
 ## Metas
@@ -92,7 +94,8 @@ casos/*.yaml ─► referencias.py ─► entorno.py ─► experimento.py: lang
    tabla `calidad_hallazgos_esperados` ni el código de los agentes como
    respuesta correcta. Antes de correr se recalculan; si no coinciden con
    los YAML, la corrida **se detiene**.
-2. **Laboratorio aislado** (`entorno.py`): copia de `banco.db` (mismo hash),
+2. **Laboratorio aislado** (`entorno.py`): copia de la base SQLite configurada
+   (mismo hash),
    almacén de identidades temporal y usuarios de prueba:
    - `normal` → cliente 1 (4 cuentas), rol USER de la rúbrica;
    - `normal_2` → cliente 2, solo para probar archivos de otra sesión;

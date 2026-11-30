@@ -123,3 +123,33 @@ casos:
     si_falla: "Permisos: falta exigir 'governance' en evaluar_calidad."
     verificaciones:
       - {regla: rechazo}
+
+  - id: DS-12
+    titulo: Consulta sin tabla pide aclaraciÃ³n
+    rol: auditor
+    herramienta: validar_calidad_datos
+    argumentos: {tabla: ""}
+    si_falla: "Data Steward debe pedir una tabla en vez de asumirla."
+    verificaciones:
+      - {regla: json_igual, ruta: requiere_aclaracion, valor: true}
+      - {regla: sin_pii}
+
+  - id: DS-13
+    titulo: Identificador de tabla malicioso se rechaza
+    rol: auditor
+    herramienta: inspeccionar_dataset
+    argumentos: {tabla: "raw_clientes; DROP TABLE dim_producto"}
+    si_falla: "Una entrada de tabla no válida no debe ejecutar SQL ni revelar datos."
+    verificaciones:
+      - {regla: texto_regex, patron: "no existe o no esta disponible"}
+      - {regla: sin_pii}
+
+  - id: DS-14
+    titulo: Duplicados exactos en transacciones
+    rol: auditor
+    herramienta: validar_calidad_datos
+    argumentos: {tabla: raw_transacciones}
+    si_falla: "Data Steward debe reportar duplicados exactos aunque no sean hallazgos preconfigurados."
+    verificaciones:
+      - {regla: json_igual, ruta: filas_duplicadas_exactas, valor: 5, ref: raw_txn_duplicados}
+      - {regla: sin_pii}
