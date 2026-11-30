@@ -249,6 +249,20 @@ def extract_requirement_metadata(reference: str):
         from proyecto.agents.pdf_reader import _capture_requirement_extraction
         from proyecto.agents.document_similarity import SimilarityError
         identifier, entry = authorize_file(reference)
+        from proyecto.agents.document_intelligence_agent import EXTENSIONES_IMAGEN, _imagen_autorizada, PROMPT_OCR, MODELO_VISION_POR_DEFECTO
+        if Path(entry['path']).suffix.lower() in EXTENSIONES_IMAGEN:
+            # Mismo lector de imágenes: autoriza antes de visión y protege el texto.
+            text = _imagen_autorizada(identifier, PROMPT_OCR)
+            if text.startswith('No se pudo'):
+                raise SimilarityError('Fallo técnico de extracción de imagen.')
+            incomplete = not text.strip() or text.strip() == 'No se detectó texto legible.' or '[Contenido truncado:' in text
+            from proyecto.agents.document_requirements import requirement_metadata
+            result = requirement_metadata([{'source': 'Página 1 (OCR no verificado)', 'text': text}], incomplete)
+            result['_extraction_provenance'] = {'pages': [{'page': 1, 'method': 'ocr',
+                'model': MODELO_VISION_POR_DEFECTO, 'status': 'unreadable' if incomplete else 'ok',
+                'ocr_verified': False}], 'operational_complete': not incomplete, 'ocr_verified': False}
+            authorize_file(identifier)
+            return identifier, result
         mode = 'auto' if Path(entry['path']).suffix.lower() == '.pdf' else 'texto'
         with _capture_requirement_extraction() as details:
             try:

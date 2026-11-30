@@ -407,6 +407,7 @@ class Orquestador:
     def registrar_adjuntos_chat(self, documentos):
         """Conserva solo referencias del registro privado; nunca texto sin admisión."""
         from proyecto.security.document_access import authorize_file, binding
+        from proyecto.agents.document_intelligence_agent import EXTENSIONES_IMAGEN
         scope = binding()
         if self._document_scope not in (None, scope):
             raise PermissionError('Los adjuntos pertenecen a otra sesión.')
@@ -414,11 +415,11 @@ class Orquestador:
         current = dict(getattr(self, '_adjuntos_chat', {}))
         for ref in checked:
             _, entry = authorize_file(ref)
-            if Path(entry['path']).suffix.lower() != '.pdf':
-                raise ValueError('El expediente admite PDF.')
+            if Path(entry['path']).suffix.lower() not in {'.pdf', *EXTENSIONES_IMAGEN}:
+                raise ValueError('El expediente admite PDF e imágenes documentales compatibles.')
             current[ref] = entry.get('name', Path(entry['path']).name)
         if len(current) > 8:
-            raise ValueError('Utiliza como máximo ocho PDF en la conversación.')
+            raise ValueError('Utiliza como máximo ocho documentos en la conversación.')
         self._adjuntos_chat = current
         self._document_scope = scope
         self._document_references.update(checked)
@@ -660,11 +661,12 @@ class Orquestador:
         reading['producto_vinculado'] = product_bound
         reading['producto_confirmado'] = bool(product_bound and (
             context.get('producto_confirmado') == known or turn['acto'] == 'confirmacion'))
-        if (product_bound and context.get('expediente_en_curso') and context['documentos']
+        if ((product_bound or explicit == known) and context['documentos']
                 and literal.get('slots', {}).get('intencion_apertura') == 'expediente'
-                and all(n['tipo'] in {'requisito_producto', 'conversacion'} for n in needs)):
+                and all(n['tipo'] in {'requisito_producto', 'conversacion', 'evaluacion_documental'} for n in needs)):
             needs = [{'tipo': 'evaluacion_documental', 'consulta': consulta}]
-            turn.update(objetivo='expediente', requisito=None,
+            reading['producto_vinculado'] = True
+            turn.update(objetivo='expediente', requisito=None, producto=known, referencia_clara=True,
                         foco='pendientes' if literal['slots'].get('consulta_faltantes') else 'general')
         # Un objetivo de requisitos no puede eludir la autoridad de la matriz
         # etiquetándose como conversación, ni confirmar el catálogo por sí solo.
