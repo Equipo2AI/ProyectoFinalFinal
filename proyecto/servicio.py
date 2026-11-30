@@ -32,7 +32,7 @@ from proyecto.agents.document_intelligence_agent import (
     document_to_markdown,
     ocr_image,
 )
-from proyecto.agents.document_relevance import es_rechazo, filtrar_documento
+from proyecto.agents.document_relevance import es_rechazo, filtrar_documento, filtrar_imagen_documental
 from proyecto.guardrails import limpiar_base64, redactar_pii
 from proyecto.security.file_access import authorize_file_access
 
@@ -292,7 +292,7 @@ def procesar_imagen(ruta: str, operacion: str = "ocr") -> Respuesta:
                 texto = herramienta_local.invoke({"image_path": str(ruta_path)})
             # El servidor MCP ya filtra por relevancia; el respaldo local
             # debe aplicar el mismo filtro.
-            texto = filtrar_documento(texto, ruta_path.name, modo="rules")
+            texto = filtrar_imagen_documental(texto, ruta_path.name)
             via = f"Fallback local ({type(exc).__name__})"
         except Exception as exc_local:  # noqa: BLE001
             texto = (
@@ -304,7 +304,7 @@ def procesar_imagen(ruta: str, operacion: str = "ocr") -> Respuesta:
 
     if texto.startswith("No se pudo procesar la imagen:"):
         error = texto
-    rechazado = es_rechazo(texto)
+    rechazado = es_rechazo(texto) or texto.lstrip().startswith('NO_VERIFICABLE:')
 
     duracion = round(time.perf_counter() - inicio, 2)
     return {
@@ -923,6 +923,10 @@ def _responder_con_archivo(
         resultado["pasos"] = pasos_previos + resultado.get("pasos", [])
         resultado["herramientas"] = herramientas + resultado.get("herramientas", [])
         return resultado
+    if texto.lstrip().startswith('NO_VERIFICABLE:'):
+        return {'respuesta': texto, 'code': 'NO_VERIFICABLE', 'fuentes': [etiqueta],
+                'agentes': ['document_intelligence'], 'herramientas': herramientas,
+                'pasos': pasos_previos, 'error': None}
     if es_rechazo(texto):
         return _respuesta_rechazo(
             consulta, ruta, etiqueta, texto, pasos_previos, herramientas
@@ -1605,6 +1609,9 @@ def procesar_imagen_auto(
     resultado = preguntar_orquestador(prompt)
     if resultado.get("error"):
         alterno = procesar_imagen(str(ruta_path), "ocr")
+        if str(alterno.get('respuesta') or '').lstrip().startswith('NO_VERIFICABLE:'):
+            return _responder_con_archivo(indicacion, str(ruta_path), etiqueta, 'imagen', 'ocr',
+                alterno['respuesta'], alterno.get('pasos') or [], alterno.get('herramientas') or [])
         if es_rechazo(alterno.get("respuesta")):
             return _respuesta_rechazo(
                 indicacion,
@@ -1642,6 +1649,9 @@ def procesar_imagen_auto(
     # rechazo y no se guarda nada en el contexto documental.
     for herramienta in resultado.get("resultados") or []:
         salida = str(herramienta.get("salida") or "")
+        if salida.lstrip().startswith('NO_VERIFICABLE:'):
+            return _responder_con_archivo(indicacion, str(ruta_path), etiqueta, 'imagen', 'ocr',
+                salida, resultado.get('pasos') or [], resultado.get('herramientas') or [])
         if es_rechazo(salida):
             return _respuesta_rechazo(
                 indicacion,

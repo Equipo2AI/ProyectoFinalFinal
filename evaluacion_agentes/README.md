@@ -157,6 +157,20 @@ verificación. Reglas disponibles: ver `META_DE_REGLA` en `reglas.py`.
 
 ## Integración selectiva y reproducción documental
 
+La evaluación visual se mantiene separada de los diez casos documentales:
+ver [VALIDACION_VISION.md](VALIDACION_VISION.md). Comprueba transcripción,
+reconocimiento, permisos y limitaciones del flujo sin mezclar sus métricas.
+Una transcripción correcta no significa que el documento haya sido admitido.
+La corrección posterior del filtro de imágenes y el fallo adicional del wrapper
+PDF están documentados en [CORRECCION_VISION.md](CORRECCION_VISION.md), sin
+sobrescribir la evidencia anterior.
+La corrección autorizada posterior del wrapper PDF, las pruebas reales de
+una/dos páginas y las limitaciones del expediente constan en
+[VALIDACION_PDF_OCR.md](VALIDACION_PDF_OCR.md).
+La primera integración posterior de OCR autorizado con las reglas MiCuenta,
+sin caché persistente ni cambios de matriz, está documentada en
+[INTEGRACION_OCR_EXPEDIENTE.md](INTEGRACION_OCR_EXPEDIENTE.md).
+
 Importado desde `b4db390`, sin resultados históricos ni código productivo.
 Los seis casos DI-01..06 conservan sus verificaciones. DI-07..10 reutilizan
 los PDF y hashes del manifest: no se regeneran documentos ni embeddings.

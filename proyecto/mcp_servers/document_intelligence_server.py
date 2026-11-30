@@ -18,7 +18,7 @@ from proyecto.agents.document_intelligence_agent import (
     document_to_markdown,
     ocr_image,
 )
-from proyecto.agents.document_relevance import filtrar_documento
+from proyecto.agents.document_relevance import filtrar_documento, filtrar_imagen_documental
 
 mcp = FastMCP("Document Intelligence MCP")
 
@@ -35,7 +35,7 @@ def extraer_texto_imagen(image_path: str) -> str:
     que empieza con "Documento fuera de alcance:".
     """
     texto = ocr_image.invoke({"image_path": image_path})
-    return filtrar_documento(texto, _nombre(image_path), modo='rules')
+    return filtrar_imagen_documental(texto, _nombre(image_path))
 
 
 @mcp.tool()
@@ -46,7 +46,7 @@ def describir_imagen(image_path: str) -> str:
     que empieza con "Documento fuera de alcance:".
     """
     texto = describe_an_image.invoke({"image_path": image_path})
-    return filtrar_documento(texto, _nombre(image_path), modo='rules')
+    return filtrar_imagen_documental(texto, _nombre(image_path))
 
 
 @mcp.tool()

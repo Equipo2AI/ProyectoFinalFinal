@@ -1612,6 +1612,83 @@ def test_merge_imagen_registrada_y_auditor_ajeno(secured, monkeypatch):
     assert vision.call_count == 1
 
 
+def test_expediente_pdf_escaneado_reutiliza_lector_ocr_una_vez(secured, monkeypatch):
+    """PDF real y registro de sesión; inferencia simulada, sin modelos."""
+    from proyecto.agents import pdf_reader
+    from proyecto.agents.document_requirements import evaluate_case
+    _, as_user, *_ = secured
+    monkeypatch.setenv('DOCUMENT_PDF_MODEL', 'qwen2.5vl:7b')
+    monkeypatch.setattr(agent, '_convertir_documento', REAL_CONVERT_DOCUMENT)
+    monkeypatch.setattr(dq, 'extract_pages', REAL_EXTRACT_PAGES)
+    text = ('IDENTIFICACION OFICIAL INE - SIMULACION\nPersona: SUJETO FICTICIO NEVADA\n'
+            'Registro: ETIQUETA EXPERIMENTAL NO OFICIAL\nEmision: 2026-01-15\n'
+            'Vigencia: 2032-04-18\nCURP: no incluida')
+    ocr = Mock(return_value=text)
+    monkeypatch.setattr(pdf_reader, '_ocr_pagina', ocr)
+    path = Path(__file__).parents[1] / 'evaluacion_agentes/fixtures/vision/VO-05.pdf'
+    with as_user():
+        reference = access.store_upload(path.read_bytes(), '.pdf', path.name)
+        result = evaluate_case([reference, reference])
+    row = next(row for row in result['requisitos'] if row['requisito'] == 'ine')
+    assert row['estado'] == 'VALIDO_SEGUN_REGLAS' and row['cumple'] is True
+    assert not result['titularidad_verificada'] and result['aprobacion_bancaria'] is None
+    assert 'OCR no verificado' in result['aviso'] and 'qwen2.5vl:7b' in result['aviso']
+    assert not result['completo_segun_reglas']  # Reconocer INE no completa el expediente.
+    ocr.assert_called_once()
+
+
+@pytest.mark.parametrize('case', ['contradictorio', 'ausente', 'ilegible', 'limite', 'fallo_tecnico', 'contenido_ajeno', 'nativo'])
+def test_expediente_ocr_seguridad_y_calidad_por_pagina(secured, monkeypatch, case):
+    from proyecto.agents import pdf_reader
+    _, as_user, *_ = secured
+    monkeypatch.setenv('DOCUMENT_PDF_MODEL', 'qwen2.5vl:7b')
+    monkeypatch.setattr(agent, '_convertir_documento', REAL_CONVERT_DOCUMENT)
+    monkeypatch.setattr(dq, 'extract_pages', REAL_EXTRACT_PAGES)
+    text = ('IDENTIFICACION OFICIAL INE - SIMULACION\nPersona: SUJETO FICTICIO\n'
+            'Registro: NO OFICIAL\nVigencia: 2032-04-18\nCURP: no incluida')
+    if case == 'contradictorio':
+        text = text.replace('Vigencia: 2032-04-18', 'Vigencia: 2030-02-11\nVigencia: 2034-02-11')
+    elif case == 'ausente':
+        text = text.replace('Vigencia: 2032-04-18\n', '')
+    elif case == 'ilegible':
+        text = 'No se detectó texto legible.'
+    elif case == 'contenido_ajeno':
+        text += '\nCuenta: 200'  # El archivo propio no acredita acceso a esa cuenta.
+    ocr = Mock(return_value=text)
+    if case in {'fallo_tecnico', 'nativo'}:
+        ocr.side_effect = TimeoutError('fallo técnico de prueba') if case == 'fallo_tecnico' else AssertionError('No usar OCR')
+    monkeypatch.setattr(pdf_reader, '_ocr_pagina', ocr)
+    if case == 'nativo':
+        path = Path(__file__).parent / 'fixtures/concierge_final_pdf_holdout/ine_completa.pdf'
+    else:
+        path = Path(__file__).parents[1] / 'evaluacion_agentes/fixtures/vision' / ('VO-06.pdf' if case == 'limite' else 'VO-05.pdf')
+    if case == 'limite':
+        monkeypatch.setenv('DOCUMENT_PDF_OCR_MAX_PAGES', '1')
+    with as_user():
+        ref = access.store_upload(path.read_bytes(), '.pdf', path.name)
+        result = server.evaluar_expediente_micuenta([ref])
+        # No se guardan transcripciones ni metadatos OCR entre llamadas.
+        entry = access.authorize_file(ref)[1]
+        assert set(entry) == {'path', 'binding', 'name', 'sha256'}
+    if case == 'fallo_tecnico':
+        assert result['code'] == 'ERROR_TECNICO'
+    elif case == 'contenido_ajeno':
+        assert result['code'] == 'ACCESO_DENEGADO'
+    else:
+        assert result['code'] == 'OK'
+        row = next(r for r in result['requisitos'] if r['requisito'] == 'ine')
+        if case in {'contradictorio', 'ausente'}:
+            assert row['estado'] == 'PRESENTE' and row['cumple'] is None
+            assert {'estado': 'NO_VERIFICABLE', 'campo': 'vigencia'} in row['incidencias']
+        elif case == 'nativo':
+            assert row['estado'] == 'VALIDO_SEGUN_REGLAS'
+        else:
+            assert row['estado'] == 'NO_VERIFICABLE'
+        if case == 'limite':
+            assert 'omitted' in result['aviso'] and 'página 2' in result['aviso']
+    assert ocr.call_count == (0 if case == 'nativo' else 1)
+
+
 def test_merge_pdf_directo_exige_registro_y_conserva_modo_paginas(secured, monkeypatch):
     from proyecto.agents import pdf_reader
     _, as_user, *_ = secured
@@ -1623,7 +1700,7 @@ def test_merge_pdf_directo_exige_registro_y_conserva_modo_paginas(secured, monke
     with as_user():
         reference = registered()
         assert 'autorizado' in pdf_reader.pdf_to_markdown(reference, modo='texto', paginas='1-2')
-        assert convert.call_args.args[1:3] == ('texto', '1-2')
+        assert convert.call_args.kwargs == {'modelo': None, 'modo': 'texto', 'paginas': '1-2'}
 
 
 def test_merge_ocr_no_rasteriza_sin_fuente_autorizada(secured, tmp_path):

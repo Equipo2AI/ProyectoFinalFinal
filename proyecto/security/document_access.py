@@ -240,15 +240,51 @@ def _extract_authorized(reference: str, modo: str = 'auto', paginas: str | None 
 
 
 def extract_requirement_metadata(reference: str):
-    """Solo metadatos mínimos de un archivo propio; sin OCR generativo ni PII de salida.
+    """Metadatos mínimos de un archivo propio; OCR solo cuando hace falta.
 
     Diagnóstico acotado de reglas; no concede admisión semántica o acceso al LLM.
     """
     auth.principal()
     with _document_io():
-        identifier, _, _, pages, incomplete = _read_authorized(reference, 'texto', allow_unreadable=True)
+        from proyecto.agents.pdf_reader import _capture_requirement_extraction
+        from proyecto.agents.document_similarity import SimilarityError
+        identifier, entry = authorize_file(reference)
+        mode = 'auto' if Path(entry['path']).suffix.lower() == '.pdf' else 'texto'
+        with _capture_requirement_extraction() as details:
+            try:
+                identifier, _, _, pages, incomplete = _read_authorized(reference, mode, allow_unreadable=True)
+            except SimilarityError:
+                # Una omisión/límite conocido no acredita datos parciales.
+                # Un fallo del motor conserva el error técnico original.
+                limited = details['truncated'] or any(p['status'] in {'omitted', 'unreadable'} for p in details['pages'])
+                if not limited or any(p['status'] == 'error' for p in details['pages']):
+                    raise
+                identifier, _ = authorize_file(reference)
+                pages, incomplete = [], True
         from proyecto.agents.document_requirements import requirement_metadata
-        result = requirement_metadata(pages, incomplete)
+        provenance = []
+        if details['total_pages'] is not None:
+            provenance = [{k: v for k, v in p.items() if k != 'text'} for p in details['pages']]
+            if any(p['status'] == 'error' for p in provenance):
+                raise SimilarityError('Fallo técnico al extraer páginas del documento.')
+            complete = (not details['truncated'] and details['selected'] == list(range(1, details['total_pages'] + 1))
+                        and len(details['pages']) == details['total_pages']
+                        and all(p['status'] == 'ok' for p in details['pages']))
+            used_ocr = any(p['method'] == 'ocr' for p in provenance)
+            # No reutilizar la bandera global de preguntas documentales como
+            # si ausencia de texto nativo equivaliera a fallo de OCR.
+            if complete and used_ocr:
+                pages = [{'source': f"Página {p['page']}" + (' (OCR no verificado)' if p['method'] == 'ocr' else ''),
+                          'text': p['text']} for p in details['pages']]
+                for page in pages:
+                    authorize_content(page['text'])
+            elif not complete:
+                pages = []  # Nunca completar un registro con páginas omitidas.
+            result = requirement_metadata(pages, not complete if used_ocr else incomplete or not complete)
+            result['_extraction_provenance'] = {'pages': provenance, 'operational_complete': complete,
+                                                'ocr_verified': False if any(p['method'] == 'ocr' for p in provenance) else None}
+        else:
+            result = requirement_metadata(pages, incomplete)
         authorize_file(identifier)
         return identifier, result
 

@@ -12,6 +12,7 @@ import os
 import re
 import tempfile
 from contextvars import ContextVar
+from contextlib import contextmanager
 from pathlib import Path
 
 from proyecto.config.models import modelo_pdf
@@ -21,6 +22,18 @@ _MAX_PDF_BYTES = 25 * 1024 * 1024
 _MAX_MARKDOWN_CHARS = 200_000
 _MODOS = {"auto", "texto", "ocr", "describir"}
 _PDF_SOURCE = ContextVar('authorized_pdf_source', default='')
+_REQUIREMENT_EXTRACTION = ContextVar('requirement_pdf_extraction', default=None)
+
+
+@contextmanager
+def _capture_requirement_extraction():
+    """Procedencia privada de esta llamada; nunca caché ni texto del cliente."""
+    details = {'pages': [], 'total_pages': None, 'selected': [], 'truncated': False}
+    token = _REQUIREMENT_EXTRACTION.set(details)
+    try:
+        yield details
+    finally:
+        _REQUIREMENT_EXTRACTION.reset(token)
 
 
 def _env_int(nombre: str, defecto: int, minimo: int = 1) -> int:
@@ -134,7 +147,9 @@ def pdf_to_markdown(file_path: str, modo: str = 'auto', paginas: str | None = No
         identifier, entry = authorize_file(file_path)
         source = _PDF_SOURCE.set(identifier)
         try:
-            result = _pdf_to_markdown(entry['path'], modo, paginas, modelo)
+            result = _pdf_to_markdown(
+                entry['path'], modelo=modelo, modo=modo, paginas=paginas,
+            )
             authorize_file(identifier)
             return result
         finally:
@@ -189,6 +204,9 @@ def _pdf_to_markdown(
             return _error(str(error))
         if not seleccion:
             return _error("no se seleccionaron páginas válidas.")
+        details = _REQUIREMENT_EXTRACTION.get()
+        if details is not None:
+            details.update(total_pages=total, selected=list(seleccion))
 
         if modo == "describir":
             from proyecto.agents.document_intelligence_agent import PROMPT_DESCRIPCION
@@ -213,16 +231,22 @@ def _pdf_to_markdown(
                 necesita_ocr = modo in {"ocr", "describir"} or (
                     modo == "auto" and len(texto_compacto) < min_texto
                 )
+                origin = {'page': numero, 'method': 'ocr' if necesita_ocr else 'native',
+                          'model': modelo if necesita_ocr else None, 'status': 'ok',
+                          'ocr_verified': False if necesita_ocr else None}
 
                 if necesita_ocr:
                     if ocr_usadas >= max_ocr:
                         omitidas.append(numero)
+                        if details is not None:
+                            details['pages'].append({**origin, 'status': 'omitted'})
                         continue
                     try:
                         contenido = _ocr_pagina(
                             page, numero, modelo, prompt, directorio
                         )
                     except Exception as error:  # noqa: BLE001 - página aislada
+                        origin.update(status='error', error_type=type(error).__name__, error_message=str(error))
                         contenido = (
                             f"[No se pudo aplicar OCR a la página {numero}: "
                             f"{type(error).__name__}: {error}]"
@@ -237,13 +261,26 @@ def _pdf_to_markdown(
                     contenido = texto or "[La página no contiene capa de texto.]"
                     encabezado = f"## Página {numero}\n\n"
 
+                if origin['status'] == 'ok' and (
+                    not contenido.strip() or contenido.strip() == 'No se detectó texto legible.'
+                    or contenido == '[La página no contiene capa de texto.]'
+                ):
+                    origin['status'] = 'unreadable'
+
                 bloque = f"{encabezado}{contenido}".strip()
                 if caracteres + len(bloque) > _MAX_MARKDOWN_CHARS:
+                    if details is not None:
+                        details['truncated'] = True
+                        details['pages'].append({**origin, 'status': 'truncated'})
                     partes.append(
                         "> [Contenido truncado: el PDF supera "
                         f"{_MAX_MARKDOWN_CHARS:,} caracteres.]"
                     )
                     break
+                if details is not None:
+                    # Número/método proceden del bucle del lector, no del OCR.
+                    # El cuerpo solo vive en el contexto de esta extracción.
+                    details['pages'].append({**origin, 'text': contenido})
                 partes.append(bloque)
                 caracteres += len(bloque) + 2
 

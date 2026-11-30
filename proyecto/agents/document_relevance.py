@@ -430,6 +430,36 @@ def filtrar_documento(texto: str, nombre: str = "", *, modo: str | None = None) 
     return mensaje_rechazo(nombre, veredicto)
 
 
+def filtrar_imagen_documental(texto: str, nombre: str = '') -> str:
+    """Decisión acotada sobre OCR ya autorizado; no concede acceso a archivos.
+
+    Reutiliza el parser y las reglas existentes. Reconocer campos de una imagen
+    no acredita autenticidad, titularidad ni integridad de su transcripción.
+    El filtro general de documentos y sus consumidores conservan su contrato.
+    """
+    contenido = str(texto or '')
+    if not contenido.strip() or contenido.lstrip().startswith(_PREFIJOS_ESTADO):
+        return contenido
+    from proyecto.agents.document_requirements import requirement_metadata, evaluate_requirement_metadata
+    metadata = requirement_metadata([{'source': 'Página 1 (OCR no verificado)', 'text': contenido}], False)
+    recognition = metadata['recognition']
+    if recognition['multiple_types'] or (recognition['type'] is not None and recognition['purpose_uncertain']):
+        return 'NO_VERIFICABLE: el contenido no acredita un registro documental individual coherente; puede ser explicativo o contener tipos contradictorios.'
+    if recognition['type'] is not None:
+        if not recognition['sufficient']:
+            return 'NO_VERIFICABLE: hay indicios del tipo documental, pero faltan campos verificables o existen valores contradictorios. No se confirma vigencia ni cumplimiento.'
+        report = evaluate_requirement_metadata([{'documento_id': 'imagen_autorizada', 'metadata': metadata}])
+        row = next(r for r in report['requisitos'] if r['requisito'] == metadata['type'])
+        # Un requisito condicional no evaluable no se transforma en válido.
+        state = row.get('estado') or 'NO_VERIFICABLE'
+        issues = sorted({i['estado'] for i in row['incidencias']})
+        return (contenido + '\n\nDiagnóstico documental sobre OCR no verificado:\n'
+                + metadata['type'].upper() + ': ' + state
+                + ('; incidencias: ' + ', '.join(issues) if issues else '')
+                + '. Reconocimiento y reglas no certifican autenticidad, titularidad ni aprobación bancaria.')
+    return filtrar_documento(contenido, nombre, modo='rules')
+
+
 __all__ = [
     "PREFIJO_RECHAZO",
     "Veredicto",
