@@ -1,0 +1,62 @@
+{
+  "results": [
+    {
+      "scenario": "upload_1",
+      "calls": 1,
+      "exceptions": 0,
+      "reply_sha256": "c54906957ddfdab42f7e779f5295c7956e85e69e4ddf392a2a51072ede7ef70e",
+      "characters": 392
+    },
+    {
+      "scenario": "followup_single",
+      "calls": 1,
+      "exceptions": 0,
+      "reply_sha256": "c54906957ddfdab42f7e779f5295c7956e85e69e4ddf392a2a51072ede7ef70e",
+      "characters": 392
+    },
+    {
+      "scenario": "upload_2",
+      "calls": 2,
+      "exceptions": 0,
+      "reply_sha256": "c54906957ddfdab42f7e779f5295c7956e85e69e4ddf392a2a51072ede7ef70e",
+      "characters": 392
+    },
+    {
+      "scenario": "ambiguous",
+      "calls": 2,
+      "exceptions": 0,
+      "reply_sha256": "77d0eb8d8fa65e835aa3ffa40f2b8b3111357aad1b13fc7ad4b3f796647f8ceb",
+      "characters": 85
+    },
+    {
+      "scenario": "selection_by_name",
+      "calls": 2,
+      "exceptions": 0,
+      "reply_sha256": "c54906957ddfdab42f7e779f5295c7956e85e69e4ddf392a2a51072ede7ef70e",
+      "characters": 392
+    },
+    {
+      "scenario": "other_session",
+      "denied": true,
+      "calls": 2
+    },
+    {
+      "scenario": "logout",
+      "passed": true
+    }
+  ],
+  "mcp_calls": [
+    {
+      "tool": "extraer_texto_imagen",
+      "seconds": 23.042
+    },
+    {
+      "tool": "extraer_texto_imagen",
+      "seconds": 13.291
+    }
+  ],
+  "model_temporary": "qwen2.5vl:7b",
+  "database_unchanged": true,
+  "browser_verified": false,
+  "transcripts_logged": false
+}

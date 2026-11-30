@@ -1,0 +1,59 @@
+{
+  "calls": [
+    {
+      "tool": "evaluar_expediente_micuenta",
+      "files": [
+        "uno.pdf"
+      ],
+      "requirements": {
+        "ine": "VALIDO_SEGUN_REGLAS",
+        "domicilio": "FALTANTE",
+        "curp": "FALTANTE",
+        "rfc": null
+      },
+      "complete": false,
+      "ocr_calls": 0
+    },
+    {
+      "tool": "evaluar_expediente_micuenta",
+      "files": [
+        "uno.pdf",
+        "dos.pdf"
+      ],
+      "requirements": {
+        "ine": "VALIDO_SEGUN_REGLAS",
+        "domicilio": "FALTANTE",
+        "curp": "VALIDO_SEGUN_REGLAS",
+        "rfc": null
+      },
+      "complete": false,
+      "ocr_calls": 0
+    },
+    {
+      "tool": "evaluar_expediente_micuenta",
+      "files": [
+        "uno.pdf",
+        "dos.pdf",
+        "tres.pdf"
+      ],
+      "requirements": {
+        "ine": "VALIDO_SEGUN_REGLAS",
+        "domicilio": "VALIDO_SEGUN_REGLAS",
+        "curp": "VALIDO_SEGUN_REGLAS",
+        "rfc": null
+      },
+      "complete": true,
+      "ocr_calls": 0
+    }
+  ],
+  "security": [
+    {
+      "other_session_denied": true,
+      "extra_mcp_calls": 0
+    }
+  ],
+  "database_unchanged": true,
+  "real_mcp": true,
+  "redaction_double": true,
+  "ocr_or_llm_executed": false
+}

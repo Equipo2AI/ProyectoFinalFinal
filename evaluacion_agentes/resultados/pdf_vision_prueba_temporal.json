@@ -1,0 +1,173 @@
+{
+  "database_unchanged": true,
+  "temporary_model_only": true,
+  "results": [
+    {
+      "id": "VO-05",
+      "model_temporal": "qwen2.5vl:7b",
+      "expected_pages": [
+        {
+          "persona": [
+            "SUJETO FICTICIO NEVADA"
+          ],
+          "registro": [
+            "ETIQUETA EXPERIMENTAL NO OFICIAL"
+          ],
+          "emision": [
+            "2026-01-15"
+          ],
+          "vigencia": [
+            "2032-04-18"
+          ],
+          "curp": [
+            "no incluida"
+          ]
+        }
+      ],
+      "protected_markdown": "No se pudo convertir el documento a Markdown: SimilarityError.",
+      "pages": [],
+      "fields": [],
+      "metadata_diagnostic": [],
+      "rules_diagnostic": [],
+      "actual_case_backend": {
+        "code": "OK",
+        "matriz": {
+          "id": "micuenta_sucursal_pf_mexicana",
+          "version": "2026-11-24.1",
+          "producto": "MiCuenta Banamex",
+          "canal": "sucursal",
+          "fecha_consulta": "2026-11-24",
+          "perfil_habilitado": {
+            "persona": "fisica",
+            "nacionalidad": "mexicana",
+            "actividad_empresarial": false
+          },
+          "fuentes": [
+            {
+              "id": "producto",
+              "url": "https://www.banamex.com/personas/cuentas/micuenta-debito",
+              "seccion": "Abre tu cuenta en la sucursal mas cercana",
+              "fecha_consulta": "2026-11-24"
+            }
+          ],
+          "requisitos": [
+            {
+              "id": "ine",
+              "document_type": "ine",
+              "condicion": "siempre",
+              "reglas": [
+                "tipo_ine",
+                "extraccion_legible",
+                "vencimiento_declarado_no_superado"
+              ],
+              "fuente": "producto"
+            },
+            {
+              "id": "domicilio",
+              "document_type": "domicilio",
+              "condicion": "siempre",
+              "tipos_recibo": [
+                "luz",
+                "telefonia_fija",
+                "predial",
+                "television_paga"
+              ],
+              "antiguedad_maxima_meses": 3,
+              "reglas": [
+                "tipo_recibo_admitido",
+                "extraccion_legible",
+                "campo_domicilio_presente",
+                "emision_no_futura",
+                "antiguedad"
+              ],
+              "fuente": "producto"
+            },
+            {
+              "id": "curp",
+              "document_type": "curp",
+              "condicion": "ine_no_incluye_curp",
+              "reglas": [
+                "extraccion_legible",
+                "campo_curp_presente"
+              ],
+              "fuente": "producto"
+            },
+            {
+              "id": "rfc",
+              "document_type": "rfc",
+              "condicion": "actividad_empresarial",
+              "reglas": [
+                "requisito_condicional_no_habilitado_en_este_perfil"
+              ],
+              "fuente": "producto"
+            }
+          ],
+          "limites": [
+            "No verifica autenticidad, titularidad ni datos ante INE o RENAPO.",
+            "Las fechas deben ser explicitas; no se infiere vencimiento de un anio aislado.",
+            "La legibilidad se refiere a los campos extraidos, no certifica la integridad visual.",
+            "No evalua el deposito inicial ni decide la apertura bancaria."
+          ]
+        },
+        "fecha_evaluacion": "2026-11-30",
+        "requisitos": [
+          {
+            "requisito": "ine",
+            "aplica": true,
+            "estado": "NO_VERIFICABLE",
+            "cumple": null,
+            "incidencias": [],
+            "evidencias": [],
+            "fuente": "producto",
+            "explicacion": "Hay archivos cuyo tipo no pudo identificarse."
+          },
+          {
+            "requisito": "domicilio",
+            "aplica": true,
+            "estado": "NO_VERIFICABLE",
+            "cumple": null,
+            "incidencias": [],
+            "evidencias": [],
+            "fuente": "producto",
+            "explicacion": "Hay archivos cuyo tipo no pudo identificarse."
+          },
+          {
+            "requisito": "curp",
+            "aplica": null,
+            "estado": "NO_VERIFICABLE",
+            "cumple": null,
+            "incidencias": [],
+            "evidencias": [],
+            "fuente": "producto",
+            "explicacion": "No se puede determinar si la INE incluye CURP; la constancia separada no se exige por inferencia."
+          },
+          {
+            "requisito": "rfc",
+            "aplica": false,
+            "estado": null,
+            "cumple": null,
+            "incidencias": [],
+            "evidencias": [],
+            "fuente": "producto",
+            "explicacion": "No aplica al perfil o la condición documental comprobada."
+          }
+        ],
+        "completo_segun_reglas": false,
+        "aprobacion_bancaria": null,
+        "titularidad_verificada": false,
+        "admision_semantica": [
+          {
+            "documento_id": "doc_b763cbc850a595d3e3022b0d0a1ea7477346d7eb16d7a5b6",
+            "decision": "indeterminado",
+            "metodo": "perfil_documental_acotado",
+            "admision_semantica": "NO_EVALUADA"
+          }
+        ],
+        "analisis_llm_habilitado": false,
+        "aviso": "Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria."
+      },
+      "seconds": 14.51,
+      "note": "No se habilitó OCR en extract_requirement_metadata; los diagnósticos no sustituyen su resultado."
+    }
+  ]
+}

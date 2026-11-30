@@ -1,0 +1,21 @@
+{
+  "result": "No se pudo convertir el documento a Markdown: SimilarityError.",
+  "events": [
+    {
+      "stage": "_vision",
+      "model": "auto",
+      "error_type": "ResponseError",
+      "error": "model 'auto' not found (status code: 404)"
+    },
+    {
+      "stage": "_pdf_to_markdown",
+      "completed": true,
+      "result": "## Página 1\n> Fuente: OCR local (auto)\n\n[No se pudo aplicar OCR a la página 1: ResponseError: model 'auto' not found (status code: 404)]"
+    },
+    {
+      "stage": "extract_pages",
+      "error_type": "SimilarityError",
+      "error": "No se extrajo texto localizable para responder sobre el archivo."
+    }
+  ]
+}

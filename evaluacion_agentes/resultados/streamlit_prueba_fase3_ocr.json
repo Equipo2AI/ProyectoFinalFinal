@@ -1,0 +1,203 @@
+{
+  "results": [
+    {
+      "scenario": "imagen",
+      "exceptions": [],
+      "errors": [],
+      "reply": "¿A qué producto, documento o resultado anterior te refieres?",
+      "message_count": 2,
+      "registered": 1,
+      "tools": [],
+      "artifact_error": null,
+      "seconds": 71.08
+    },
+    {
+      "scenario": "pdf_escaneado",
+      "exceptions": [],
+      "errors": [],
+      "reply": "La identificación cumple las comprobaciones documentales de esta revisión.\nEsta revisión no certifica autenticidad ni titularidad y no equivale a aprobación bancaria.",
+      "message_count": 4,
+      "registered": 2,
+      "tools": [
+        {
+          "tool": "evaluar_expediente_micuenta",
+          "module": "proyecto.mcp_servers.document_intelligence_server",
+          "completed": true,
+          "backend": {
+            "code": "OK",
+            "requisitos": [
+              {
+                "requisito": "ine",
+                "aplica": true,
+                "estado": "VALIDO_SEGUN_REGLAS",
+                "cumple": true,
+                "incidencias": [],
+                "evidencias": [
+                  {
+                    "documento_id": "doc_5bd6f6ebae8769d7233ebf16311e83cce12a76dbeb4ccd3b",
+                    "paginas": [
+                      1
+                    ],
+                    "secciones": []
+                  }
+                ],
+                "fuente": "producto",
+                "explicacion": "Cumple únicamente las reglas documentales declaradas y verificables de esta etapa."
+              },
+              {
+                "requisito": "domicilio",
+                "aplica": true,
+                "estado": "FALTANTE",
+                "cumple": false,
+                "incidencias": [],
+                "evidencias": [],
+                "fuente": "producto",
+                "explicacion": "No se presentó el documento requerido."
+              },
+              {
+                "requisito": "curp",
+                "aplica": true,
+                "estado": "FALTANTE",
+                "cumple": false,
+                "incidencias": [],
+                "evidencias": [],
+                "fuente": "producto",
+                "explicacion": "No se presentó el documento requerido."
+              },
+              {
+                "requisito": "rfc",
+                "aplica": false,
+                "estado": null,
+                "cumple": null,
+                "incidencias": [],
+                "evidencias": [],
+                "fuente": "producto",
+                "explicacion": "No aplica al perfil o la condición documental comprobada."
+              }
+            ],
+            "completo_segun_reglas": false,
+            "autenticidad_verificada": null,
+            "titularidad_verificada": false,
+            "aprobacion_bancaria": null,
+            "aviso": "Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria. Procedencia de extracción: Documento 1, página 1: ocr, estado ok, modelo qwen2.5vl:7b; OCR no verificado."
+          },
+          "seconds": 23.97,
+          "ocr_models": [
+            "qwen2.5vl:7b"
+          ]
+        }
+      ],
+      "artifact_error": null,
+      "seconds": 61.37
+    },
+    {
+      "scenario": "registro_expediente",
+      "image_in_registry": true,
+      "expediente_pdf_count": 1
+    },
+    {
+      "scenario": "logout",
+      "login_visible": true,
+      "exceptions": 0
+    }
+  ],
+  "calls": [
+    {
+      "tool": "evaluar_expediente_micuenta",
+      "module": "proyecto.mcp_servers.document_intelligence_server",
+      "completed": true,
+      "backend": {
+        "code": "OK",
+        "requisitos": [
+          {
+            "requisito": "ine",
+            "aplica": true,
+            "estado": "VALIDO_SEGUN_REGLAS",
+            "cumple": true,
+            "incidencias": [],
+            "evidencias": [
+              {
+                "documento_id": "doc_5bd6f6ebae8769d7233ebf16311e83cce12a76dbeb4ccd3b",
+                "paginas": [
+                  1
+                ],
+                "secciones": []
+              }
+            ],
+            "fuente": "producto",
+            "explicacion": "Cumple únicamente las reglas documentales declaradas y verificables de esta etapa."
+          },
+          {
+            "requisito": "domicilio",
+            "aplica": true,
+            "estado": "FALTANTE",
+            "cumple": false,
+            "incidencias": [],
+            "evidencias": [],
+            "fuente": "producto",
+            "explicacion": "No se presentó el documento requerido."
+          },
+          {
+            "requisito": "curp",
+            "aplica": true,
+            "estado": "FALTANTE",
+            "cumple": false,
+            "incidencias": [],
+            "evidencias": [],
+            "fuente": "producto",
+            "explicacion": "No se presentó el documento requerido."
+          },
+          {
+            "requisito": "rfc",
+            "aplica": false,
+            "estado": null,
+            "cumple": null,
+            "incidencias": [],
+            "evidencias": [],
+            "fuente": "producto",
+            "explicacion": "No aplica al perfil o la condición documental comprobada."
+          }
+        ],
+        "completo_segun_reglas": false,
+        "autenticidad_verificada": null,
+        "titularidad_verificada": false,
+        "aprobacion_bancaria": null,
+        "aviso": "Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria. Procedencia de extracción: Documento 1, página 1: ocr, estado ok, modelo qwen2.5vl:7b; OCR no verificado."
+      },
+      "seconds": 23.97,
+      "ocr_models": [
+        "qwen2.5vl:7b"
+      ]
+    }
+  ],
+  "database_unchanged": true,
+  "browser_verified": false,
+  "temporary_model": "qwen2.5vl:7b",
+  "diagnostic_no_llm": {
+    "image_context_registration_without_authenticated": "PermissionError",
+    "helper_swallows_error": true,
+    "documents_without_context": 0,
+    "documents_with_context": 1,
+    "pdf_individual_route_returns_only_ine": true
+  },
+  "security_mcp": {
+    "test": "test_pdf_ajeno_sin_registro_y_anonimo_no_llegan_al_lector[evaluar_expediente_micuenta]",
+    "passed": true,
+    "attempts": [
+      "other_session",
+      "unregistered_path",
+      "anonymous"
+    ],
+    "ocr_calls": 0
+  },
+  "configuration": {
+    "image_default": "qwen2.5vl:7b",
+    "pdf_default": "qwen2.5vl:3b",
+    "pdf_test_override": "qwen2.5vl:7b",
+    "ollama_version": "0.40.19",
+    "streamlit_version": "1.67.0",
+    "gpu_memory_total_mib": 8151,
+    "seven_b_installed": true,
+    "three_b_installed": false
+  }
+}
