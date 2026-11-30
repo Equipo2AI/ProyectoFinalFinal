@@ -224,6 +224,8 @@ class Orquestador:
         from proyecto.security.document_access import authorize_context, binding
         result = []
         for item in self._documentos:
+            if getattr(self, '_alcance_documental', None) and item['doc_id'] not in self.documentos_en_alcance():
+                continue
             if item.get('index'):
                 if item.get('scope') != binding():
                     raise PermissionError('Contexto de otra sesión.')
@@ -286,6 +288,8 @@ class Orquestador:
         for reference in self._document_references:
             authorize_file(reference)
         for document in self._documentos:
+            if getattr(self, '_alcance_documental', None) and document['doc_id'] not in self.documentos_en_alcance():
+                continue
             authorize_file(document['doc_id'])
             if document['scope'] != binding():
                 raise PermissionError('Contexto documental fuera de la sesion actual.')
@@ -331,7 +335,8 @@ class Orquestador:
         max_caracteres = _entero_env("CHAT_HISTORY_CHARS", 8_000, 1_000)
         seleccion: list = []
         total = 0
-        for mensaje in reversed(self._mensajes[-max_mensajes:]):
+        window = self._mensajes[getattr(self, '_historial_alcance_desde', 0):]
+        for mensaje in reversed(window[-max_mensajes:]):
             if isinstance(mensaje, dict):
                 texto = str(mensaje.get("content") or "")
             else:
@@ -340,13 +345,14 @@ class Orquestador:
                 break
             seleccion.append(mensaje)
             total += len(texto)
-        if not seleccion and self._mensajes:
-            seleccion = [self._mensajes[-1]]
+        if not seleccion and window:
+            seleccion = [window[-1]]
         return list(reversed(seleccion))
 
     def _limitar_historial(self) -> None:
         maximo = _entero_env("CHAT_HISTORY_STORAGE_MESSAGES", 80, 8)
         if len(self._mensajes) > maximo:
+            self._historial_alcance_desde = max(0, getattr(self, '_historial_alcance_desde', 0) - (len(self._mensajes) - maximo))
             self._mensajes = self._mensajes[-maximo:]
 
     def registrar_intercambio(self, consulta, respuesta):
@@ -423,14 +429,107 @@ class Orquestador:
         self._adjuntos_chat = current
         self._document_scope = scope
         self._document_references.update(checked)
+        selected = getattr(self, '_alcance_documental', None)
+        if (selected and not selected.get('explicito') and selected['referencias'] is not None
+                and any(ref not in selected['referencias'] for ref in checked)):
+            # Un adjunto implícito no decide por el usuario entre archivos nuevos.
+            self._alcance_documental = None
+            self._resultado_documental = {}
+
+    def documentos_en_alcance(self):
+        """Vista del registro existente; nombres nunca conceden permisos."""
+        from proyecto.security.document_access import authorize_file, binding
+        attached = getattr(self, '_adjuntos_chat', {})
+        scope = getattr(self, '_alcance_documental', None)
+        if scope and scope['binding'] != binding():
+            raise PermissionError('Alcance documental de otra sesión.')
+        refs = scope['referencias'] if scope and scope['referencias'] is not None else attached
+        for ref in refs:
+            authorize_file(ref)
+            if ref not in attached:
+                raise PermissionError('Documento fuera de la conversación.')
+        return {ref: attached[ref] for ref in refs}
+
+    def seleccionar_alcance_documental(self, consulta, adjuntos=None):
+        """Resuelve referencias contra el registro, antes de planificar o usar MCP."""
+        from proyecto.security.document_access import authorize_file, binding
+        from proyecto.agents.document_intelligence_agent import PATRON_RUTA_DOCUMENTO, PATRON_RUTA_IMAGEN
+        from proyecto.orchestration.interpretacion import _normalizar
+        attached = getattr(self, '_adjuntos_chat', {})
+        self.documentos_en_alcance()  # Revalidar también los seguimientos.
+        pending = self._aclaracion_pendiente or {}
+        if pending.get('tipo') == 'alcance_documental' and pending['binding'] != binding():
+            raise PermissionError('Selección de otra sesión.')
+        scope_operator = bool(re.search(r'\b(?:solo|solamente|unicamente|tod[oa]s?|compar\w*)\b', _normalizar(consulta)))
+        if (pending.get('tipo') == 'version_documental' and not adjuntos and not scope_operator
+                and self.es_respuesta_version(consulta)):
+            return None  # Elegir una versión de INE conserva CURP y domicilio.
+        def clarify(message):
+            self._aclaracion_pendiente = {'tipo': 'alcance_documental', 'binding': binding(), 'pregunta': message}
+            return message
+        selected, spans = set(), []
+        for ref, name in attached.items():
+            for match in re.finditer(r'(?<![\w.-])' + re.escape(name) + r'(?![\w-]|\.[\w])', consulta, re.I):
+                selected.add(ref)
+                spans.append(match.span())
+        unknown = False
+        for pattern in (PATRON_RUTA_DOCUMENTO, PATRON_RUTA_IMAGEN):
+            for match in pattern.finditer(consulta):
+                group = next(i for i, value in enumerate(match.groups(), 1) if value)
+                requested = match.group(group).rstrip('.,;?!')
+                if '/' in requested or '\\' in requested:
+                    ref, _ = authorize_file(requested)
+                    if ref not in attached:
+                        raise PermissionError('Archivo fuera de la conversación.')
+                    selected.add(ref)
+                elif not any(start <= match.start(group) and match.end(group) <= end + 1 for start, end in spans):
+                    unknown = True
+        for ref in re.findall(r'\bdoc_[0-9a-f]{48}\b', consulta):
+            authorize_file(ref)
+            if ref not in attached:
+                raise PermissionError('Archivo fuera de la conversación.')
+            selected.add(ref)
+        if unknown:
+            from proyecto.agents.document_questions import external_request
+            if not selected and external_request(consulta):
+                return None  # Las fuentes normativas/SQL no son adjuntos privados.
+            return clarify('No encuentro ese archivo entre los documentos autorizados de esta conversación. Comprueba su nombre o adjúntalo; no he evaluado otro en su lugar.')
+        if any(sum(name.casefold() == attached[ref].casefold() for name in attached.values()) > 1 for ref in selected):
+            return clarify('Hay documentos con el mismo nombre. Adjunta el archivo concreto o identifica una versión inequívoca; no he seleccionado una automáticamente.')
+        general = bool(re.search(r'\btod[oa]s?\b.{0,30}\b(?:documentos|archivos|expediente|adjuntos)\b|\bexpediente\s+(?:completo|entero)\b', _normalizar(consulta)))
+        if selected:
+            refs = [ref for ref in attached if ref in selected]
+        elif general:
+            refs = None
+        elif adjuntos:
+            refs = list(dict.fromkeys(authorize_file(ref)[0] for ref in adjuntos))
+            if any(ref not in attached for ref in refs):
+                raise PermissionError('Adjunto fuera de la conversación.')
+        else:
+            if pending.get('tipo') == 'alcance_documental':
+                from proyecto.agents.document_questions import external_request
+                if not external_request(consulta, hay_documento=bool(attached)):
+                    return pending['pregunta']
+            return None
+        value = {'binding': binding(), 'referencias': refs, 'explicito': bool(selected or general)}
+        if value != getattr(self, '_alcance_documental', None):
+            self._alcance_documental = value
+            self._historial_alcance_desde = len(self._mensajes)
+            self._resultado_documental = {}
+            if pending.get('tipo') not in {'transcripcion_imagen', 'version_documental'} or general or scope_operator:
+                self._aclaracion_pendiente = None
+        elif pending.get('tipo') == 'alcance_documental':
+            self._aclaracion_pendiente = None
+        self.documentos_en_alcance()
+        return None
 
     def _evaluar_expediente_chat(self, consulta):
         import json
         from proyecto.mcp_servers.mcp_client import llamar_herramienta
         from proyecto.security.document_access import authorize_file, binding
-        attached = getattr(self, '_adjuntos_chat', {})
+        attached = self.documentos_en_alcance()
         excluded = {ref for choice in getattr(self, '_expediente_selecciones', {}).values()
-                    for ref in choice['candidatos'] if ref != choice['elegida']}
+                    for ref in choice['candidatos'] if choice['elegida'] in attached and ref != choice['elegida']}
         refs = [ref for ref in attached if ref not in excluded]
         for ref in refs:
             authorize_file(ref)
@@ -454,7 +553,7 @@ class Orquestador:
                 if row.get('aplica') is not False and (not missing_focus or row.get('cumple') is not True):
                     lines.append(self.hecho_requisito(row))
                     chosen = getattr(self, '_expediente_selecciones', {}).get(row['requisito'], {}).get('elegida')
-                    if chosen:
+                    if chosen in attached:
                         lines.append(f"Para esta revisión se utilizó {attached[chosen]}.")
                 candidates = list(dict.fromkeys(e['documento_id'] for e in row.get('evidencias', [])))
                 if len(candidates) > 1 and self._aclaracion_pendiente is None:
@@ -558,7 +657,7 @@ class Orquestador:
             raise PermissionError('Contexto de otra sesión.')
         for ref in self._document_references:
             authorize_file(ref)
-        attached = getattr(self, '_adjuntos_chat', {})
+        attached = self.documentos_en_alcance()
         aliases = {ref: f'D{i}' for i, ref in enumerate(attached, 1)}
         opening = (getattr(self, '_apertura_contexto', {})
                    if getattr(self, '_apertura_scope', None) == scope else {})
@@ -832,6 +931,13 @@ class Orquestador:
         from proyecto.security.document_access import binding
         if getattr(self, '_conversacion_scope', binding()) != binding():
             raise PermissionError('La conversación pertenece a otra sesión.')
+        clarification = self.seleccionar_alcance_documental(consulta, documentos_adjuntos)
+        if clarification:
+            self.ultimas_herramientas = []
+            self.agentes_invocados = []
+            self.ultimo_estado_grafo = {'respuesta': clarification}
+            self.registrar_intercambio(consulta, clarification)
+            return clarification
         # El servicio puede compartir la planificación de este mismo turno; nunca
         # aceptar una lectura de otra sesión o pregunta.
         if lectura_turno is not None and (lectura_turno.get('scope') != binding() or lectura_turno.get('consulta') != consulta):
@@ -942,6 +1048,9 @@ class Orquestador:
                 self.ultimo_estado_grafo = {'respuesta': text, 'documentos_recibidos': len(documentos_adjuntos)}
                 self.registrar_intercambio(consulta, text)
                 return text
+        # Orientar sin archivos no equivale a evaluar una lista vacía en MCP.
+        if intent == 'expediente' and not getattr(self, '_adjuntos_chat', {}):
+            intent = 'requisitos'
         if intent:
             self._apertura_contexto = slots['contexto_apertura']
             self._apertura_scope = binding()
@@ -981,6 +1090,9 @@ class Orquestador:
                     lines.append('Sin evaluar tus documentos no puedo afirmar cuál te falta. '
                                  'Un requisito ausente impide declarar completo el expediente; puedes adjuntar tus PDF para revisarlos.')
             text = self.redactar_concierge(consulta, lines)
+            if intent == 'requisitos' and not getattr(self, '_adjuntos_chat', {}):
+                text = ('Todavía no hay documentos registrados en este expediente para evaluar. '
+                        'Adjúntalos para comprobar sus requisitos; por ahora solo puedo orientarte.\n\n' + text)
             self.ultimas_herramientas = []
             self.agentes_invocados = []
             self.ultimo_estado_grafo = {'respuesta': text, 'interpretacion': interpretation, 'fuente_estructurada': {
@@ -1062,7 +1174,7 @@ class Orquestador:
             consulta_grafo,
             historial=historial,
             contexto_documentos=self._contexto_documentos(consulta_grafo),
-            document_references=sorted(self._document_references),
+            document_references=sorted(self.documentos_en_alcance() if getattr(self, '_alcance_documental', None) else self._document_references),
             contexto_analista=self._contexto_analista(),
             modelo=self.modelo,
             imagen_pendiente=self._imagen_pendiente,
@@ -1186,6 +1298,8 @@ class Orquestador:
         self._apertura_contexto = {}
         self._apertura_scope = None
         self._adjuntos_chat = {}
+        self._alcance_documental = None
+        self._historial_alcance_desde = 0
         self._expediente_en_curso = False
         self._mensajes = []
         self.agentes_invocados = []
