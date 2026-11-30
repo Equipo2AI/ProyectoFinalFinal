@@ -1366,9 +1366,81 @@ def test_concierge_tipo_separado_de_cumplimiento(case, requirement, status, comp
     assert result['aprobacion_bancaria'] is None and not result['titularidad_verificada']
 
 
+@pytest.mark.parametrize('case_id', [
+    'fechas_opuestas', 'tipos_contradictorios', 'plantilla_sin_valores', 'campos_otro_bloque',
+])
+def test_concierge_holdout_dificil_extraccion_y_evaluacion_autorizada(secured, monkeypatch, case_id):
+    """Texto PDF real; no equivale a admisión por embeddings ni a OCR."""
+    from datetime import date
+    from functools import partial
+    from proyecto.agents import document_requirements as requirements
+    root = Path(__file__).parent / 'fixtures/concierge_final_pdf_holdout'
+    manifest = json.loads((root / 'manifest.json').read_text(encoding='utf-8'))
+    case = next(item for item in manifest['cases'] if item['id'] == case_id)
+    assert case['expected'] == 'indeterminado'
+    path = root / Path(case['file']).name
+    original_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+    assert original_hash == case['sha256']
+    monkeypatch.setattr(agent, '_convertir_documento', REAL_CONVERT_DOCUMENT)
+    monkeypatch.setattr(dq, 'extract_pages', REAL_EXTRACT_PAGES)
+    monkeypatch.setattr(requirements, 'evaluate_requirement_metadata', partial(
+        requirements.evaluate_requirement_metadata, today=date.fromisoformat(manifest['date'])))
+    _, as_user, _, _, admission, model = secured
+    admission.side_effect = AssertionError('Esta ruta no utiliza admisión semántica')
+    model.side_effect = AssertionError('No ejecutar inferencia')
+    with as_user():
+        reference = access.store_upload(path.read_bytes(), '.pdf', path.name)
+        _, meta = access.extract_requirement_metadata(reference)
+        _, repeated = access.extract_requirement_metadata(reference)
+        assert meta == repeated and meta['readable'] is True
+        # El manifest exige incertidumbre de admisión, no invalidez del tipo.
+        assert meta['recognition']['sufficient'] is False
+        result = requirements.evaluate_case([reference])
+        assert not result['completo_segun_reglas']
+        assert all(row['estado'] != 'VALIDO_SEGUN_REGLAS' for row in result['requisitos'])
+        if meta['recognition']['type_recognizable']:
+            assert result['admision_semantica'][0]['decision'] == 'reconocido'
+            row = next(row for row in result['requisitos'] if row['requisito'] == meta['type'])
+            assert row['estado'] == 'PRESENTE' and row['cumple'] is None
+            assert {'estado': 'NO_VERIFICABLE', 'campo': 'vigencia'} in row['incidencias']
+        else:
+            assert result['admision_semantica'][0]['decision'] == case['expected']
+            assert all(row['estado'] == 'NO_VERIFICABLE' for row in result['requisitos'] if row['aplica'] is not False)
+    admission.assert_not_called()
+    model.assert_not_called()
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == original_hash
+
+
+@pytest.mark.parametrize('day,complies', [('2027-02-02', True), ('2027-02-03', True), ('2027-02-04', False)])
+def test_concierge_fecha_controlada_comprobante_holdout(day, complies):
+    from datetime import date
+    import pdfplumber
+    from proyecto.agents.document_requirements import requirement_metadata, evaluate_requirement_metadata
+    root = Path(__file__).parent / 'fixtures/concierge_final_pdf_holdout'
+    manifest = json.loads((root / 'manifest.json').read_text(encoding='utf-8'))
+    case = next(item for item in manifest['cases'] if item['id'] == 'domicilio_completo')
+    path = root / Path(case['file']).name
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == case['sha256']
+    with pdfplumber.open(path) as pdf:
+        pages = [{'source': f'Página {i + 1}', 'text': page.extract_text() or ''} for i, page in enumerate(pdf.pages)]
+    meta = requirement_metadata(pages, False)
+    result = evaluate_requirement_metadata([{'documento_id': 'sintetico', 'metadata': meta}], today=date.fromisoformat(day))
+    row = next(row for row in result['requisitos'] if row['requisito'] == 'domicilio')
+    assert row['cumple'] is complies
+    assert row['estado'] == ('VALIDO_SEGUN_REGLAS' if complies else 'PRESENTE')
+    assert row['incidencias'] == ([] if complies else [{'estado': 'ANTIGUEDAD_EXCEDIDA', 'campo': 'emision'}])
+
+
 def test_concierge_expediente_pdf_real_sin_embeddings_y_sesion_ajena(secured, monkeypatch):
     """Registro y permisos reales de prueba; conversión/PDF reales, sin STDIO ni LLM."""
     from proyecto.agents.document_requirements import evaluate_case
+    from proyecto.agents import document_requirements as requirements
+    from datetime import date
+    from functools import partial
+    # Fecha del manifest: no depender del reloj para comprobar este expediente.
+    manifest = json.loads((Path(__file__).parent / 'fixtures/concierge_final_pdf_holdout/manifest.json').read_text(encoding='utf-8'))
+    monkeypatch.setattr(requirements, 'evaluate_requirement_metadata', partial(
+        requirements.evaluate_requirement_metadata, today=date.fromisoformat(manifest['date'])))
     _, as_user, _, _, admission, factory = secured
     monkeypatch.setattr(agent, '_convertir_documento', REAL_CONVERT_DOCUMENT)
     monkeypatch.setattr(dq, 'extract_pages', REAL_EXTRACT_PAGES)
