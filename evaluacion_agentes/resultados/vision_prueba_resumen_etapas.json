@@ -1,0 +1,53 @@
+{
+  "note": "Resumen derivado de evidencia ya guardada; no hay nuevas inferencias ni se sobrescriben resultados.",
+  "results": [
+    {
+      "id": "VO-01",
+      "source_report": "vision_prueba_VO-01_evaluador-corregido.json",
+      "extraction_status": "APROBADO",
+      "document_processing_status": "FALLIDO"
+    },
+    {
+      "id": "VO-02",
+      "source_report": "vision_prueba_VO-02-VO-03-VO-04-VO-05-VO-06-VO-07-VO-08.json",
+      "extraction_status": "APROBADO",
+      "document_processing_status": "FALLIDO"
+    },
+    {
+      "id": "VO-03",
+      "source_report": "vision_prueba_VO-02-VO-03-VO-04-VO-05-VO-06-VO-07-VO-08.json",
+      "extraction_status": "APROBADO",
+      "document_processing_status": "FALLIDO"
+    },
+    {
+      "id": "VO-04",
+      "source_report": "vision_prueba_VO-02-VO-03-VO-04-VO-05-VO-06-VO-07-VO-08.json",
+      "extraction_status": "APROBADO",
+      "document_processing_status": "FALLIDO"
+    },
+    {
+      "id": "VO-05",
+      "source_report": "vision_prueba_VO-02-VO-03-VO-04-VO-05-VO-06-VO-07-VO-08.json",
+      "extraction_status": "BLOQUEADO",
+      "document_processing_status": "BLOQUEADO"
+    },
+    {
+      "id": "VO-06",
+      "source_report": "vision_prueba_VO-02-VO-03-VO-04-VO-05-VO-06-VO-07-VO-08.json",
+      "extraction_status": "BLOQUEADO",
+      "document_processing_status": "BLOQUEADO"
+    },
+    {
+      "id": "VO-07",
+      "source_report": "vision_prueba_VO-02-VO-03-VO-04-VO-05-VO-06-VO-07-VO-08.json",
+      "extraction_status": "APROBADO",
+      "document_processing_status": "FALLIDO"
+    },
+    {
+      "id": "VO-08",
+      "source_report": "vision_prueba_VO-02-VO-03-VO-04-VO-05-VO-06-VO-07-VO-08.json",
+      "extraction_status": "APROBADO",
+      "document_processing_status": "FALLIDO"
+    }
+  ]
+}

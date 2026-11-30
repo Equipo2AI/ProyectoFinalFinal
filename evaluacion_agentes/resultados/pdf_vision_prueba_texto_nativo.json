@@ -1,0 +1,16 @@
+{
+  "fixture": "tests\\fixtures\\concierge_final_pdf_holdout\\ine_completa.pdf",
+  "result": "## Página 1\n\nIDENTIFICACION OFICIAL INE - SIMULACION\nPersona: SUJETO FICTICIO NEVADA\nRegistro: ETIQUETA EXPERIMENTAL NO OFICIAL\nVigencia: 2032-04-18",
+  "events": [
+    {
+      "stage": "_pdf_to_markdown",
+      "completed": true,
+      "result": "## Página 1\n\nIDENTIFICACION OFICIAL INE - SIMULACION\r\nPersona: SUJETO FICTICIO NEVADA\r\nRegistro: ETIQUETA EXPERIMENTAL NO OFICIAL\r\nVigencia: 2032-04-18\r\nCURP: no incluida"
+    },
+    {
+      "stage": "extract_pages",
+      "completed": true
+    }
+  ],
+  "vision_calls": 0
+}

@@ -1,0 +1,39 @@
+{
+  "installed": [
+    "mimo-v2.6:latest",
+    "qwen2.5vl:7b",
+    "qwen2.5:7b-instruct",
+    "llama3.1:latest",
+    "bge-large:latest",
+    "llama3.2:3b"
+  ],
+  "database_unchanged": true,
+  "results": [
+    {
+      "id": "VO-01",
+      "condition": "legible",
+      "input_type": "imagen",
+      "model": "qwen2.5vl:7b",
+      "expected": {
+        "persona": [
+          "SUJETO FICTICIO NEVADA"
+        ],
+        "registro": [
+          "ETIQUETA EXPERIMENTAL NO OFICIAL"
+        ],
+        "emision": [
+          "2026-01-15"
+        ],
+        "vigencia": [
+          "2032-04-18"
+        ],
+        "curp": [
+          "no incluida"
+        ]
+      },
+      "status": "FALLIDO",
+      "reason": "ImportError: cannot import name 'normalize' from 'proyecto.agents.document_similarity' (C:\\Users\\sf023\\OneDrive\\Documentos\\GitHub\\ProyectoFinalFinal\\proyecto\\agents\\document_similarity.py)",
+      "seconds": 36.017
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "source": "servicio.procesar_imagen",
+  "fixture": "VO-01",
+  "result": {
+    "respuesta": "Documento fuera de alcance: «doc_28c9f7a3fc0529b4f2d5f5f5cca7c807c51f3b8c42fc4e41.png» no parece estar relacionado con temas bancarios o financieros. Señales bancarias insuficientes.\n\nSolo puedo trabajar con documentos relacionados con el banco o con tus finanzas: estados de cuenta, historial o reportes de crédito, contratos y productos bancarios (tarjetas, préstamos, hipotecas, inversiones, seguros), comprobantes de pago, facturas, recibos, nómina e ingresos, documentos fiscales, identificaciones o comprobantes de domicilio para trámites del banco, y políticas, manuales, normativa o datos del banco.\n\nEl archivo no se guardó y no se usará en la conversación. Si crees que es un error, adjunta una versión que muestre su contenido financiero.",
+    "pasos": [
+      {
+        "agente": "document_intelligence",
+        "accion": "OCR de imagen",
+        "detalle": "doc_28c9f7a3fc0529b4f2d5f5f5cca7c807c51f3b8c42fc4e41.png · vía MCP",
+        "duracion": 10.49,
+        "estado": "alerta"
+      }
+    ],
+    "agentes": [
+      "document_intelligence"
+    ],
+    "herramientas": [
+      "extraer_texto_imagen"
+    ],
+    "fuentes": [
+      "doc_28c9f7a3fc0529b4f2d5f5f5cca7c807c51f3b8c42fc4e41.png"
+    ],
+    "duracion": 10.49,
+    "modelo": "qwen2.5vl:7b",
+    "nota": "Vía MCP",
+    "error": null,
+    "formato": "texto"
+  }
+}

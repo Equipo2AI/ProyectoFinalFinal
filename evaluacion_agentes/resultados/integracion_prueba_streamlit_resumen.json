@@ -1,0 +1,28 @@
+{
+  "verified": {
+    "new_tests": 8,
+    "reader_and_image_filter_regressions": 20,
+    "original_mcp_document_cases": 10,
+    "real_mcp_security_tests": 2,
+    "denied_attempts": 6,
+    "final_image_ocr_calls": 1,
+    "browser": false
+  },
+  "known_failures": [
+    {
+      "test": "test_chat_concierge_lote_desde_servicio_y_sin_archivos",
+      "baseline_service_bc9c473_also_failed": true,
+      "failure": "El primer paso sin archivos muestra requisitos y el test espera FALTANTE."
+    },
+    {
+      "scenario": "Solicitud literal de OCR de imagen",
+      "failure": "La imagen queda registrada, pero la respuesta posterior puede pedir una ruta en lugar de entregar el OCR. No se modifico esa ruta generativa adicional."
+    }
+  ],
+  "evidence_files": [
+    "streamlit_prueba_correccion_integracion.json",
+    "streamlit_prueba_final_documentos_micuenta.json",
+    "streamlit_prueba_imagen_expediente_orden_autorizado.json"
+  ],
+  "production_model_config_unchanged": true
+}

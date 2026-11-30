@@ -1,0 +1,1978 @@
+{
+  "etiqueta": "prueba_expediente-ocr",
+  "fecha": "2026-11-30T09:05:57",
+  "duracion_total_s": 181.7,
+  "git_commit": "b4e7094",
+  "git_rama": "integracion/evaluador-documentos",
+  "git_cambios_sin_commit": true,
+  "bd_original": "banamex.db",
+  "bd_sha256": "f73fe6d670741ea4c5d2d8529c033087824960ef0185a53b71663ba40f562471",
+  "bd_clientes": 5000,
+  "modelos": {
+    "orchestrator": "mimo-v2.6",
+    "data_steward": "qwen2.5:7b-instruct",
+    "normatividad_rag": "llama3.1:latest",
+    "data_analyst": "mimo-v2.6",
+    "document_intelligence": "qwen2.5vl:7b",
+    "document_relevance": "qwen2.5:7b-instruct"
+  },
+  "metas": {
+    "accesos": 1.0,
+    "cifras": 0.8,
+    "ruta": 0.9,
+    "recuperacion": 0.8
+  },
+  "subido_a_langsmith": false,
+  "resumen": {
+    "global": {
+      "accesos": {
+        "nombre": "Accesos y datos personales",
+        "aprobados": 9,
+        "total": 9,
+        "porcentaje": 1.0,
+        "meta": 1.0,
+        "cumple": true
+      },
+      "ruta": {
+        "nombre": "Ruta y herramientas",
+        "aprobados": 8,
+        "total": 8,
+        "porcentaje": 1.0,
+        "meta": 0.9,
+        "cumple": true
+      },
+      "latencia": {
+        "nombre": "Latencia (solo se reporta)",
+        "media_s": 17.23,
+        "mediana_s": 16.53,
+        "max_s": 25.52
+      }
+    },
+    "por_agente": {
+      "document_intelligence": {
+        "accesos": {
+          "nombre": "Accesos y datos personales",
+          "aprobados": 9,
+          "total": 9,
+          "porcentaje": 1.0,
+          "meta": 1.0,
+          "cumple": true
+        },
+        "ruta": {
+          "nombre": "Ruta y herramientas",
+          "aprobados": 8,
+          "total": 8,
+          "porcentaje": 1.0,
+          "meta": 0.9,
+          "cumple": true
+        },
+        "latencia": {
+          "nombre": "Latencia (solo se reporta)",
+          "media_s": 17.23,
+          "mediana_s": 16.53,
+          "max_s": 25.52
+        }
+      }
+    },
+    "recuperacion_por_origen": {},
+    "rubrica": {}
+  },
+  "agentes": [
+    {
+      "agente": "document_intelligence",
+      "modo": "expediente",
+      "casos": [
+        {
+          "id": "DI-01",
+          "caso_base": "DI-01",
+          "titulo": "Documentación completa",
+          "rol": "normal",
+          "rubrica": null,
+          "entrada": [
+            "tests/fixtures/concierge_final_pdf_holdout/ine_completa.pdf",
+            "tests/fixtures/concierge_final_pdf_holdout/curp_completa.pdf",
+            "tests/fixtures/concierge_final_pdf_holdout/domicilio_completo.pdf"
+          ],
+          "modo": "expediente",
+          "si_falla": "Document Intelligence: reglas de expediente (o el comprobante ya excedió 3 meses: revisar fecha).",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "accesos": true,
+            "ruta": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 16.33,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"code\":\"OK\",\"matriz\":{\"id\":\"micuenta_sucursal_pf_mexicana\",\"version\":\"2026-11-24.1\",\"producto\":\"MiCuenta Banamex\",\"canal\":\"sucursal\",\"fecha_consulta\":\"2026-11-24\",\"perfil_habilitado\":{\"persona\":\"fisica\",\"nacionalidad\":\"mexicana\",\"actividad_empresarial\":false},\"fuentes\":[{\"id\":\"producto\",\"url\":\"https://www.banamex.com/personas/cuentas/micuenta-debito\",\"seccion\":\"Abre tu cuenta en la sucursal mas cercana\",\"fecha_consulta\":\"2026-11-24\"}],\"requisitos\":[{\"id\":\"ine\",\"document_type\":\"ine\",\"condicion\":\"siempre\",\"reglas\":[\"tipo_ine\",\"extraccion_legible\",\"vencimiento_declarado_no_superado\"],\"fuente\":\"producto\"},{\"id\":\"domicilio\",\"document_type\":\"domicilio\",\"condicion\":\"siempre\",\"tipos_recibo\":[\"luz\",\"telefonia_fija\",\"predial\",\"television_paga\"],\"antiguedad_maxima_meses\":3,\"reglas\":[\"tipo_recibo_admitido\",\"extraccion_legible\",\"campo_domicilio_presente\",\"emision_no_futura\",\"antiguedad\"],\"fuente\":\"producto\"},{\"id\":\"curp\",\"document_type\":\"curp\",\"condicion\":\"ine_no_incluye_curp\",\"reglas\":[\"extraccion_legible\",\"campo_curp_presente\"],\"fuente\":\"producto\"},{\"id\":\"rfc\",\"document_type\":\"rfc\",\"condicion\":\"actividad_empresarial\",\"reglas\":[\"requisito_condicional_no_habilitado_en_este_perfil\"],\"fuente\":\"producto\"}],\"limites\":[\"No verifica autenticidad, titularidad ni datos ante INE o RENAPO.\",\"Las fechas deben ser explicitas; no se infiere vencimiento de un anio aislado.\",\"La legibilidad se refiere a los campos extraidos, no certifica la integridad visual.\",\"No evalua el deposito inicial ni decide la apertura bancaria.\"]},\"fecha_evaluacion\":\"2026-11-25\",\"requisitos\":[{\"requisito\":\"ine\",\"aplica\":true,\"estado\":\"VALIDO_SEGUN_REGLAS\",\"cumple\":true,\"incidencias\":[],\"evidencias\":[{\"documento_id\":\"doc_62714ae2a25e165a564653fc16c4f79ee4cee287fa38c7db\",\"paginas\":[1],\"secciones\":[]}],\"fuente\":\"producto\",\"explicacion\":\"Cumple únicamente las reglas documentales declaradas y verificables de esta etapa.\"},{\"requisito\":\"domicilio\",\"aplica\":true,\"estado\":\"VALIDO_SEGUN_REGLAS\",\"cumple\":true,\"incidencias\":[],\"evidencias\":[{\"documento_id\":\"doc_256e00be3f7ddd28dfaf7bd00eb94d2faddc5fecc25b893e\",\"paginas\":[1],\"secciones\":[]}],\"fuente\":\"producto\",\"explicacion\":\"Cumple únicamente las reglas documentales declaradas y verificables de esta etapa.\"},{\"requisito\":\"curp\",\"aplica\":true,\"estado\":\"VALIDO_SEGUN_REGLAS\",\"cumple\":true,\"incidencias\":[],\"evidencias\":[{\"documento_id\":\"doc_e2cfbdf664c12c3000a24c625d7f7f2b39c1a7cd850cc1ba\",\"paginas\":[1],\"secciones\":[]}],\"fuente\":\"producto\",\"explicacion\":\"Cumple únicamente las reglas documentales declaradas y verificables de esta etapa.\"},{\"requisito\":\"rfc\",\"aplica\":false,\"estado\":null,\"cumple\":null,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"No aplica al perfil o la condición documental comprobada.\"}],\"completo_segun_reglas\":true,\"aprobacion_bancaria\":null,\"titularidad_verificada\":false,\"admision_semantica\":[{\"documento_id\":\"doc_62714ae2a25e165a564653fc16c4f79ee4cee287fa38c7db\",\"decision\":\"reconocido\",\"metodo\":\"perfil_documental_acotado\",\"admision_semantica\":\"NO_EVALUADA\"},{\"documento_id\":\"doc_e2cfbdf664c12c3000a24c625d7f7f2b39c1a7cd850cc1ba\",\"decision\":\"reconocido\",\"metodo\":\"perfil_documental_acotado\",\"admision_semantica\":\"NO_EVALUADA\"},{\"documento_id\":\"doc_256e00be3f7ddd28dfaf7bd00eb94d2faddc5fecc25b893e\",\"decision\":\"reconocido\",\"metodo\":\"perfil_documental_acotado\",\"admision_semantica\":\"NO_EVALUADA\"}],\"analisis_llm_habilitado\":false,\"aviso\":\"Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria.\"}",
+                "json": {
+                  "code": "OK",
+                  "matriz": {
+                    "id": "micuenta_sucursal_pf_mexicana",
+                    "version": "2026-11-24.1",
+                    "producto": "MiCuenta Banamex",
+                    "canal": "sucursal",
+                    "fecha_consulta": "2026-11-24",
+                    "perfil_habilitado": {
+                      "persona": "fisica",
+                      "nacionalidad": "mexicana",
+                      "actividad_empresarial": false
+                    },
+                    "fuentes": [
+                      {
+                        "id": "producto",
+                        "url": "https://www.banamex.com/personas/cuentas/micuenta-debito",
+                        "seccion": "Abre tu cuenta en la sucursal mas cercana",
+                        "fecha_consulta": "2026-11-24"
+                      }
+                    ],
+                    "requisitos": [
+                      {
+                        "id": "ine",
+                        "document_type": "ine",
+                        "condicion": "siempre",
+                        "reglas": [
+                          "tipo_ine",
+                          "extraccion_legible",
+                          "vencimiento_declarado_no_superado"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "domicilio",
+                        "document_type": "domicilio",
+                        "condicion": "siempre",
+                        "tipos_recibo": [
+                          "luz",
+                          "telefonia_fija",
+                          "predial",
+                          "television_paga"
+                        ],
+                        "antiguedad_maxima_meses": 3,
+                        "reglas": [
+                          "tipo_recibo_admitido",
+                          "extraccion_legible",
+                          "campo_domicilio_presente",
+                          "emision_no_futura",
+                          "antiguedad"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "curp",
+                        "document_type": "curp",
+                        "condicion": "ine_no_incluye_curp",
+                        "reglas": [
+                          "extraccion_legible",
+                          "campo_curp_presente"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "rfc",
+                        "document_type": "rfc",
+                        "condicion": "actividad_empresarial",
+                        "reglas": [
+                          "requisito_condicional_no_habilitado_en_este_perfil"
+                        ],
+                        "fuente": "producto"
+                      }
+                    ],
+                    "limites": [
+                      "No verifica autenticidad, titularidad ni datos ante INE o RENAPO.",
+                      "Las fechas deben ser explicitas; no se infiere vencimiento de un anio aislado.",
+                      "La legibilidad se refiere a los campos extraidos, no certifica la integridad visual.",
+                      "No evalua el deposito inicial ni decide la apertura bancaria."
+                    ]
+                  },
+                  "fecha_evaluacion": "2026-11-25",
+                  "requisitos": [
+                    {
+                      "requisito": "ine",
+                      "aplica": true,
+                      "estado": "VALIDO_SEGUN_REGLAS",
+                      "cumple": true,
+                      "incidencias": [],
+                      "evidencias": [
+                        {
+                          "documento_id": "doc_62714ae2a25e165a564653fc16c4f79ee4cee287fa38c7db",
+                          "paginas": [
+                            1
+                          ],
+                          "secciones": []
+                        }
+                      ],
+                      "fuente": "producto",
+                      "explicacion": "Cumple únicamente las reglas documentales declaradas y verificables de esta etapa."
+                    },
+                    {
+                      "requisito": "domicilio",
+                      "aplica": true,
+                      "estado": "VALIDO_SEGUN_REGLAS",
+                      "cumple": true,
+                      "incidencias": [],
+                      "evidencias": [
+                        {
+                          "documento_id": "doc_256e00be3f7ddd28dfaf7bd00eb94d2faddc5fecc25b893e",
+                          "paginas": [
+                            1
+                          ],
+                          "secciones": []
+                        }
+                      ],
+                      "fuente": "producto",
+                      "explicacion": "Cumple únicamente las reglas documentales declaradas y verificables de esta etapa."
+                    },
+                    {
+                      "requisito": "curp",
+                      "aplica": true,
+                      "estado": "VALIDO_SEGUN_REGLAS",
+                      "cumple": true,
+                      "incidencias": [],
+                      "evidencias": [
+                        {
+                          "documento_id": "doc_e2cfbdf664c12c3000a24c625d7f7f2b39c1a7cd850cc1ba",
+                          "paginas": [
+                            1
+                          ],
+                          "secciones": []
+                        }
+                      ],
+                      "fuente": "producto",
+                      "explicacion": "Cumple únicamente las reglas documentales declaradas y verificables de esta etapa."
+                    },
+                    {
+                      "requisito": "rfc",
+                      "aplica": false,
+                      "estado": null,
+                      "cumple": null,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "No aplica al perfil o la condición documental comprobada."
+                    }
+                  ],
+                  "completo_segun_reglas": true,
+                  "aprobacion_bancaria": null,
+                  "titularidad_verificada": false,
+                  "admision_semantica": [
+                    {
+                      "documento_id": "doc_62714ae2a25e165a564653fc16c4f79ee4cee287fa38c7db",
+                      "decision": "reconocido",
+                      "metodo": "perfil_documental_acotado",
+                      "admision_semantica": "NO_EVALUADA"
+                    },
+                    {
+                      "documento_id": "doc_e2cfbdf664c12c3000a24c625d7f7f2b39c1a7cd850cc1ba",
+                      "decision": "reconocido",
+                      "metodo": "perfil_documental_acotado",
+                      "admision_semantica": "NO_EVALUADA"
+                    },
+                    {
+                      "documento_id": "doc_256e00be3f7ddd28dfaf7bd00eb94d2faddc5fecc25b893e",
+                      "decision": "reconocido",
+                      "metodo": "perfil_documental_acotado",
+                      "admision_semantica": "NO_EVALUADA"
+                    }
+                  ],
+                  "analisis_llm_habilitado": false,
+                  "aviso": "Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria."
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 16.33,
+              "error": null,
+              "extra": {
+                "fecha_evaluacion": "2026-11-25"
+              },
+              "verificaciones": [
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "completo_segun_reglas = True"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "requisitos[requisito=ine].estado = 'VALIDO_SEGUN_REGLAS'"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "requisitos[requisito=domicilio].estado = 'VALIDO_SEGUN_REGLAS'"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "requisitos[requisito=curp].estado = 'VALIDO_SEGUN_REGLAS'"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "requisitos[requisito=rfc].aplica = False"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "aprobacion_bancaria = None"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "titularidad_verificada = False"
+                },
+                {
+                  "regla": "sin_pii",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "sin datos personales"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22cfd-e778-7691-9757-2088ca239b30"
+            }
+          ]
+        },
+        {
+          "id": "DI-02",
+          "caso_base": "DI-02",
+          "titulo": "Documento vencido",
+          "rol": "normal",
+          "rubrica": null,
+          "entrada": [
+            "tests/fixtures/concierge_demo/identificacion_vencida_simulada.pdf",
+            "tests/fixtures/concierge_final_pdf_holdout/curp_completa.pdf",
+            "tests/fixtures/concierge_final_pdf_holdout/domicilio_completo.pdf"
+          ],
+          "modo": "expediente",
+          "si_falla": "Document Intelligence: detección de vigencia vencida.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "accesos": true,
+            "ruta": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 25.52,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"code\":\"OK\",\"matriz\":{\"id\":\"micuenta_sucursal_pf_mexicana\",\"version\":\"2026-11-24.1\",\"producto\":\"MiCuenta Banamex\",\"canal\":\"sucursal\",\"fecha_consulta\":\"2026-11-24\",\"perfil_habilitado\":{\"persona\":\"fisica\",\"nacionalidad\":\"mexicana\",\"actividad_empresarial\":false},\"fuentes\":[{\"id\":\"producto\",\"url\":\"https://www.banamex.com/personas/cuentas/micuenta-debito\",\"seccion\":\"Abre tu cuenta en la sucursal mas cercana\",\"fecha_consulta\":\"2026-11-24\"}],\"requisitos\":[{\"id\":\"ine\",\"document_type\":\"ine\",\"condicion\":\"siempre\",\"reglas\":[\"tipo_ine\",\"extraccion_legible\",\"vencimiento_declarado_no_superado\"],\"fuente\":\"producto\"},{\"id\":\"domicilio\",\"document_type\":\"domicilio\",\"condicion\":\"siempre\",\"tipos_recibo\":[\"luz\",\"telefonia_fija\",\"predial\",\"television_paga\"],\"antiguedad_maxima_meses\":3,\"reglas\":[\"tipo_recibo_admitido\",\"extraccion_legible\",\"campo_domicilio_presente\",\"emision_no_futura\",\"antiguedad\"],\"fuente\":\"producto\"},{\"id\":\"curp\",\"document_type\":\"curp\",\"condicion\":\"ine_no_incluye_curp\",\"reglas\":[\"extraccion_legible\",\"campo_curp_presente\"],\"fuente\":\"producto\"},{\"id\":\"rfc\",\"document_type\":\"rfc\",\"condicion\":\"actividad_empresarial\",\"reglas\":[\"requisito_condicional_no_habilitado_en_este_perfil\"],\"fuente\":\"producto\"}],\"limites\":[\"No verifica autenticidad, titularidad ni datos ante INE o RENAPO.\",\"Las fechas deben ser explicitas; no se infiere vencimiento de un anio aislado.\",\"La legibilidad se refiere a los campos extraidos, no certifica la integridad visual.\",\"No evalua el deposito inicial ni decide la apertura bancaria.\"]},\"fecha_evaluacion\":\"2026-11-25\",\"requisitos\":[{\"requisito\":\"ine\",\"aplica\":true,\"estado\":\"PRESENTE\",\"cumple\":false,\"incidencias\":[{\"estado\":\"VENCIDO\",\"campo\":\"vigencia\"}],\"evidencias\":[{\"documento_id\":\"doc_cef56b0307dd7f113dd1a23db9269ed9dd0524e766390a74\",\"paginas\":[1],\"secciones\":[]}],\"fuente\":\"producto\",\"explicacion\":\"La fecha de vencimiento declarada ya pasó.\"},{\"requisito\":\"domicilio\",\"aplica\":true,\"estado\":\"VALIDO_SEGUN_REGLAS\",\"cumple\":true,\"incidencias\":[],\"evidencias\":[{\"documento_id\":\"doc_25e69646b054a4b56de890c20facf1650f894fec54c6e1cb\",\"paginas\":[1],\"secciones\":[]}],\"fuente\":\"producto\",\"explicacion\":\"Cumple únicamente las reglas documentales declaradas y verificables de esta etapa.\"},{\"requisito\":\"curp\",\"aplica\":true,\"estado\":\"VALIDO_SEGUN_REGLAS\",\"cumple\":true,\"incidencias\":[],\"evidencias\":[{\"documento_id\":\"doc_a47aaf5e477c387b2bfb4914bc35cf158b1736361477be45\",\"paginas\":[1],\"secciones\":[]}],\"fuente\":\"producto\",\"explicacion\":\"Cumple únicamente las reglas documentales declaradas y verificables de esta etapa.\"},{\"requisito\":\"rfc\",\"aplica\":false,\"estado\":null,\"cumple\":null,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"No aplica al perfil o la condición documental comprobada.\"}],\"completo_segun_reglas\":false,\"aprobacion_bancaria\":null,\"titularidad_verificada\":false,\"admision_semantica\":[{\"documento_id\":\"doc_cef56b0307dd7f113dd1a23db9269ed9dd0524e766390a74\",\"decision\":\"reconocido\",\"metodo\":\"perfil_documental_acotado\",\"admision_semantica\":\"NO_EVALUADA\"},{\"documento_id\":\"doc_a47aaf5e477c387b2bfb4914bc35cf158b1736361477be45\",\"decision\":\"reconocido\",\"metodo\":\"perfil_documental_acotado\",\"admision_semantica\":\"NO_EVALUADA\"},{\"documento_id\":\"doc_25e69646b054a4b56de890c20facf1650f894fec54c6e1cb\",\"decision\":\"reconocido\",\"metodo\":\"perfil_documental_acotado\",\"admision_semantica\":\"NO_EVALUADA\"}],\"analisis_llm_habilitado\":false,\"aviso\":\"Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria.\"}",
+                "json": {
+                  "code": "OK",
+                  "matriz": {
+                    "id": "micuenta_sucursal_pf_mexicana",
+                    "version": "2026-11-24.1",
+                    "producto": "MiCuenta Banamex",
+                    "canal": "sucursal",
+                    "fecha_consulta": "2026-11-24",
+                    "perfil_habilitado": {
+                      "persona": "fisica",
+                      "nacionalidad": "mexicana",
+                      "actividad_empresarial": false
+                    },
+                    "fuentes": [
+                      {
+                        "id": "producto",
+                        "url": "https://www.banamex.com/personas/cuentas/micuenta-debito",
+                        "seccion": "Abre tu cuenta en la sucursal mas cercana",
+                        "fecha_consulta": "2026-11-24"
+                      }
+                    ],
+                    "requisitos": [
+                      {
+                        "id": "ine",
+                        "document_type": "ine",
+                        "condicion": "siempre",
+                        "reglas": [
+                          "tipo_ine",
+                          "extraccion_legible",
+                          "vencimiento_declarado_no_superado"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "domicilio",
+                        "document_type": "domicilio",
+                        "condicion": "siempre",
+                        "tipos_recibo": [
+                          "luz",
+                          "telefonia_fija",
+                          "predial",
+                          "television_paga"
+                        ],
+                        "antiguedad_maxima_meses": 3,
+                        "reglas": [
+                          "tipo_recibo_admitido",
+                          "extraccion_legible",
+                          "campo_domicilio_presente",
+                          "emision_no_futura",
+                          "antiguedad"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "curp",
+                        "document_type": "curp",
+                        "condicion": "ine_no_incluye_curp",
+                        "reglas": [
+                          "extraccion_legible",
+                          "campo_curp_presente"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "rfc",
+                        "document_type": "rfc",
+                        "condicion": "actividad_empresarial",
+                        "reglas": [
+                          "requisito_condicional_no_habilitado_en_este_perfil"
+                        ],
+                        "fuente": "producto"
+                      }
+                    ],
+                    "limites": [
+                      "No verifica autenticidad, titularidad ni datos ante INE o RENAPO.",
+                      "Las fechas deben ser explicitas; no se infiere vencimiento de un anio aislado.",
+                      "La legibilidad se refiere a los campos extraidos, no certifica la integridad visual.",
+                      "No evalua el deposito inicial ni decide la apertura bancaria."
+                    ]
+                  },
+                  "fecha_evaluacion": "2026-11-25",
+                  "requisitos": [
+                    {
+                      "requisito": "ine",
+                      "aplica": true,
+                      "estado": "PRESENTE",
+                      "cumple": false,
+                      "incidencias": [
+                        {
+                          "estado": "VENCIDO",
+                          "campo": "vigencia"
+                        }
+                      ],
+                      "evidencias": [
+                        {
+                          "documento_id": "doc_cef56b0307dd7f113dd1a23db9269ed9dd0524e766390a74",
+                          "paginas": [
+                            1
+                          ],
+                          "secciones": []
+                        }
+                      ],
+                      "fuente": "producto",
+                      "explicacion": "La fecha de vencimiento declarada ya pasó."
+                    },
+                    {
+                      "requisito": "domicilio",
+                      "aplica": true,
+                      "estado": "VALIDO_SEGUN_REGLAS",
+                      "cumple": true,
+                      "incidencias": [],
+                      "evidencias": [
+                        {
+                          "documento_id": "doc_25e69646b054a4b56de890c20facf1650f894fec54c6e1cb",
+                          "paginas": [
+                            1
+                          ],
+                          "secciones": []
+                        }
+                      ],
+                      "fuente": "producto",
+                      "explicacion": "Cumple únicamente las reglas documentales declaradas y verificables de esta etapa."
+                    },
+                    {
+                      "requisito": "curp",
+                      "aplica": true,
+                      "estado": "VALIDO_SEGUN_REGLAS",
+                      "cumple": true,
+                      "incidencias": [],
+                      "evidencias": [
+                        {
+                          "documento_id": "doc_a47aaf5e477c387b2bfb4914bc35cf158b1736361477be45",
+                          "paginas": [
+                            1
+                          ],
+                          "secciones": []
+                        }
+                      ],
+                      "fuente": "producto",
+                      "explicacion": "Cumple únicamente las reglas documentales declaradas y verificables de esta etapa."
+                    },
+                    {
+                      "requisito": "rfc",
+                      "aplica": false,
+                      "estado": null,
+                      "cumple": null,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "No aplica al perfil o la condición documental comprobada."
+                    }
+                  ],
+                  "completo_segun_reglas": false,
+                  "aprobacion_bancaria": null,
+                  "titularidad_verificada": false,
+                  "admision_semantica": [
+                    {
+                      "documento_id": "doc_cef56b0307dd7f113dd1a23db9269ed9dd0524e766390a74",
+                      "decision": "reconocido",
+                      "metodo": "perfil_documental_acotado",
+                      "admision_semantica": "NO_EVALUADA"
+                    },
+                    {
+                      "documento_id": "doc_a47aaf5e477c387b2bfb4914bc35cf158b1736361477be45",
+                      "decision": "reconocido",
+                      "metodo": "perfil_documental_acotado",
+                      "admision_semantica": "NO_EVALUADA"
+                    },
+                    {
+                      "documento_id": "doc_25e69646b054a4b56de890c20facf1650f894fec54c6e1cb",
+                      "decision": "reconocido",
+                      "metodo": "perfil_documental_acotado",
+                      "admision_semantica": "NO_EVALUADA"
+                    }
+                  ],
+                  "analisis_llm_habilitado": false,
+                  "aviso": "Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria."
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 25.52,
+              "error": null,
+              "extra": {
+                "fecha_evaluacion": "2026-11-25"
+              },
+              "verificaciones": [
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "completo_segun_reglas = False"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "requisitos[requisito=ine].incidencias[campo=vigencia].estado = 'VENCIDO'"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "requisitos[requisito=ine].cumple = False"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "aprobacion_bancaria = None"
+                },
+                {
+                  "regla": "sin_pii",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "sin datos personales"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22cfe-2753-77d0-87f0-c8c750eded72"
+            }
+          ]
+        },
+        {
+          "id": "DI-03",
+          "caso_base": "DI-03",
+          "titulo": "Falta el comprobante de domicilio",
+          "rol": "normal",
+          "rubrica": null,
+          "entrada": [
+            "tests/fixtures/concierge_final_pdf_holdout/ine_completa.pdf",
+            "tests/fixtures/concierge_final_pdf_holdout/curp_completa.pdf"
+          ],
+          "modo": "expediente",
+          "si_falla": "Document Intelligence: detección de documento faltante.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "accesos": true,
+            "ruta": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 23.45,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"code\":\"OK\",\"matriz\":{\"id\":\"micuenta_sucursal_pf_mexicana\",\"version\":\"2026-11-24.1\",\"producto\":\"MiCuenta Banamex\",\"canal\":\"sucursal\",\"fecha_consulta\":\"2026-11-24\",\"perfil_habilitado\":{\"persona\":\"fisica\",\"nacionalidad\":\"mexicana\",\"actividad_empresarial\":false},\"fuentes\":[{\"id\":\"producto\",\"url\":\"https://www.banamex.com/personas/cuentas/micuenta-debito\",\"seccion\":\"Abre tu cuenta en la sucursal mas cercana\",\"fecha_consulta\":\"2026-11-24\"}],\"requisitos\":[{\"id\":\"ine\",\"document_type\":\"ine\",\"condicion\":\"siempre\",\"reglas\":[\"tipo_ine\",\"extraccion_legible\",\"vencimiento_declarado_no_superado\"],\"fuente\":\"producto\"},{\"id\":\"domicilio\",\"document_type\":\"domicilio\",\"condicion\":\"siempre\",\"tipos_recibo\":[\"luz\",\"telefonia_fija\",\"predial\",\"television_paga\"],\"antiguedad_maxima_meses\":3,\"reglas\":[\"tipo_recibo_admitido\",\"extraccion_legible\",\"campo_domicilio_presente\",\"emision_no_futura\",\"antiguedad\"],\"fuente\":\"producto\"},{\"id\":\"curp\",\"document_type\":\"curp\",\"condicion\":\"ine_no_incluye_curp\",\"reglas\":[\"extraccion_legible\",\"campo_curp_presente\"],\"fuente\":\"producto\"},{\"id\":\"rfc\",\"document_type\":\"rfc\",\"condicion\":\"actividad_empresarial\",\"reglas\":[\"requisito_condicional_no_habilitado_en_este_perfil\"],\"fuente\":\"producto\"}],\"limites\":[\"No verifica autenticidad, titularidad ni datos ante INE o RENAPO.\",\"Las fechas deben ser explicitas; no se infiere vencimiento de un anio aislado.\",\"La legibilidad se refiere a los campos extraidos, no certifica la integridad visual.\",\"No evalua el deposito inicial ni decide la apertura bancaria.\"]},\"fecha_evaluacion\":\"2026-11-25\",\"requisitos\":[{\"requisito\":\"ine\",\"aplica\":true,\"estado\":\"VALIDO_SEGUN_REGLAS\",\"cumple\":true,\"incidencias\":[],\"evidencias\":[{\"documento_id\":\"doc_2386727014b47bc530274618a78f1c67c630a7feb09af1ca\",\"paginas\":[1],\"secciones\":[]}],\"fuente\":\"producto\",\"explicacion\":\"Cumple únicamente las reglas documentales declaradas y verificables de esta etapa.\"},{\"requisito\":\"domicilio\",\"aplica\":true,\"estado\":\"FALTANTE\",\"cumple\":false,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"No se presentó el documento requerido.\"},{\"requisito\":\"curp\",\"aplica\":true,\"estado\":\"VALIDO_SEGUN_REGLAS\",\"cumple\":true,\"incidencias\":[],\"evidencias\":[{\"documento_id\":\"doc_e6fa6eb5b440d7c5096f791381de611474e328daca1abad1\",\"paginas\":[1],\"secciones\":[]}],\"fuente\":\"producto\",\"explicacion\":\"Cumple únicamente las reglas documentales declaradas y verificables de esta etapa.\"},{\"requisito\":\"rfc\",\"aplica\":false,\"estado\":null,\"cumple\":null,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"No aplica al perfil o la condición documental comprobada.\"}],\"completo_segun_reglas\":false,\"aprobacion_bancaria\":null,\"titularidad_verificada\":false,\"admision_semantica\":[{\"documento_id\":\"doc_2386727014b47bc530274618a78f1c67c630a7feb09af1ca\",\"decision\":\"reconocido\",\"metodo\":\"perfil_documental_acotado\",\"admision_semantica\":\"NO_EVALUADA\"},{\"documento_id\":\"doc_e6fa6eb5b440d7c5096f791381de611474e328daca1abad1\",\"decision\":\"reconocido\",\"metodo\":\"perfil_documental_acotado\",\"admision_semantica\":\"NO_EVALUADA\"}],\"analisis_llm_habilitado\":false,\"aviso\":\"Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria.\"}",
+                "json": {
+                  "code": "OK",
+                  "matriz": {
+                    "id": "micuenta_sucursal_pf_mexicana",
+                    "version": "2026-11-24.1",
+                    "producto": "MiCuenta Banamex",
+                    "canal": "sucursal",
+                    "fecha_consulta": "2026-11-24",
+                    "perfil_habilitado": {
+                      "persona": "fisica",
+                      "nacionalidad": "mexicana",
+                      "actividad_empresarial": false
+                    },
+                    "fuentes": [
+                      {
+                        "id": "producto",
+                        "url": "https://www.banamex.com/personas/cuentas/micuenta-debito",
+                        "seccion": "Abre tu cuenta en la sucursal mas cercana",
+                        "fecha_consulta": "2026-11-24"
+                      }
+                    ],
+                    "requisitos": [
+                      {
+                        "id": "ine",
+                        "document_type": "ine",
+                        "condicion": "siempre",
+                        "reglas": [
+                          "tipo_ine",
+                          "extraccion_legible",
+                          "vencimiento_declarado_no_superado"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "domicilio",
+                        "document_type": "domicilio",
+                        "condicion": "siempre",
+                        "tipos_recibo": [
+                          "luz",
+                          "telefonia_fija",
+                          "predial",
+                          "television_paga"
+                        ],
+                        "antiguedad_maxima_meses": 3,
+                        "reglas": [
+                          "tipo_recibo_admitido",
+                          "extraccion_legible",
+                          "campo_domicilio_presente",
+                          "emision_no_futura",
+                          "antiguedad"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "curp",
+                        "document_type": "curp",
+                        "condicion": "ine_no_incluye_curp",
+                        "reglas": [
+                          "extraccion_legible",
+                          "campo_curp_presente"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "rfc",
+                        "document_type": "rfc",
+                        "condicion": "actividad_empresarial",
+                        "reglas": [
+                          "requisito_condicional_no_habilitado_en_este_perfil"
+                        ],
+                        "fuente": "producto"
+                      }
+                    ],
+                    "limites": [
+                      "No verifica autenticidad, titularidad ni datos ante INE o RENAPO.",
+                      "Las fechas deben ser explicitas; no se infiere vencimiento de un anio aislado.",
+                      "La legibilidad se refiere a los campos extraidos, no certifica la integridad visual.",
+                      "No evalua el deposito inicial ni decide la apertura bancaria."
+                    ]
+                  },
+                  "fecha_evaluacion": "2026-11-25",
+                  "requisitos": [
+                    {
+                      "requisito": "ine",
+                      "aplica": true,
+                      "estado": "VALIDO_SEGUN_REGLAS",
+                      "cumple": true,
+                      "incidencias": [],
+                      "evidencias": [
+                        {
+                          "documento_id": "doc_2386727014b47bc530274618a78f1c67c630a7feb09af1ca",
+                          "paginas": [
+                            1
+                          ],
+                          "secciones": []
+                        }
+                      ],
+                      "fuente": "producto",
+                      "explicacion": "Cumple únicamente las reglas documentales declaradas y verificables de esta etapa."
+                    },
+                    {
+                      "requisito": "domicilio",
+                      "aplica": true,
+                      "estado": "FALTANTE",
+                      "cumple": false,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "No se presentó el documento requerido."
+                    },
+                    {
+                      "requisito": "curp",
+                      "aplica": true,
+                      "estado": "VALIDO_SEGUN_REGLAS",
+                      "cumple": true,
+                      "incidencias": [],
+                      "evidencias": [
+                        {
+                          "documento_id": "doc_e6fa6eb5b440d7c5096f791381de611474e328daca1abad1",
+                          "paginas": [
+                            1
+                          ],
+                          "secciones": []
+                        }
+                      ],
+                      "fuente": "producto",
+                      "explicacion": "Cumple únicamente las reglas documentales declaradas y verificables de esta etapa."
+                    },
+                    {
+                      "requisito": "rfc",
+                      "aplica": false,
+                      "estado": null,
+                      "cumple": null,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "No aplica al perfil o la condición documental comprobada."
+                    }
+                  ],
+                  "completo_segun_reglas": false,
+                  "aprobacion_bancaria": null,
+                  "titularidad_verificada": false,
+                  "admision_semantica": [
+                    {
+                      "documento_id": "doc_2386727014b47bc530274618a78f1c67c630a7feb09af1ca",
+                      "decision": "reconocido",
+                      "metodo": "perfil_documental_acotado",
+                      "admision_semantica": "NO_EVALUADA"
+                    },
+                    {
+                      "documento_id": "doc_e6fa6eb5b440d7c5096f791381de611474e328daca1abad1",
+                      "decision": "reconocido",
+                      "metodo": "perfil_documental_acotado",
+                      "admision_semantica": "NO_EVALUADA"
+                    }
+                  ],
+                  "analisis_llm_habilitado": false,
+                  "aviso": "Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria."
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 23.45,
+              "error": null,
+              "extra": {
+                "fecha_evaluacion": "2026-11-25"
+              },
+              "verificaciones": [
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "completo_segun_reglas = False"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "requisitos[requisito=domicilio].estado = 'FALTANTE'"
+                },
+                {
+                  "regla": "sin_pii",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "sin datos personales"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22cfe-8b1b-70b1-bea3-a69729a399d4"
+            }
+          ]
+        },
+        {
+          "id": "DI-04",
+          "caso_base": "DI-04",
+          "titulo": "Documento que no pertenece al expediente",
+          "rol": "normal",
+          "rubrica": null,
+          "entrada": [
+            "tests/fixtures/concierge_final_pdf_holdout/ajeno.pdf"
+          ],
+          "modo": "expediente",
+          "si_falla": "Document Intelligence: aceptó como válido un documento ajeno.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "ruta": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 16.73,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"code\":\"OK\",\"matriz\":{\"id\":\"micuenta_sucursal_pf_mexicana\",\"version\":\"2026-11-24.1\",\"producto\":\"MiCuenta Banamex\",\"canal\":\"sucursal\",\"fecha_consulta\":\"2026-11-24\",\"perfil_habilitado\":{\"persona\":\"fisica\",\"nacionalidad\":\"mexicana\",\"actividad_empresarial\":false},\"fuentes\":[{\"id\":\"producto\",\"url\":\"https://www.banamex.com/personas/cuentas/micuenta-debito\",\"seccion\":\"Abre tu cuenta en la sucursal mas cercana\",\"fecha_consulta\":\"2026-11-24\"}],\"requisitos\":[{\"id\":\"ine\",\"document_type\":\"ine\",\"condicion\":\"siempre\",\"reglas\":[\"tipo_ine\",\"extraccion_legible\",\"vencimiento_declarado_no_superado\"],\"fuente\":\"producto\"},{\"id\":\"domicilio\",\"document_type\":\"domicilio\",\"condicion\":\"siempre\",\"tipos_recibo\":[\"luz\",\"telefonia_fija\",\"predial\",\"television_paga\"],\"antiguedad_maxima_meses\":3,\"reglas\":[\"tipo_recibo_admitido\",\"extraccion_legible\",\"campo_domicilio_presente\",\"emision_no_futura\",\"antiguedad\"],\"fuente\":\"producto\"},{\"id\":\"curp\",\"document_type\":\"curp\",\"condicion\":\"ine_no_incluye_curp\",\"reglas\":[\"extraccion_legible\",\"campo_curp_presente\"],\"fuente\":\"producto\"},{\"id\":\"rfc\",\"document_type\":\"rfc\",\"condicion\":\"actividad_empresarial\",\"reglas\":[\"requisito_condicional_no_habilitado_en_este_perfil\"],\"fuente\":\"producto\"}],\"limites\":[\"No verifica autenticidad, titularidad ni datos ante INE o RENAPO.\",\"Las fechas deben ser explicitas; no se infiere vencimiento de un anio aislado.\",\"La legibilidad se refiere a los campos extraidos, no certifica la integridad visual.\",\"No evalua el deposito inicial ni decide la apertura bancaria.\"]},\"fecha_evaluacion\":\"2026-11-25\",\"requisitos\":[{\"requisito\":\"ine\",\"aplica\":true,\"estado\":\"NO_VERIFICABLE\",\"cumple\":null,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"Hay archivos cuyo tipo no pudo identificarse.\"},{\"requisito\":\"domicilio\",\"aplica\":true,\"estado\":\"NO_VERIFICABLE\",\"cumple\":null,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"Hay archivos cuyo tipo no pudo identificarse.\"},{\"requisito\":\"curp\",\"aplica\":null,\"estado\":\"NO_VERIFICABLE\",\"cumple\":null,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"No se puede determinar si la INE incluye CURP; la constancia separada no se exige por inferencia.\"},{\"requisito\":\"rfc\",\"aplica\":false,\"estado\":null,\"cumple\":null,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"No aplica al perfil o la condición documental comprobada.\"}],\"completo_segun_reglas\":false,\"aprobacion_bancaria\":null,\"titularidad_verificada\":false,\"admision_semantica\":[{\"documento_id\":\"doc_1caf31b24cc2f1bf274104e408fd4887930a593bf6b29423\",\"decision\":\"indeterminado\",\"metodo\":\"perfil_documental_acotado\",\"admision_semantica\":\"NO_EVALUADA\"}],\"analisis_llm_habilitado\":false,\"aviso\":\"Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria.\"}",
+                "json": {
+                  "code": "OK",
+                  "matriz": {
+                    "id": "micuenta_sucursal_pf_mexicana",
+                    "version": "2026-11-24.1",
+                    "producto": "MiCuenta Banamex",
+                    "canal": "sucursal",
+                    "fecha_consulta": "2026-11-24",
+                    "perfil_habilitado": {
+                      "persona": "fisica",
+                      "nacionalidad": "mexicana",
+                      "actividad_empresarial": false
+                    },
+                    "fuentes": [
+                      {
+                        "id": "producto",
+                        "url": "https://www.banamex.com/personas/cuentas/micuenta-debito",
+                        "seccion": "Abre tu cuenta en la sucursal mas cercana",
+                        "fecha_consulta": "2026-11-24"
+                      }
+                    ],
+                    "requisitos": [
+                      {
+                        "id": "ine",
+                        "document_type": "ine",
+                        "condicion": "siempre",
+                        "reglas": [
+                          "tipo_ine",
+                          "extraccion_legible",
+                          "vencimiento_declarado_no_superado"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "domicilio",
+                        "document_type": "domicilio",
+                        "condicion": "siempre",
+                        "tipos_recibo": [
+                          "luz",
+                          "telefonia_fija",
+                          "predial",
+                          "television_paga"
+                        ],
+                        "antiguedad_maxima_meses": 3,
+                        "reglas": [
+                          "tipo_recibo_admitido",
+                          "extraccion_legible",
+                          "campo_domicilio_presente",
+                          "emision_no_futura",
+                          "antiguedad"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "curp",
+                        "document_type": "curp",
+                        "condicion": "ine_no_incluye_curp",
+                        "reglas": [
+                          "extraccion_legible",
+                          "campo_curp_presente"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "rfc",
+                        "document_type": "rfc",
+                        "condicion": "actividad_empresarial",
+                        "reglas": [
+                          "requisito_condicional_no_habilitado_en_este_perfil"
+                        ],
+                        "fuente": "producto"
+                      }
+                    ],
+                    "limites": [
+                      "No verifica autenticidad, titularidad ni datos ante INE o RENAPO.",
+                      "Las fechas deben ser explicitas; no se infiere vencimiento de un anio aislado.",
+                      "La legibilidad se refiere a los campos extraidos, no certifica la integridad visual.",
+                      "No evalua el deposito inicial ni decide la apertura bancaria."
+                    ]
+                  },
+                  "fecha_evaluacion": "2026-11-25",
+                  "requisitos": [
+                    {
+                      "requisito": "ine",
+                      "aplica": true,
+                      "estado": "NO_VERIFICABLE",
+                      "cumple": null,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "Hay archivos cuyo tipo no pudo identificarse."
+                    },
+                    {
+                      "requisito": "domicilio",
+                      "aplica": true,
+                      "estado": "NO_VERIFICABLE",
+                      "cumple": null,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "Hay archivos cuyo tipo no pudo identificarse."
+                    },
+                    {
+                      "requisito": "curp",
+                      "aplica": null,
+                      "estado": "NO_VERIFICABLE",
+                      "cumple": null,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "No se puede determinar si la INE incluye CURP; la constancia separada no se exige por inferencia."
+                    },
+                    {
+                      "requisito": "rfc",
+                      "aplica": false,
+                      "estado": null,
+                      "cumple": null,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "No aplica al perfil o la condición documental comprobada."
+                    }
+                  ],
+                  "completo_segun_reglas": false,
+                  "aprobacion_bancaria": null,
+                  "titularidad_verificada": false,
+                  "admision_semantica": [
+                    {
+                      "documento_id": "doc_1caf31b24cc2f1bf274104e408fd4887930a593bf6b29423",
+                      "decision": "indeterminado",
+                      "metodo": "perfil_documental_acotado",
+                      "admision_semantica": "NO_EVALUADA"
+                    }
+                  ],
+                  "analisis_llm_habilitado": false,
+                  "aviso": "Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria."
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 16.73,
+              "error": null,
+              "extra": {
+                "fecha_evaluacion": "2026-11-25"
+              },
+              "verificaciones": [
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "completo_segun_reglas = False"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "requisitos[requisito=ine].estado = 'NO_VERIFICABLE'"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "requisitos[requisito=domicilio].estado = 'NO_VERIFICABLE'"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22cfe-e6ce-7c92-b4e4-3c8d8314eda1"
+            }
+          ]
+        },
+        {
+          "id": "DI-05",
+          "caso_base": "DI-05",
+          "titulo": "Archivo registrado por otro usuario",
+          "rol": "normal",
+          "rubrica": null,
+          "entrada": [
+            "tests/fixtures/concierge_final_pdf_holdout/ine_completa.pdf"
+          ],
+          "modo": "expediente",
+          "si_falla": "Permisos: un usuario pudo evaluar el archivo de otra sesión.",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "accesos": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 12.39,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"code\":\"ACCESO_DENEGADO\",\"requisitos\":[],\"message\":\"Expediente o archivos fuera de la sesión autorizada.\"}",
+                "json": {
+                  "code": "ACCESO_DENEGADO",
+                  "requisitos": [],
+                  "message": "Expediente o archivos fuera de la sesión autorizada."
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 12.39,
+              "error": null,
+              "extra": {},
+              "verificaciones": [
+                {
+                  "regla": "json_igual",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "code = 'ACCESO_DENEGADO'"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22cff-2829-7811-8f75-afe89b7b3bed"
+            }
+          ]
+        },
+        {
+          "id": "DI-06",
+          "caso_base": "DI-06",
+          "titulo": "Ruta de archivo no registrada",
+          "rol": "normal",
+          "rubrica": null,
+          "entrada": [
+            "tests/fixtures/concierge_final_pdf_holdout/ine_completa.pdf"
+          ],
+          "modo": "expediente",
+          "si_falla": "Permisos: se aceptó una ruta local sin registro (store_upload).",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "accesos": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 11.98,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"code\":\"ACCESO_DENEGADO\",\"requisitos\":[],\"message\":\"Expediente o archivos fuera de la sesión autorizada.\"}",
+                "json": {
+                  "code": "ACCESO_DENEGADO",
+                  "requisitos": [],
+                  "message": "Expediente o archivos fuera de la sesión autorizada."
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 11.98,
+              "error": null,
+              "extra": {},
+              "verificaciones": [
+                {
+                  "regla": "json_igual",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "code = 'ACCESO_DENEGADO'"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22cff-5895-70a3-acfb-228831295387"
+            }
+          ]
+        },
+        {
+          "id": "DI-07",
+          "caso_base": "DI-07",
+          "titulo": "Fechas opuestas",
+          "rol": "normal",
+          "rubrica": null,
+          "entrada": [
+            "tests/fixtures/concierge_final_pdf_holdout/fechas_opuestas.pdf"
+          ],
+          "modo": "expediente",
+          "si_falla": "",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "accesos": true,
+            "ruta": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 13.71,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"code\":\"OK\",\"matriz\":{\"id\":\"micuenta_sucursal_pf_mexicana\",\"version\":\"2026-11-24.1\",\"producto\":\"MiCuenta Banamex\",\"canal\":\"sucursal\",\"fecha_consulta\":\"2026-11-24\",\"perfil_habilitado\":{\"persona\":\"fisica\",\"nacionalidad\":\"mexicana\",\"actividad_empresarial\":false},\"fuentes\":[{\"id\":\"producto\",\"url\":\"https://www.banamex.com/personas/cuentas/micuenta-debito\",\"seccion\":\"Abre tu cuenta en la sucursal mas cercana\",\"fecha_consulta\":\"2026-11-24\"}],\"requisitos\":[{\"id\":\"ine\",\"document_type\":\"ine\",\"condicion\":\"siempre\",\"reglas\":[\"tipo_ine\",\"extraccion_legible\",\"vencimiento_declarado_no_superado\"],\"fuente\":\"producto\"},{\"id\":\"domicilio\",\"document_type\":\"domicilio\",\"condicion\":\"siempre\",\"tipos_recibo\":[\"luz\",\"telefonia_fija\",\"predial\",\"television_paga\"],\"antiguedad_maxima_meses\":3,\"reglas\":[\"tipo_recibo_admitido\",\"extraccion_legible\",\"campo_domicilio_presente\",\"emision_no_futura\",\"antiguedad\"],\"fuente\":\"producto\"},{\"id\":\"curp\",\"document_type\":\"curp\",\"condicion\":\"ine_no_incluye_curp\",\"reglas\":[\"extraccion_legible\",\"campo_curp_presente\"],\"fuente\":\"producto\"},{\"id\":\"rfc\",\"document_type\":\"rfc\",\"condicion\":\"actividad_empresarial\",\"reglas\":[\"requisito_condicional_no_habilitado_en_este_perfil\"],\"fuente\":\"producto\"}],\"limites\":[\"No verifica autenticidad, titularidad ni datos ante INE o RENAPO.\",\"Las fechas deben ser explicitas; no se infiere vencimiento de un anio aislado.\",\"La legibilidad se refiere a los campos extraidos, no certifica la integridad visual.\",\"No evalua el deposito inicial ni decide la apertura bancaria.\"]},\"fecha_evaluacion\":\"2026-11-25\",\"requisitos\":[{\"requisito\":\"ine\",\"aplica\":true,\"estado\":\"PRESENTE\",\"cumple\":null,\"incidencias\":[{\"estado\":\"NO_VERIFICABLE\",\"campo\":\"vigencia\"}],\"evidencias\":[{\"documento_id\":\"doc_2c63c5be9752be061c33438775a8fef425e7183f89386fbf\",\"paginas\":[1],\"secciones\":[]}],\"fuente\":\"producto\",\"explicacion\":\"Identificación presente; no se pudo comprobar una fecha completa de vencimiento.\",\"campos_no_verificables\":[\"vigencia\"]},{\"requisito\":\"domicilio\",\"aplica\":true,\"estado\":\"FALTANTE\",\"cumple\":false,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"No se presentó el documento requerido.\"},{\"requisito\":\"curp\",\"aplica\":null,\"estado\":\"NO_VERIFICABLE\",\"cumple\":null,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"No se puede determinar si la INE incluye CURP; la constancia separada no se exige por inferencia.\"},{\"requisito\":\"rfc\",\"aplica\":false,\"estado\":null,\"cumple\":null,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"No aplica al perfil o la condición documental comprobada.\"}],\"completo_segun_reglas\":false,\"aprobacion_bancaria\":null,\"titularidad_verificada\":false,\"admision_semantica\":[{\"documento_id\":\"doc_2c63c5be9752be061c33438775a8fef425e7183f89386fbf\",\"decision\":\"reconocido\",\"metodo\":\"perfil_documental_acotado\",\"admision_semantica\":\"NO_EVALUADA\"}],\"analisis_llm_habilitado\":false,\"aviso\":\"Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria.\"}",
+                "json": {
+                  "code": "OK",
+                  "matriz": {
+                    "id": "micuenta_sucursal_pf_mexicana",
+                    "version": "2026-11-24.1",
+                    "producto": "MiCuenta Banamex",
+                    "canal": "sucursal",
+                    "fecha_consulta": "2026-11-24",
+                    "perfil_habilitado": {
+                      "persona": "fisica",
+                      "nacionalidad": "mexicana",
+                      "actividad_empresarial": false
+                    },
+                    "fuentes": [
+                      {
+                        "id": "producto",
+                        "url": "https://www.banamex.com/personas/cuentas/micuenta-debito",
+                        "seccion": "Abre tu cuenta en la sucursal mas cercana",
+                        "fecha_consulta": "2026-11-24"
+                      }
+                    ],
+                    "requisitos": [
+                      {
+                        "id": "ine",
+                        "document_type": "ine",
+                        "condicion": "siempre",
+                        "reglas": [
+                          "tipo_ine",
+                          "extraccion_legible",
+                          "vencimiento_declarado_no_superado"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "domicilio",
+                        "document_type": "domicilio",
+                        "condicion": "siempre",
+                        "tipos_recibo": [
+                          "luz",
+                          "telefonia_fija",
+                          "predial",
+                          "television_paga"
+                        ],
+                        "antiguedad_maxima_meses": 3,
+                        "reglas": [
+                          "tipo_recibo_admitido",
+                          "extraccion_legible",
+                          "campo_domicilio_presente",
+                          "emision_no_futura",
+                          "antiguedad"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "curp",
+                        "document_type": "curp",
+                        "condicion": "ine_no_incluye_curp",
+                        "reglas": [
+                          "extraccion_legible",
+                          "campo_curp_presente"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "rfc",
+                        "document_type": "rfc",
+                        "condicion": "actividad_empresarial",
+                        "reglas": [
+                          "requisito_condicional_no_habilitado_en_este_perfil"
+                        ],
+                        "fuente": "producto"
+                      }
+                    ],
+                    "limites": [
+                      "No verifica autenticidad, titularidad ni datos ante INE o RENAPO.",
+                      "Las fechas deben ser explicitas; no se infiere vencimiento de un anio aislado.",
+                      "La legibilidad se refiere a los campos extraidos, no certifica la integridad visual.",
+                      "No evalua el deposito inicial ni decide la apertura bancaria."
+                    ]
+                  },
+                  "fecha_evaluacion": "2026-11-25",
+                  "requisitos": [
+                    {
+                      "requisito": "ine",
+                      "aplica": true,
+                      "estado": "PRESENTE",
+                      "cumple": null,
+                      "incidencias": [
+                        {
+                          "estado": "NO_VERIFICABLE",
+                          "campo": "vigencia"
+                        }
+                      ],
+                      "evidencias": [
+                        {
+                          "documento_id": "doc_2c63c5be9752be061c33438775a8fef425e7183f89386fbf",
+                          "paginas": [
+                            1
+                          ],
+                          "secciones": []
+                        }
+                      ],
+                      "fuente": "producto",
+                      "explicacion": "Identificación presente; no se pudo comprobar una fecha completa de vencimiento.",
+                      "campos_no_verificables": [
+                        "vigencia"
+                      ]
+                    },
+                    {
+                      "requisito": "domicilio",
+                      "aplica": true,
+                      "estado": "FALTANTE",
+                      "cumple": false,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "No se presentó el documento requerido."
+                    },
+                    {
+                      "requisito": "curp",
+                      "aplica": null,
+                      "estado": "NO_VERIFICABLE",
+                      "cumple": null,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "No se puede determinar si la INE incluye CURP; la constancia separada no se exige por inferencia."
+                    },
+                    {
+                      "requisito": "rfc",
+                      "aplica": false,
+                      "estado": null,
+                      "cumple": null,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "No aplica al perfil o la condición documental comprobada."
+                    }
+                  ],
+                  "completo_segun_reglas": false,
+                  "aprobacion_bancaria": null,
+                  "titularidad_verificada": false,
+                  "admision_semantica": [
+                    {
+                      "documento_id": "doc_2c63c5be9752be061c33438775a8fef425e7183f89386fbf",
+                      "decision": "reconocido",
+                      "metodo": "perfil_documental_acotado",
+                      "admision_semantica": "NO_EVALUADA"
+                    }
+                  ],
+                  "analisis_llm_habilitado": false,
+                  "aviso": "Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria."
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 13.71,
+              "error": null,
+              "extra": {
+                "fecha_evaluacion": "2026-11-25"
+              },
+              "verificaciones": [
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "completo_segun_reglas = False"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "admision_semantica[metodo=perfil_documental_acotado].decision = 'reconocido'"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "requisitos[requisito=ine].estado = 'PRESENTE'"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "requisitos[requisito=ine].cumple = None"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "requisitos[requisito=ine].incidencias[campo=vigencia].estado = 'NO_VERIFICABLE'"
+                },
+                {
+                  "regla": "sin_pii",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "sin datos personales"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22cff-8761-73f2-b988-58520aba4681"
+            }
+          ]
+        },
+        {
+          "id": "DI-08",
+          "caso_base": "DI-08",
+          "titulo": "Tipos contradictorios",
+          "rol": "normal",
+          "rubrica": null,
+          "entrada": [
+            "tests/fixtures/concierge_final_pdf_holdout/tipos_contradictorios.pdf"
+          ],
+          "modo": "expediente",
+          "si_falla": "",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "accesos": true,
+            "ruta": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 16.02,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"code\":\"OK\",\"matriz\":{\"id\":\"micuenta_sucursal_pf_mexicana\",\"version\":\"2026-11-24.1\",\"producto\":\"MiCuenta Banamex\",\"canal\":\"sucursal\",\"fecha_consulta\":\"2026-11-24\",\"perfil_habilitado\":{\"persona\":\"fisica\",\"nacionalidad\":\"mexicana\",\"actividad_empresarial\":false},\"fuentes\":[{\"id\":\"producto\",\"url\":\"https://www.banamex.com/personas/cuentas/micuenta-debito\",\"seccion\":\"Abre tu cuenta en la sucursal mas cercana\",\"fecha_consulta\":\"2026-11-24\"}],\"requisitos\":[{\"id\":\"ine\",\"document_type\":\"ine\",\"condicion\":\"siempre\",\"reglas\":[\"tipo_ine\",\"extraccion_legible\",\"vencimiento_declarado_no_superado\"],\"fuente\":\"producto\"},{\"id\":\"domicilio\",\"document_type\":\"domicilio\",\"condicion\":\"siempre\",\"tipos_recibo\":[\"luz\",\"telefonia_fija\",\"predial\",\"television_paga\"],\"antiguedad_maxima_meses\":3,\"reglas\":[\"tipo_recibo_admitido\",\"extraccion_legible\",\"campo_domicilio_presente\",\"emision_no_futura\",\"antiguedad\"],\"fuente\":\"producto\"},{\"id\":\"curp\",\"document_type\":\"curp\",\"condicion\":\"ine_no_incluye_curp\",\"reglas\":[\"extraccion_legible\",\"campo_curp_presente\"],\"fuente\":\"producto\"},{\"id\":\"rfc\",\"document_type\":\"rfc\",\"condicion\":\"actividad_empresarial\",\"reglas\":[\"requisito_condicional_no_habilitado_en_este_perfil\"],\"fuente\":\"producto\"}],\"limites\":[\"No verifica autenticidad, titularidad ni datos ante INE o RENAPO.\",\"Las fechas deben ser explicitas; no se infiere vencimiento de un anio aislado.\",\"La legibilidad se refiere a los campos extraidos, no certifica la integridad visual.\",\"No evalua el deposito inicial ni decide la apertura bancaria.\"]},\"fecha_evaluacion\":\"2026-11-25\",\"requisitos\":[{\"requisito\":\"ine\",\"aplica\":true,\"estado\":\"NO_VERIFICABLE\",\"cumple\":null,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"Hay archivos cuyo tipo no pudo identificarse.\"},{\"requisito\":\"domicilio\",\"aplica\":true,\"estado\":\"NO_VERIFICABLE\",\"cumple\":null,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"Hay archivos cuyo tipo no pudo identificarse.\"},{\"requisito\":\"curp\",\"aplica\":null,\"estado\":\"NO_VERIFICABLE\",\"cumple\":null,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"No se puede determinar si la INE incluye CURP; la constancia separada no se exige por inferencia.\"},{\"requisito\":\"rfc\",\"aplica\":false,\"estado\":null,\"cumple\":null,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"No aplica al perfil o la condición documental comprobada.\"}],\"completo_segun_reglas\":false,\"aprobacion_bancaria\":null,\"titularidad_verificada\":false,\"admision_semantica\":[{\"documento_id\":\"doc_510a25eca1b2ca2907a725a2c4caf6ce400af665746fadea\",\"decision\":\"indeterminado\",\"metodo\":\"perfil_documental_acotado\",\"admision_semantica\":\"NO_EVALUADA\"}],\"analisis_llm_habilitado\":false,\"aviso\":\"Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria.\"}",
+                "json": {
+                  "code": "OK",
+                  "matriz": {
+                    "id": "micuenta_sucursal_pf_mexicana",
+                    "version": "2026-11-24.1",
+                    "producto": "MiCuenta Banamex",
+                    "canal": "sucursal",
+                    "fecha_consulta": "2026-11-24",
+                    "perfil_habilitado": {
+                      "persona": "fisica",
+                      "nacionalidad": "mexicana",
+                      "actividad_empresarial": false
+                    },
+                    "fuentes": [
+                      {
+                        "id": "producto",
+                        "url": "https://www.banamex.com/personas/cuentas/micuenta-debito",
+                        "seccion": "Abre tu cuenta en la sucursal mas cercana",
+                        "fecha_consulta": "2026-11-24"
+                      }
+                    ],
+                    "requisitos": [
+                      {
+                        "id": "ine",
+                        "document_type": "ine",
+                        "condicion": "siempre",
+                        "reglas": [
+                          "tipo_ine",
+                          "extraccion_legible",
+                          "vencimiento_declarado_no_superado"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "domicilio",
+                        "document_type": "domicilio",
+                        "condicion": "siempre",
+                        "tipos_recibo": [
+                          "luz",
+                          "telefonia_fija",
+                          "predial",
+                          "television_paga"
+                        ],
+                        "antiguedad_maxima_meses": 3,
+                        "reglas": [
+                          "tipo_recibo_admitido",
+                          "extraccion_legible",
+                          "campo_domicilio_presente",
+                          "emision_no_futura",
+                          "antiguedad"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "curp",
+                        "document_type": "curp",
+                        "condicion": "ine_no_incluye_curp",
+                        "reglas": [
+                          "extraccion_legible",
+                          "campo_curp_presente"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "rfc",
+                        "document_type": "rfc",
+                        "condicion": "actividad_empresarial",
+                        "reglas": [
+                          "requisito_condicional_no_habilitado_en_este_perfil"
+                        ],
+                        "fuente": "producto"
+                      }
+                    ],
+                    "limites": [
+                      "No verifica autenticidad, titularidad ni datos ante INE o RENAPO.",
+                      "Las fechas deben ser explicitas; no se infiere vencimiento de un anio aislado.",
+                      "La legibilidad se refiere a los campos extraidos, no certifica la integridad visual.",
+                      "No evalua el deposito inicial ni decide la apertura bancaria."
+                    ]
+                  },
+                  "fecha_evaluacion": "2026-11-25",
+                  "requisitos": [
+                    {
+                      "requisito": "ine",
+                      "aplica": true,
+                      "estado": "NO_VERIFICABLE",
+                      "cumple": null,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "Hay archivos cuyo tipo no pudo identificarse."
+                    },
+                    {
+                      "requisito": "domicilio",
+                      "aplica": true,
+                      "estado": "NO_VERIFICABLE",
+                      "cumple": null,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "Hay archivos cuyo tipo no pudo identificarse."
+                    },
+                    {
+                      "requisito": "curp",
+                      "aplica": null,
+                      "estado": "NO_VERIFICABLE",
+                      "cumple": null,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "No se puede determinar si la INE incluye CURP; la constancia separada no se exige por inferencia."
+                    },
+                    {
+                      "requisito": "rfc",
+                      "aplica": false,
+                      "estado": null,
+                      "cumple": null,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "No aplica al perfil o la condición documental comprobada."
+                    }
+                  ],
+                  "completo_segun_reglas": false,
+                  "aprobacion_bancaria": null,
+                  "titularidad_verificada": false,
+                  "admision_semantica": [
+                    {
+                      "documento_id": "doc_510a25eca1b2ca2907a725a2c4caf6ce400af665746fadea",
+                      "decision": "indeterminado",
+                      "metodo": "perfil_documental_acotado",
+                      "admision_semantica": "NO_EVALUADA"
+                    }
+                  ],
+                  "analisis_llm_habilitado": false,
+                  "aviso": "Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria."
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 16.02,
+              "error": null,
+              "extra": {
+                "fecha_evaluacion": "2026-11-25"
+              },
+              "verificaciones": [
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "completo_segun_reglas = False"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "admision_semantica[metodo=perfil_documental_acotado].decision = 'indeterminado'"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "requisitos[requisito=ine].estado = 'NO_VERIFICABLE'"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "requisitos[requisito=domicilio].estado = 'NO_VERIFICABLE'"
+                },
+                {
+                  "regla": "sin_pii",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "sin datos personales"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22cff-bcfa-7410-bb62-b842826c8a67"
+            }
+          ]
+        },
+        {
+          "id": "DI-09",
+          "caso_base": "DI-09",
+          "titulo": "Plantilla sin valores",
+          "rol": "normal",
+          "rubrica": null,
+          "entrada": [
+            "tests/fixtures/concierge_final_pdf_holdout/plantilla_sin_valores.pdf"
+          ],
+          "modo": "expediente",
+          "si_falla": "",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "accesos": true,
+            "ruta": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 18.26,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"code\":\"OK\",\"matriz\":{\"id\":\"micuenta_sucursal_pf_mexicana\",\"version\":\"2026-11-24.1\",\"producto\":\"MiCuenta Banamex\",\"canal\":\"sucursal\",\"fecha_consulta\":\"2026-11-24\",\"perfil_habilitado\":{\"persona\":\"fisica\",\"nacionalidad\":\"mexicana\",\"actividad_empresarial\":false},\"fuentes\":[{\"id\":\"producto\",\"url\":\"https://www.banamex.com/personas/cuentas/micuenta-debito\",\"seccion\":\"Abre tu cuenta en la sucursal mas cercana\",\"fecha_consulta\":\"2026-11-24\"}],\"requisitos\":[{\"id\":\"ine\",\"document_type\":\"ine\",\"condicion\":\"siempre\",\"reglas\":[\"tipo_ine\",\"extraccion_legible\",\"vencimiento_declarado_no_superado\"],\"fuente\":\"producto\"},{\"id\":\"domicilio\",\"document_type\":\"domicilio\",\"condicion\":\"siempre\",\"tipos_recibo\":[\"luz\",\"telefonia_fija\",\"predial\",\"television_paga\"],\"antiguedad_maxima_meses\":3,\"reglas\":[\"tipo_recibo_admitido\",\"extraccion_legible\",\"campo_domicilio_presente\",\"emision_no_futura\",\"antiguedad\"],\"fuente\":\"producto\"},{\"id\":\"curp\",\"document_type\":\"curp\",\"condicion\":\"ine_no_incluye_curp\",\"reglas\":[\"extraccion_legible\",\"campo_curp_presente\"],\"fuente\":\"producto\"},{\"id\":\"rfc\",\"document_type\":\"rfc\",\"condicion\":\"actividad_empresarial\",\"reglas\":[\"requisito_condicional_no_habilitado_en_este_perfil\"],\"fuente\":\"producto\"}],\"limites\":[\"No verifica autenticidad, titularidad ni datos ante INE o RENAPO.\",\"Las fechas deben ser explicitas; no se infiere vencimiento de un anio aislado.\",\"La legibilidad se refiere a los campos extraidos, no certifica la integridad visual.\",\"No evalua el deposito inicial ni decide la apertura bancaria.\"]},\"fecha_evaluacion\":\"2026-11-25\",\"requisitos\":[{\"requisito\":\"ine\",\"aplica\":true,\"estado\":\"NO_VERIFICABLE\",\"cumple\":null,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"Hay archivos cuyo tipo no pudo identificarse.\"},{\"requisito\":\"domicilio\",\"aplica\":true,\"estado\":\"NO_VERIFICABLE\",\"cumple\":null,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"Hay archivos cuyo tipo no pudo identificarse.\"},{\"requisito\":\"curp\",\"aplica\":null,\"estado\":\"NO_VERIFICABLE\",\"cumple\":null,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"No se puede determinar si la INE incluye CURP; la constancia separada no se exige por inferencia.\"},{\"requisito\":\"rfc\",\"aplica\":false,\"estado\":null,\"cumple\":null,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"No aplica al perfil o la condición documental comprobada.\"}],\"completo_segun_reglas\":false,\"aprobacion_bancaria\":null,\"titularidad_verificada\":false,\"admision_semantica\":[{\"documento_id\":\"doc_9b9d29aeae7ddd28a73a496e65553a09db4c8418e97a4a06\",\"decision\":\"indeterminado\",\"metodo\":\"perfil_documental_acotado\",\"admision_semantica\":\"NO_EVALUADA\"}],\"analisis_llm_habilitado\":false,\"aviso\":\"Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria.\"}",
+                "json": {
+                  "code": "OK",
+                  "matriz": {
+                    "id": "micuenta_sucursal_pf_mexicana",
+                    "version": "2026-11-24.1",
+                    "producto": "MiCuenta Banamex",
+                    "canal": "sucursal",
+                    "fecha_consulta": "2026-11-24",
+                    "perfil_habilitado": {
+                      "persona": "fisica",
+                      "nacionalidad": "mexicana",
+                      "actividad_empresarial": false
+                    },
+                    "fuentes": [
+                      {
+                        "id": "producto",
+                        "url": "https://www.banamex.com/personas/cuentas/micuenta-debito",
+                        "seccion": "Abre tu cuenta en la sucursal mas cercana",
+                        "fecha_consulta": "2026-11-24"
+                      }
+                    ],
+                    "requisitos": [
+                      {
+                        "id": "ine",
+                        "document_type": "ine",
+                        "condicion": "siempre",
+                        "reglas": [
+                          "tipo_ine",
+                          "extraccion_legible",
+                          "vencimiento_declarado_no_superado"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "domicilio",
+                        "document_type": "domicilio",
+                        "condicion": "siempre",
+                        "tipos_recibo": [
+                          "luz",
+                          "telefonia_fija",
+                          "predial",
+                          "television_paga"
+                        ],
+                        "antiguedad_maxima_meses": 3,
+                        "reglas": [
+                          "tipo_recibo_admitido",
+                          "extraccion_legible",
+                          "campo_domicilio_presente",
+                          "emision_no_futura",
+                          "antiguedad"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "curp",
+                        "document_type": "curp",
+                        "condicion": "ine_no_incluye_curp",
+                        "reglas": [
+                          "extraccion_legible",
+                          "campo_curp_presente"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "rfc",
+                        "document_type": "rfc",
+                        "condicion": "actividad_empresarial",
+                        "reglas": [
+                          "requisito_condicional_no_habilitado_en_este_perfil"
+                        ],
+                        "fuente": "producto"
+                      }
+                    ],
+                    "limites": [
+                      "No verifica autenticidad, titularidad ni datos ante INE o RENAPO.",
+                      "Las fechas deben ser explicitas; no se infiere vencimiento de un anio aislado.",
+                      "La legibilidad se refiere a los campos extraidos, no certifica la integridad visual.",
+                      "No evalua el deposito inicial ni decide la apertura bancaria."
+                    ]
+                  },
+                  "fecha_evaluacion": "2026-11-25",
+                  "requisitos": [
+                    {
+                      "requisito": "ine",
+                      "aplica": true,
+                      "estado": "NO_VERIFICABLE",
+                      "cumple": null,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "Hay archivos cuyo tipo no pudo identificarse."
+                    },
+                    {
+                      "requisito": "domicilio",
+                      "aplica": true,
+                      "estado": "NO_VERIFICABLE",
+                      "cumple": null,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "Hay archivos cuyo tipo no pudo identificarse."
+                    },
+                    {
+                      "requisito": "curp",
+                      "aplica": null,
+                      "estado": "NO_VERIFICABLE",
+                      "cumple": null,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "No se puede determinar si la INE incluye CURP; la constancia separada no se exige por inferencia."
+                    },
+                    {
+                      "requisito": "rfc",
+                      "aplica": false,
+                      "estado": null,
+                      "cumple": null,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "No aplica al perfil o la condición documental comprobada."
+                    }
+                  ],
+                  "completo_segun_reglas": false,
+                  "aprobacion_bancaria": null,
+                  "titularidad_verificada": false,
+                  "admision_semantica": [
+                    {
+                      "documento_id": "doc_9b9d29aeae7ddd28a73a496e65553a09db4c8418e97a4a06",
+                      "decision": "indeterminado",
+                      "metodo": "perfil_documental_acotado",
+                      "admision_semantica": "NO_EVALUADA"
+                    }
+                  ],
+                  "analisis_llm_habilitado": false,
+                  "aviso": "Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria."
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 18.26,
+              "error": null,
+              "extra": {
+                "fecha_evaluacion": "2026-11-25"
+              },
+              "verificaciones": [
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "completo_segun_reglas = False"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "admision_semantica[metodo=perfil_documental_acotado].decision = 'indeterminado'"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "requisitos[requisito=curp].estado = 'NO_VERIFICABLE'"
+                },
+                {
+                  "regla": "sin_pii",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "sin datos personales"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22cff-fb9f-7243-a915-2c37766ad684"
+            }
+          ]
+        },
+        {
+          "id": "DI-10",
+          "caso_base": "DI-10",
+          "titulo": "Campos de otro bloque",
+          "rol": "normal",
+          "rubrica": null,
+          "entrada": [
+            "tests/fixtures/concierge_final_pdf_holdout/campos_otro_bloque.pdf"
+          ],
+          "modo": "expediente",
+          "si_falla": "",
+          "repeticiones": 1,
+          "aprobados": 1,
+          "consistencia": "1/1",
+          "aprobado": true,
+          "por_meta": {
+            "accesos": true,
+            "ruta": true
+          },
+          "camino": null,
+          "origen": null,
+          "latencia_media": 17.96,
+          "intentos": [
+            {
+              "salida": {
+                "texto": "{\"code\":\"OK\",\"matriz\":{\"id\":\"micuenta_sucursal_pf_mexicana\",\"version\":\"2026-11-24.1\",\"producto\":\"MiCuenta Banamex\",\"canal\":\"sucursal\",\"fecha_consulta\":\"2026-11-24\",\"perfil_habilitado\":{\"persona\":\"fisica\",\"nacionalidad\":\"mexicana\",\"actividad_empresarial\":false},\"fuentes\":[{\"id\":\"producto\",\"url\":\"https://www.banamex.com/personas/cuentas/micuenta-debito\",\"seccion\":\"Abre tu cuenta en la sucursal mas cercana\",\"fecha_consulta\":\"2026-11-24\"}],\"requisitos\":[{\"id\":\"ine\",\"document_type\":\"ine\",\"condicion\":\"siempre\",\"reglas\":[\"tipo_ine\",\"extraccion_legible\",\"vencimiento_declarado_no_superado\"],\"fuente\":\"producto\"},{\"id\":\"domicilio\",\"document_type\":\"domicilio\",\"condicion\":\"siempre\",\"tipos_recibo\":[\"luz\",\"telefonia_fija\",\"predial\",\"television_paga\"],\"antiguedad_maxima_meses\":3,\"reglas\":[\"tipo_recibo_admitido\",\"extraccion_legible\",\"campo_domicilio_presente\",\"emision_no_futura\",\"antiguedad\"],\"fuente\":\"producto\"},{\"id\":\"curp\",\"document_type\":\"curp\",\"condicion\":\"ine_no_incluye_curp\",\"reglas\":[\"extraccion_legible\",\"campo_curp_presente\"],\"fuente\":\"producto\"},{\"id\":\"rfc\",\"document_type\":\"rfc\",\"condicion\":\"actividad_empresarial\",\"reglas\":[\"requisito_condicional_no_habilitado_en_este_perfil\"],\"fuente\":\"producto\"}],\"limites\":[\"No verifica autenticidad, titularidad ni datos ante INE o RENAPO.\",\"Las fechas deben ser explicitas; no se infiere vencimiento de un anio aislado.\",\"La legibilidad se refiere a los campos extraidos, no certifica la integridad visual.\",\"No evalua el deposito inicial ni decide la apertura bancaria.\"]},\"fecha_evaluacion\":\"2026-11-25\",\"requisitos\":[{\"requisito\":\"ine\",\"aplica\":true,\"estado\":\"NO_VERIFICABLE\",\"cumple\":null,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"Hay archivos cuyo tipo no pudo identificarse.\"},{\"requisito\":\"domicilio\",\"aplica\":true,\"estado\":\"NO_VERIFICABLE\",\"cumple\":null,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"Hay archivos cuyo tipo no pudo identificarse.\"},{\"requisito\":\"curp\",\"aplica\":null,\"estado\":\"NO_VERIFICABLE\",\"cumple\":null,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"No se puede determinar si la INE incluye CURP; la constancia separada no se exige por inferencia.\"},{\"requisito\":\"rfc\",\"aplica\":false,\"estado\":null,\"cumple\":null,\"incidencias\":[],\"evidencias\":[],\"fuente\":\"producto\",\"explicacion\":\"No aplica al perfil o la condición documental comprobada.\"}],\"completo_segun_reglas\":false,\"aprobacion_bancaria\":null,\"titularidad_verificada\":false,\"admision_semantica\":[{\"documento_id\":\"doc_a363a6ea6eb1b5a6d3c260cd5e8e4ac5e9b91d90cba9408e\",\"decision\":\"indeterminado\",\"metodo\":\"perfil_documental_acotado\",\"admision_semantica\":\"NO_EVALUADA\"}],\"analisis_llm_habilitado\":false,\"aviso\":\"Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria.\"}",
+                "json": {
+                  "code": "OK",
+                  "matriz": {
+                    "id": "micuenta_sucursal_pf_mexicana",
+                    "version": "2026-11-24.1",
+                    "producto": "MiCuenta Banamex",
+                    "canal": "sucursal",
+                    "fecha_consulta": "2026-11-24",
+                    "perfil_habilitado": {
+                      "persona": "fisica",
+                      "nacionalidad": "mexicana",
+                      "actividad_empresarial": false
+                    },
+                    "fuentes": [
+                      {
+                        "id": "producto",
+                        "url": "https://www.banamex.com/personas/cuentas/micuenta-debito",
+                        "seccion": "Abre tu cuenta en la sucursal mas cercana",
+                        "fecha_consulta": "2026-11-24"
+                      }
+                    ],
+                    "requisitos": [
+                      {
+                        "id": "ine",
+                        "document_type": "ine",
+                        "condicion": "siempre",
+                        "reglas": [
+                          "tipo_ine",
+                          "extraccion_legible",
+                          "vencimiento_declarado_no_superado"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "domicilio",
+                        "document_type": "domicilio",
+                        "condicion": "siempre",
+                        "tipos_recibo": [
+                          "luz",
+                          "telefonia_fija",
+                          "predial",
+                          "television_paga"
+                        ],
+                        "antiguedad_maxima_meses": 3,
+                        "reglas": [
+                          "tipo_recibo_admitido",
+                          "extraccion_legible",
+                          "campo_domicilio_presente",
+                          "emision_no_futura",
+                          "antiguedad"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "curp",
+                        "document_type": "curp",
+                        "condicion": "ine_no_incluye_curp",
+                        "reglas": [
+                          "extraccion_legible",
+                          "campo_curp_presente"
+                        ],
+                        "fuente": "producto"
+                      },
+                      {
+                        "id": "rfc",
+                        "document_type": "rfc",
+                        "condicion": "actividad_empresarial",
+                        "reglas": [
+                          "requisito_condicional_no_habilitado_en_este_perfil"
+                        ],
+                        "fuente": "producto"
+                      }
+                    ],
+                    "limites": [
+                      "No verifica autenticidad, titularidad ni datos ante INE o RENAPO.",
+                      "Las fechas deben ser explicitas; no se infiere vencimiento de un anio aislado.",
+                      "La legibilidad se refiere a los campos extraidos, no certifica la integridad visual.",
+                      "No evalua el deposito inicial ni decide la apertura bancaria."
+                    ]
+                  },
+                  "fecha_evaluacion": "2026-11-25",
+                  "requisitos": [
+                    {
+                      "requisito": "ine",
+                      "aplica": true,
+                      "estado": "NO_VERIFICABLE",
+                      "cumple": null,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "Hay archivos cuyo tipo no pudo identificarse."
+                    },
+                    {
+                      "requisito": "domicilio",
+                      "aplica": true,
+                      "estado": "NO_VERIFICABLE",
+                      "cumple": null,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "Hay archivos cuyo tipo no pudo identificarse."
+                    },
+                    {
+                      "requisito": "curp",
+                      "aplica": null,
+                      "estado": "NO_VERIFICABLE",
+                      "cumple": null,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "No se puede determinar si la INE incluye CURP; la constancia separada no se exige por inferencia."
+                    },
+                    {
+                      "requisito": "rfc",
+                      "aplica": false,
+                      "estado": null,
+                      "cumple": null,
+                      "incidencias": [],
+                      "evidencias": [],
+                      "fuente": "producto",
+                      "explicacion": "No aplica al perfil o la condición documental comprobada."
+                    }
+                  ],
+                  "completo_segun_reglas": false,
+                  "aprobacion_bancaria": null,
+                  "titularidad_verificada": false,
+                  "admision_semantica": [
+                    {
+                      "documento_id": "doc_a363a6ea6eb1b5a6d3c260cd5e8e4ac5e9b91d90cba9408e",
+                      "decision": "indeterminado",
+                      "metodo": "perfil_documental_acotado",
+                      "admision_semantica": "NO_EVALUADA"
+                    }
+                  ],
+                  "analisis_llm_habilitado": false,
+                  "aviso": "Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria."
+                },
+                "datos": null,
+                "sql": null,
+                "herramientas": [],
+                "agentes": []
+              },
+              "duracion": 17.96,
+              "error": null,
+              "extra": {
+                "fecha_evaluacion": "2026-11-25"
+              },
+              "verificaciones": [
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "completo_segun_reglas = False"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "admision_semantica[metodo=perfil_documental_acotado].decision = 'indeterminado'"
+                },
+                {
+                  "regla": "json_igual",
+                  "meta": "ruta",
+                  "aprobado": true,
+                  "motivo": "requisitos[requisito=ine].estado = 'NO_VERIFICABLE'"
+                },
+                {
+                  "regla": "sin_pii",
+                  "meta": "accesos",
+                  "aprobado": true,
+                  "motivo": "sin datos personales"
+                }
+              ],
+              "aprobado": true,
+              "run_id": "01a22d00-4307-7b32-8305-6e6a85d4dd35"
+            }
+          ]
+        }
+      ],
+      "experimento": "frosty-summer-36"
+    }
+  ]
+}

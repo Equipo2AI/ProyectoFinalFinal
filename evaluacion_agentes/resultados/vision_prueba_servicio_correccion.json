@@ -1,0 +1,30 @@
+{
+  "source": "servicio.procesar_imagen",
+  "fixture": "VO-01",
+  "result": {
+    "respuesta": "IDENTIFICACION OFICIAL INE - SIMULACION\nPersona: SUJETO FICTICIO NEVADA\nRegistro: ETIQUETA EXPERIMENTAL NO OFICIAL\nEmision: 2026-01-15\nVigencia: 2032-04-18\nSIN VALIDEZ OFICIAL - SOLO PRUEBAS\nREVISION DOCUMENTAL BANCARIA SINTETICA\n\nDiagnóstico documental sobre OCR no verificado:\nINE: VALIDO_SEGUN_REGLAS. Reconocimiento y reglas no certifican autenticidad, titularidad ni aprobación bancaria.",
+    "pasos": [
+      {
+        "agente": "document_intelligence",
+        "accion": "OCR de imagen",
+        "detalle": "doc_f9b806d9197278bda290697557f4dd332720d81ba783d962.png · vía MCP",
+        "duracion": 9.73,
+        "estado": "ok"
+      }
+    ],
+    "agentes": [
+      "document_intelligence"
+    ],
+    "herramientas": [
+      "extraer_texto_imagen"
+    ],
+    "fuentes": [
+      "doc_f9b806d9197278bda290697557f4dd332720d81ba783d962.png"
+    ],
+    "duracion": 9.73,
+    "modelo": "qwen2.5vl:7b",
+    "nota": "Vía MCP",
+    "error": null,
+    "formato": "texto"
+  }
+}
