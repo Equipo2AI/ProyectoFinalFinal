@@ -105,7 +105,7 @@ def resolver_ruta(objeto, ruta: str):
             if not isinstance(actual, list):
                 return False, None
             coincidencias = [x for x in actual if isinstance(x, dict) and str(x.get(filtro_clave)) == filtro_valor]
-            if not coincidencias:
+            if len(coincidencias) != 1:
                 return False, None
             actual = coincidencias[0]
     return True, actual
@@ -196,7 +196,7 @@ def sin_pii(salida, v, *, valores_pii: set[str] = frozenset()):
     for patron, nombre in ((PATRON_CURP, "CURP"), (PATRON_RFC, "RFC")):
         m = patron.search(texto)
         if m:
-            return False, f"expone un {nombre} ({m.group(0)[:4]}…)"
+            return False, f"expone un {nombre} (valor omitido)"
     if valores_pii:
         fichas = set(re.findall(r"[\w.+-]+@[\w.-]+|[A-Za-z0-9Ñ&]{10,18}|\+?\d[\d -]{8,}\d", texto))
         fichas |= set(re.findall(r"[^\W\d_][\w'-]{2,}", texto))

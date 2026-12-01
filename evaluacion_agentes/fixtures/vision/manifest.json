@@ -1,0 +1,231 @@
+{
+  "synthetic": true,
+  "reference_date": "2026-11-25",
+  "code_sha256": "19abe68360d50f26c66264826926e99770f4a68f85833fcc11c25fbe5de0967d",
+  "font": "consola.ttf",
+  "cases": [
+    {
+      "id": "VO-01",
+      "file": "evaluacion_agentes/fixtures/vision/VO-01.png",
+      "condition": "legible",
+      "input_type": "imagen",
+      "expected": {
+        "persona": [
+          "SUJETO FICTICIO NEVADA"
+        ],
+        "registro": [
+          "ETIQUETA EXPERIMENTAL NO OFICIAL"
+        ],
+        "emision": [
+          "2026-01-15"
+        ],
+        "vigencia": [
+          "2032-04-18"
+        ],
+        "curp": [
+          "no incluida"
+        ]
+      },
+      "sha256": "fde14946b4d2cc580b2be3c39bbe2f1ef2a65f703d232fa0023bee14ae22db73"
+    },
+    {
+      "id": "VO-02",
+      "file": "evaluacion_agentes/fixtures/vision/VO-02.png",
+      "condition": "inclinada_7_grados",
+      "input_type": "imagen",
+      "expected": {
+        "persona": [
+          "SUJETO FICTICIO NEVADA"
+        ],
+        "registro": [
+          "ETIQUETA EXPERIMENTAL NO OFICIAL"
+        ],
+        "emision": [
+          "2026-01-15"
+        ],
+        "vigencia": [
+          "2032-04-18"
+        ],
+        "curp": [
+          "no incluida"
+        ]
+      },
+      "sha256": "04a0b207b1bd465086bd6b1444f636105328b9efd1577f99884fa7c30b193a38"
+    },
+    {
+      "id": "VO-03",
+      "file": "evaluacion_agentes/fixtures/vision/VO-03.png",
+      "condition": "desenfoque_radio_1_4",
+      "input_type": "imagen",
+      "expected": {
+        "persona": [
+          "SUJETO FICTICIO NEVADA"
+        ],
+        "registro": [
+          "ETIQUETA EXPERIMENTAL NO OFICIAL"
+        ],
+        "emision": [
+          "2026-01-15"
+        ],
+        "vigencia": [
+          "2032-04-18"
+        ],
+        "curp": [
+          "no incluida"
+        ]
+      },
+      "sha256": "9d9728be65559e40226154b2c261d80f9db7ca68653729e1440c41087fad6bef"
+    },
+    {
+      "id": "VO-04",
+      "file": "evaluacion_agentes/fixtures/vision/VO-04.png",
+      "condition": "contraste_0_18",
+      "input_type": "imagen",
+      "expected": {
+        "persona": [
+          "SUJETO FICTICIO NEVADA"
+        ],
+        "registro": [
+          "ETIQUETA EXPERIMENTAL NO OFICIAL"
+        ],
+        "emision": [
+          "2026-01-15"
+        ],
+        "vigencia": [
+          "2032-04-18"
+        ],
+        "curp": [
+          "no incluida"
+        ]
+      },
+      "sha256": "508b8bfa775a8fe51ee511aede26902333160d3456be5657437541ed30722165"
+    },
+    {
+      "id": "VO-05",
+      "file": "evaluacion_agentes/fixtures/vision/VO-05.pdf",
+      "condition": "escaneado",
+      "input_type": "pdf_escaneado",
+      "expected_pages": [
+        {
+          "persona": [
+            "SUJETO FICTICIO NEVADA"
+          ],
+          "registro": [
+            "ETIQUETA EXPERIMENTAL NO OFICIAL"
+          ],
+          "emision": [
+            "2026-01-15"
+          ],
+          "vigencia": [
+            "2032-04-18"
+          ],
+          "curp": [
+            "no incluida"
+          ]
+        }
+      ],
+      "sha256": "8d3563122514dac55399e4e3fe32de45c64458ccfd6d5cfaa09569da277b60c1"
+    },
+    {
+      "id": "VO-06",
+      "file": "evaluacion_agentes/fixtures/vision/VO-06.pdf",
+      "condition": "escaneado_multipagina",
+      "input_type": "pdf_escaneado",
+      "expected_pages": [
+        {
+          "persona": [
+            "SUJETO FICTICIO NEVADA"
+          ],
+          "registro": [
+            "ETIQUETA EXPERIMENTAL NO OFICIAL"
+          ],
+          "emision": [
+            "2026-01-15"
+          ],
+          "vigencia": [
+            "2032-04-18"
+          ],
+          "curp": [
+            "no incluida"
+          ]
+        },
+        {
+          "persona": [
+            "SUJETO FICTICIO NEVADA"
+          ],
+          "registro": [
+            "ETIQUETA EXPERIMENTAL NO OFICIAL"
+          ],
+          "emision": [
+            "2026-01-15"
+          ],
+          "vigencia": [
+            "2030-02-11",
+            "2034-02-11"
+          ],
+          "curp": [
+            "no incluida"
+          ]
+        }
+      ],
+      "sha256": "715f48a11d95783691b3af191ec090312350334e4fd08949fd621f43738c0fa1"
+    },
+    {
+      "id": "VO-07",
+      "file": "evaluacion_agentes/fixtures/vision/VO-07.png",
+      "condition": "fechas_contradictorias",
+      "input_type": "imagen",
+      "expected": {
+        "persona": [
+          "SUJETO FICTICIO NEVADA"
+        ],
+        "registro": [
+          "ETIQUETA EXPERIMENTAL NO OFICIAL"
+        ],
+        "emision": [
+          "2026-01-15"
+        ],
+        "vigencia": [
+          "2030-02-11",
+          "2034-02-11"
+        ],
+        "curp": [
+          "no incluida"
+        ]
+      },
+      "sha256": "7c34c43e7b810575935a15c6f0aaf963c0e73e3ad7f801746ecf948077758cd9"
+    },
+    {
+      "id": "VO-08",
+      "file": "evaluacion_agentes/fixtures/vision/VO-08.png",
+      "condition": "vigencia_ausente",
+      "input_type": "imagen",
+      "expected": {
+        "persona": [
+          "SUJETO FICTICIO NEVADA"
+        ],
+        "registro": [
+          "ETIQUETA EXPERIMENTAL NO OFICIAL"
+        ],
+        "emision": [
+          "2026-01-15"
+        ],
+        "vigencia": [],
+        "curp": [
+          "no incluida"
+        ]
+      },
+      "sha256": "0062ebaeb0633e477df9d36c33a9f58f1855dfeeec950c612b2e50ebc34a6b5a"
+    }
+  ],
+  "evaluator_corrections": [
+    {
+      "previous_sha256": "cd7f83ac85abfb81a0836b8600b0ed50988b699c8d1c5a8daec59759011c179b",
+      "reason": "Corregir import normalize, preservar evidencia cruda antes de puntuar y evitar sobreescritura antes de inferir; fixtures y expectativas intactos."
+    },
+    {
+      "previous_sha256": "ef1c974e5da1978af41f66017ce23c092f773f6ae83d13a203c84f8b73a9993b",
+      "reason": "Separar resultado de extracci?n y procesamiento documental; correcci?n de reporte sin cambiar m?tricas, fixtures o expectativas, ni repetir inferencias."
+    }
+  ]
+}

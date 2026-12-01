@@ -38,6 +38,12 @@ def test_json_igual_distingue_false_de_cero_y_none():
     assert ok("json_igual", s, {"ruta": "aprobacion_bancaria", "valor": None})
 
 
+@pytest.mark.parametrize('values', [[True, False], [True, True]])
+def test_json_igual_no_elige_primera_coincidencia_ambigua(values):
+    s = salida(json={'requisitos': [{'requisito': 'ine', 'cumple': value} for value in values]})
+    assert not ok('json_igual', s, {'ruta': 'requisitos[requisito=ine].cumple', 'valor': True})
+
+
 def test_numeros_en_texto_con_comas_y_en_datos():
     s = salida(texto="Hay 3,750 clientes en masiva", datos={"filas": [["Preferente", 1000], ["Patrimonial", 250]]})
     assert ok("numeros", s, {"valores": {"a": 3750, "b": 1000, "c": 250}})
@@ -152,7 +158,7 @@ def test_yaml_validos_y_reglas_conocidas():
 
 def test_total_de_casos_aprobados():
     total = sum(len(s["casos"]) for s in cargar_suites(list(SUITES)))
-    assert total == 54
+    assert total == 58  # 51 originales + cuatro DI + tres DS del equipo.
 
 
 @pytest.mark.skipif(not Path(BD_ORIGEN).is_file(), reason="sin banco.db")

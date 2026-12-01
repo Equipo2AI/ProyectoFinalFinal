@@ -221,8 +221,16 @@ def authenticated(token):
 
 
 def traza_evaluacion():
-    """Traza LangSmith solo en corridas de evaluacion, nunca en sesiones reales."""
-    return os.environ.get('EVAL_TRACING', '').strip().lower() == 'true'
+    """Evaluacion explicita sin documentos privados; nunca exportar su OCR."""
+    if os.environ.get('EVAL_TRACING', '').strip().lower() != 'true':
+        return False
+    try:
+        principal()
+        token = TOKEN.get() or os.environ.get('PROYECTO_AUTH_TOKEN', '')
+        session = _read()['sessions'][hashlib.sha256(token.encode()).hexdigest()]
+        return not bool(session.get('documents'))
+    except (PermissionError, OSError, ValueError, KeyError, TypeError):
+        return False
 
 
 def subprocess_env():

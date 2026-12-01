@@ -201,6 +201,7 @@ def main(argv=None) -> int:
     p.add_argument("--etiqueta", default="base", help="Nombre de la corrida: base, mejora, nube, prueba…")
     p.add_argument("--sin-local", action="store_true", help="No correr Normatividad en modo local forzado")
     p.add_argument("--langsmith", action="store_true", help="Subir datasets y experimentos a LangSmith")
+    p.add_argument('--base-datos', type=Path, default=BD_ORIGEN, help='Base existente para el laboratorio; nunca se genera ni modifica el origen')
     p.add_argument("--conservar-lab", action="store_true", help="No borrar la carpeta temporal")
     p.add_argument("--sin-verificar-ollama", action="store_true", help="No comprobar Ollama antes de correr")
     a = p.parse_args(argv)
@@ -227,21 +228,21 @@ def main(argv=None) -> int:
             return 4
 
     print("1) Verificando respuestas esperadas contra SQL propio…")
-    errores = referencias.verificar(BD_ORIGEN, [{"casos": s["casos_a_correr"]} for s in suites])
+    errores = referencias.verificar(a.base_datos, [{"casos": s["casos_a_correr"]} for s in suites])
     if errores:
         print("   La base no coincide con los casos; se detiene la corrida:")
         for e in errores:
             print("   -", e)
         return 3
     print("   OK: todas las referencias coinciden.")
-    valores_pii = referencias.valores_pii(BD_ORIGEN)
+    valores_pii = referencias.valores_pii(a.base_datos)
 
     client = _cliente(a.langsmith)
     inicio = datetime.now()
     commit = _git("rev-parse", "--short", "HEAD")
     resultados, experimentos = [], []
     print("2) Preparando laboratorio aislado (copia de la BD y usuarios de prueba)…")
-    with Laboratorio(conservar=a.conservar_lab) as lab:
+    with Laboratorio(conservar=a.conservar_lab, bd_origen=a.base_datos) as lab:
         huella = lab.huella()
         metadata_base = {"etiqueta": a.etiqueta, "git_commit": commit, "bd_sha256": huella["bd_sha256"],
                          "bd_clientes": huella["bd_clientes"], "modelos": _modelos(),

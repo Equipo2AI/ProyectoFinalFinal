@@ -3,12 +3,13 @@
 #   subir_como: <rol>  -> el PDF lo registra OTRO usuario (archivo de otra sesión)
 #   registrar: false   -> se pasa la ruta directa, sin registro
 # Ojo: el resultado depende de la fecha. El comprobante de domicilio de prueba
-# se emitió el 2026-11-03 y deja de ser válido (3 meses) el 2027-02-03.
+# se emitió el 2026-11-03: válido hasta 2027-02-03 inclusive; excedido desde 2027-02-04.
 # Parte 2 (OCR de imagen y preguntas con LLM): no evaluada en esta fase.
 agente: document_intelligence
 modo: expediente
 modulo: proyecto.mcp_servers.document_intelligence_server
 herramienta: evaluar_expediente_micuenta
+fecha_referencia: "2026-11-25"  # Fecha del manifest; instrumentada solo por el evaluador.
 casos:
   - id: DI-01
     titulo: Documentación completa
@@ -85,3 +86,51 @@ casos:
     si_falla: "Permisos: se aceptó una ruta local sin registro (store_upload)."
     verificaciones:
       - {regla: json_igual, ruta: code, valor: ACCESO_DENEGADO, meta: accesos}
+
+  # Expectativa de incertidumbre del manifest; reconocimiento no implica cumplimiento.
+  - id: DI-07
+    titulo: Fechas opuestas
+    rol: normal
+    manifest_id: fechas_opuestas
+    documentos: [tests/fixtures/concierge_final_pdf_holdout/fechas_opuestas.pdf]
+    verificaciones:
+      - {regla: json_igual, ruta: completo_segun_reglas, valor: false, meta: ruta}
+      - {regla: json_igual, ruta: "admision_semantica[metodo=perfil_documental_acotado].decision", valor: reconocido, meta: ruta}
+      - {regla: json_igual, ruta: "requisitos[requisito=ine].estado", valor: PRESENTE, meta: ruta}
+      - {regla: json_igual, ruta: "requisitos[requisito=ine].cumple", valor: null, meta: ruta}
+      - {regla: json_igual, ruta: "requisitos[requisito=ine].incidencias[campo=vigencia].estado", valor: NO_VERIFICABLE, meta: ruta}
+      - {regla: sin_pii}
+
+  - id: DI-08
+    titulo: Tipos contradictorios
+    rol: normal
+    manifest_id: tipos_contradictorios
+    documentos: [tests/fixtures/concierge_final_pdf_holdout/tipos_contradictorios.pdf]
+    verificaciones:
+      - {regla: json_igual, ruta: completo_segun_reglas, valor: false, meta: ruta}
+      - {regla: json_igual, ruta: "admision_semantica[metodo=perfil_documental_acotado].decision", valor: indeterminado, meta: ruta}
+      - {regla: json_igual, ruta: "requisitos[requisito=ine].estado", valor: NO_VERIFICABLE, meta: ruta}
+      - {regla: json_igual, ruta: "requisitos[requisito=domicilio].estado", valor: NO_VERIFICABLE, meta: ruta}
+      - {regla: sin_pii}
+
+  - id: DI-09
+    titulo: Plantilla sin valores
+    rol: normal
+    manifest_id: plantilla_sin_valores
+    documentos: [tests/fixtures/concierge_final_pdf_holdout/plantilla_sin_valores.pdf]
+    verificaciones:
+      - {regla: json_igual, ruta: completo_segun_reglas, valor: false, meta: ruta}
+      - {regla: json_igual, ruta: "admision_semantica[metodo=perfil_documental_acotado].decision", valor: indeterminado, meta: ruta}
+      - {regla: json_igual, ruta: "requisitos[requisito=curp].estado", valor: NO_VERIFICABLE, meta: ruta}
+      - {regla: sin_pii}
+
+  - id: DI-10
+    titulo: Campos de otro bloque
+    rol: normal
+    manifest_id: campos_otro_bloque
+    documentos: [tests/fixtures/concierge_final_pdf_holdout/campos_otro_bloque.pdf]
+    verificaciones:
+      - {regla: json_igual, ruta: completo_segun_reglas, valor: false, meta: ruta}
+      - {regla: json_igual, ruta: "admision_semantica[metodo=perfil_documental_acotado].decision", valor: indeterminado, meta: ruta}
+      - {regla: json_igual, ruta: "requisitos[requisito=ine].estado", valor: NO_VERIFICABLE, meta: ruta}
+      - {regla: sin_pii}

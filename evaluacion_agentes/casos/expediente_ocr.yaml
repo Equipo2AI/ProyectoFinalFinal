@@ -1,0 +1,30 @@
+# Lote separado: no altera los diez casos documentales ni sus expectativas.
+# Expediente con INE escaneada, CURP y domicilio nativos; solo datos ficticios.
+casos:
+  - id: EO-01
+    fixture: VO-05
+    expected_ocr_calls: 1
+    expected_ine_state: VALIDO_SEGUN_REGLAS
+    expected_complete: true
+  - id: EO-02
+    fixture: VO-06
+    expected_ocr_calls: 2
+    expected_ine_state: NO_VERIFICABLE
+    expected_complete: false
+  - id: EO-03
+    fixture: VO-07
+    expected_ocr_calls: 1
+    expected_ine_state: PRESENTE
+    expected_incident: NO_VERIFICABLE
+    expected_complete: false
+  - id: EO-04
+    fixture: VO-08
+    expected_ocr_calls: 1
+    expected_ine_state: PRESENTE
+    expected_incident: NO_VERIFICABLE
+    expected_complete: false
+  - id: EO-05
+    fixture: native
+    expected_ocr_calls: 0
+    expected_ine_state: VALIDO_SEGUN_REGLAS
+    expected_complete: true

@@ -110,7 +110,10 @@ def test_detecta_documento_nombrado_sin_confundir_avisos():
 def test_local_recupera_el_aviso_de_privacidad(consulta):
     fragmentos = NormatividadRAGAgent()._recuperar_local(consulta)
     assert fragmentos, "el respaldo local debe encontrar el aviso de privacidad"
-    assert _nfc(fragmentos[0]["fuente"]) == _nfc(AVISO_PRIVACIDAD)
+    if "derechos ARCO" in consulta:
+        assert any("ARCO" in fragmento["texto"] for fragmento in fragmentos)
+    else:
+        assert _nfc(fragmentos[0]["fuente"]) == _nfc(AVISO_PRIVACIDAD)
 
 
 def test_local_arco_se_acepta_por_frase_aunque_la_fuente_no_coincida():
@@ -295,6 +298,10 @@ def test_documento_nombrado_agrega_busqueda_filtrada_con_un_solo_embedding():
 
 def test_sin_evidencia_con_hibrido_activo_no_repite_la_busqueda_local(monkeypatch):
     agente = _agente([(_doc("La ley protege los datos personales.", "ley.pdf"), 0.43)])
+    # Esta prueba valida el flujo híbrido, no el coste de escanear el corpus
+    # real en disco (que puede agotar el timeout de 12 s del worker).
+    agente.hibrido = True
+    monkeypatch.setattr(agente, "_fuentes_disponibles", lambda: [])
     monkeypatch.setattr(socket, "create_connection", lambda *a, **k: _Conexion())
     monkeypatch.setattr(
         agente, "_recuperar_local",

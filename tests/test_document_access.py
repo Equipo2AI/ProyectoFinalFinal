@@ -1269,7 +1269,143 @@ def test_chat_concierge_tipo_ambiguo_no_es_requisito_valido(secured, monkeypatch
     admission.assert_not_called()
 
 
-def test_chat_concierge_lote_desde_servicio_y_sin_archivos(secured, monkeypatch):
+@pytest.mark.parametrize('plan_expediente', [False, True])
+def test_chat_concierge_sin_documentos_orienta_sin_evaluar(secured, monkeypatch, plan_expediente):
+    import streamlit as st
+    from proyecto import servicio
+    from proyecto.orchestration.orquestador import Orquestador
+    from proyecto.agents.document_requirements import requirements_matrix
+    from proyecto.mcp_servers import mcp_client
+    tokens, as_user, extract, embeddings, *_ = secured
+    current = Orquestador(modelo='no-ejecutado', memory=Mock())
+    if plan_expediente:
+        monkeypatch.setattr(current, 'interpretar_apertura', lambda *a, **kw: {
+            'slots': {'intencion_apertura': 'expediente', 'producto': requirements_matrix()['producto'],
+                      'contexto_apertura': {'activa': True, 'producto': requirements_matrix()['producto']}},
+            'aclaracion': {'necesaria': False}})
+    monkeypatch.setattr(st, 'session_state', {'auth_token': tokens['usuario_a']})
+    monkeypatch.setattr(servicio, '_get_orquestador', lambda: current)
+    tool = Mock(side_effect=AssertionError('Sin documentos no debe ejecutarse MCP'))
+    monkeypatch.setattr(mcp_client, 'llamar_herramienta', tool)
+    result = servicio.preguntar_orquestador('¿Mi expediente MiCuenta Banamex está completo?')
+    assert 'no hay documentos registrados' in result['respuesta'].lower()
+    assert 'INE' in result['respuesta'] and 'domicilio' in result['respuesta'] and 'CURP' in result['respuesta']
+    assert current.ultimo_estado_grafo['fuente_estructurada']['id'] == requirements_matrix()['id']
+    assert not result['herramientas']
+    assert current._mensajes[-1].content == result['respuesta']
+    tool.assert_not_called()
+    extract.assert_not_called()
+    embeddings.assert_not_called()
+
+
+def test_backend_concierge_expediente_vacio_conserva_estados(secured):
+    from proyecto.agents.document_requirements import evaluate_case
+    _, as_user, extract, embeddings, *_ = secured
+    with as_user():
+        result = evaluate_case([])
+    rows = {r['requisito']: r for r in result['requisitos']}
+    assert rows['ine']['estado'] == rows['domicilio']['estado'] == 'FALTANTE'
+    assert rows['curp']['estado'] == 'NO_VERIFICABLE' and rows['curp']['aplica'] is None
+    assert rows['rfc']['aplica'] is False and rows['rfc']['estado'] is None
+    assert result['completo_segun_reglas'] is False
+    assert not result['titularidad_verificada'] and result['aprobacion_bancaria'] is None
+    extract.assert_not_called()
+    embeddings.assert_not_called()
+
+
+def test_alcance_explicito_de_expediente_llega_a_mcp(secured, monkeypatch):
+    import streamlit as st
+    from proyecto import servicio
+    from proyecto.orchestration.orquestador import Orquestador
+    from proyecto.agents.document_requirements import evaluate_case
+    from proyecto.mcp_servers import mcp_client
+    tokens, as_user, *_ = secured
+    current = Orquestador(modelo='no-ejecutado', memory=Mock())
+    monkeypatch.setattr(st, 'session_state', {'auth_token': tokens['usuario_a']})
+    monkeypatch.setattr(servicio, '_get_orquestador', lambda: current)
+    calls = []
+    def mcp(module, tool, args):
+        calls.append(list(args['documentos']))
+        return json.dumps(evaluate_case(args['documentos']))
+    monkeypatch.setattr(mcp_client, 'llamar_herramienta', mcp)
+    with as_user():
+        refs = [access.store_upload(TEXT.encode(), '.pdf', name) for name in ['uno.pdf', 'dos.pdf']]
+        current.registrar_adjuntos_chat(refs)
+    result = servicio.preguntar_orquestador('Evalua mi expediente MiCuenta Banamex usando solamente uno.pdf')
+    assert calls == [refs[:1]], result.get('respuesta')
+
+
+@pytest.mark.parametrize('case', ['seleccion', 'con_espacios', 'general', 'comparacion', 'inexistente', 'duplicados', 'seguimiento', 'cambio', 'otra_sesion', 'ruta_no_registrada', 'vacio'])
+def test_alcance_documental_consulta_contexto_y_argumentos(secured, monkeypatch, tmp_path, case):
+    import streamlit as st
+    from proyecto import servicio
+    from proyecto.orchestration.orquestador import Orquestador
+    from proyecto.agents.document_requirements import evaluate_case
+    from proyecto.mcp_servers import mcp_client
+    tokens, as_user, *_ = secured
+    current = Orquestador(modelo='no-ejecutado', memory=Mock())
+    state = {'auth_token': tokens['usuario_a']}
+    monkeypatch.setattr(st, 'session_state', state)
+    monkeypatch.setattr(servicio, '_get_orquestador', lambda: current)
+    calls = []
+    def mcp(module, tool, args):
+        assert tool == 'evaluar_expediente_micuenta'
+        calls.append(list(args['documentos']))
+        return json.dumps(evaluate_case(args['documentos']))
+    monkeypatch.setattr(mcp_client, 'llamar_herramienta', mcp)
+    with as_user():
+        names = ['uno.pdf', 'uno.pdf' if case == 'duplicados' else 'dos.pdf', 'tres.pdf']
+        if case == 'con_espacios':
+            names = ['estado enero.pdf', 'estado febrero.pdf', 'tres.pdf']
+        refs = [] if case == 'vacio' else [access.store_upload(TEXT.encode(), '.pdf', name) for name in names]
+        current.registrar_adjuntos_chat(refs)
+        for ref, name in zip(refs, names):
+            current.registrar_documento(ref, 'texto', 'Contenido autorizado de ' + name, name)
+        current.registrar_intercambio('Consulta anterior', 'Dato anterior de tres.pdf')
+    query = 'Evalua mi expediente MiCuenta Banamex usando solo uno.pdf'
+    if case == 'con_espacios':
+        query = 'Evalua mi expediente MiCuenta Banamex usando solo "estado enero.pdf"'
+    elif case in {'general', 'seguimiento', 'cambio'}:
+        servicio.preguntar_orquestador(query)
+        assert calls[-1] == refs[:1]
+        calls.clear()
+        query = {'general': 'Evalua todo mi expediente MiCuenta Banamex', 'seguimiento': '¿Qué documentos me faltan?',
+                 'cambio': 'Evalua mi expediente MiCuenta Banamex usando solamente dos.pdf'}[case]
+    elif case == 'comparacion':
+        query = 'Evalua y compara los documentos uno.pdf y dos.pdf de MiCuenta Banamex'
+    elif case == 'inexistente':
+        query = 'Evalua mi expediente MiCuenta Banamex usando solo inexistente.pdf'
+    elif case == 'otra_sesion':
+        state['auth_token'] = tokens['usuario_b']
+    elif case == 'ruta_no_registrada':
+        outside = tmp_path / 'uno.pdf'
+        outside.write_text('No registrado', encoding='utf-8')
+        query = f'Evalua mi expediente MiCuenta usando solo "{outside}"'
+    elif case == 'vacio':
+        query = '¿Mi expediente MiCuenta Banamex está completo?'
+    result = servicio.preguntar_orquestador(query)
+    if case in {'inexistente', 'duplicados'}:
+        assert result['code'] == 'ACLARACION_NECESARIA' and not calls
+        servicio.preguntar_orquestador('¿Qué documentos me faltan?')
+        assert not calls  # No reutilizar silenciosamente un alcance anterior.
+    elif case in {'otra_sesion', 'ruta_no_registrada'}:
+        assert 'alcance autorizado' in result['respuesta'] and not calls
+    elif case == 'vacio':
+        assert 'no hay documentos registrados' in result['respuesta'].lower() and not calls
+    else:
+        expected = refs if case == 'general' else refs[:2] if case == 'comparacion' else refs[1:2] if case == 'cambio' else refs[:1]
+        assert calls == [expected]
+        with as_user():
+            assert list(current.documentos_en_alcance()) == expected
+            assert {d['nombre'] for d in current.contexto_conversacional()['documentos']} == {names[refs.index(r)] for r in expected}
+            evidence = current._contexto_documentos(query)
+            history = str(current._historial_para_modelo())
+            for ref, name in zip(refs, names):
+                if ref not in expected:
+                    assert name not in evidence and name not in history and name not in result['respuesta']
+
+
+def test_chat_concierge_lote_desde_servicio_con_archivos(secured, monkeypatch):
     import streamlit as st
     from proyecto import servicio
     from proyecto.orchestration.orquestador import Orquestador
@@ -1287,14 +1423,13 @@ def test_chat_concierge_lote_desde_servicio_y_sin_archivos(secured, monkeypatch)
         return json.dumps(evaluate_case(args['documentos']))
     monkeypatch.setattr(mcp_client, 'llamar_herramienta', mcp)
     with as_user():
-        empty = servicio.preguntar_orquestador('¿Mi expediente MiCuenta Banamex está completo?')
-        assert 'FALTANTE' in empty['respuesta']
-        assert calls == [[]]
         refs = [access.store_upload(TEXT.encode(), '.pdf', name) for name in ['uno.pdf', 'dos.pdf']]
         result = servicio.procesar_adjuntos_chat([(r, n, 'documento') for r,n in zip(refs, ['uno.pdf','dos.pdf'])],
                                               '¿Mis documentos cumplen los requisitos de apertura MiCuenta Banamex?')
         assert calls[-1] == refs
-        assert 'NO_VERIFICABLE' in result['respuesta']
+        rows = {r['requisito']: r for r in orchestrator.ultimo_estado_grafo['expediente']['requisitos']}
+        assert rows['ine']['estado'] == rows['domicilio']['estado'] == 'NO_VERIFICABLE'
+        assert 'verificar' in result['respuesta'].lower()
         assert result['herramientas'] == ['evaluar_expediente_micuenta']
         assert 'document_intelligence' in result['agentes']
         servicio.preguntar_orquestador('¿Mi expediente MiCuenta está completo usando solo uno.pdf?')
@@ -1366,9 +1501,81 @@ def test_concierge_tipo_separado_de_cumplimiento(case, requirement, status, comp
     assert result['aprobacion_bancaria'] is None and not result['titularidad_verificada']
 
 
+@pytest.mark.parametrize('case_id', [
+    'fechas_opuestas', 'tipos_contradictorios', 'plantilla_sin_valores', 'campos_otro_bloque',
+])
+def test_concierge_holdout_dificil_extraccion_y_evaluacion_autorizada(secured, monkeypatch, case_id):
+    """Texto PDF real; no equivale a admisión por embeddings ni a OCR."""
+    from datetime import date
+    from functools import partial
+    from proyecto.agents import document_requirements as requirements
+    root = Path(__file__).parent / 'fixtures/concierge_final_pdf_holdout'
+    manifest = json.loads((root / 'manifest.json').read_text(encoding='utf-8'))
+    case = next(item for item in manifest['cases'] if item['id'] == case_id)
+    assert case['expected'] == 'indeterminado'
+    path = root / Path(case['file']).name
+    original_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+    assert original_hash == case['sha256']
+    monkeypatch.setattr(agent, '_convertir_documento', REAL_CONVERT_DOCUMENT)
+    monkeypatch.setattr(dq, 'extract_pages', REAL_EXTRACT_PAGES)
+    monkeypatch.setattr(requirements, 'evaluate_requirement_metadata', partial(
+        requirements.evaluate_requirement_metadata, today=date.fromisoformat(manifest['date'])))
+    _, as_user, _, _, admission, model = secured
+    admission.side_effect = AssertionError('Esta ruta no utiliza admisión semántica')
+    model.side_effect = AssertionError('No ejecutar inferencia')
+    with as_user():
+        reference = access.store_upload(path.read_bytes(), '.pdf', path.name)
+        _, meta = access.extract_requirement_metadata(reference)
+        _, repeated = access.extract_requirement_metadata(reference)
+        assert meta == repeated and meta['readable'] is True
+        # El manifest exige incertidumbre de admisión, no invalidez del tipo.
+        assert meta['recognition']['sufficient'] is False
+        result = requirements.evaluate_case([reference])
+        assert not result['completo_segun_reglas']
+        assert all(row['estado'] != 'VALIDO_SEGUN_REGLAS' for row in result['requisitos'])
+        if meta['recognition']['type_recognizable']:
+            assert result['admision_semantica'][0]['decision'] == 'reconocido'
+            row = next(row for row in result['requisitos'] if row['requisito'] == meta['type'])
+            assert row['estado'] == 'PRESENTE' and row['cumple'] is None
+            assert {'estado': 'NO_VERIFICABLE', 'campo': 'vigencia'} in row['incidencias']
+        else:
+            assert result['admision_semantica'][0]['decision'] == case['expected']
+            assert all(row['estado'] == 'NO_VERIFICABLE' for row in result['requisitos'] if row['aplica'] is not False)
+    admission.assert_not_called()
+    model.assert_not_called()
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == original_hash
+
+
+@pytest.mark.parametrize('day,complies', [('2027-02-02', True), ('2027-02-03', True), ('2027-02-04', False)])
+def test_concierge_fecha_controlada_comprobante_holdout(day, complies):
+    from datetime import date
+    import pdfplumber
+    from proyecto.agents.document_requirements import requirement_metadata, evaluate_requirement_metadata
+    root = Path(__file__).parent / 'fixtures/concierge_final_pdf_holdout'
+    manifest = json.loads((root / 'manifest.json').read_text(encoding='utf-8'))
+    case = next(item for item in manifest['cases'] if item['id'] == 'domicilio_completo')
+    path = root / Path(case['file']).name
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == case['sha256']
+    with pdfplumber.open(path) as pdf:
+        pages = [{'source': f'Página {i + 1}', 'text': page.extract_text() or ''} for i, page in enumerate(pdf.pages)]
+    meta = requirement_metadata(pages, False)
+    result = evaluate_requirement_metadata([{'documento_id': 'sintetico', 'metadata': meta}], today=date.fromisoformat(day))
+    row = next(row for row in result['requisitos'] if row['requisito'] == 'domicilio')
+    assert row['cumple'] is complies
+    assert row['estado'] == ('VALIDO_SEGUN_REGLAS' if complies else 'PRESENTE')
+    assert row['incidencias'] == ([] if complies else [{'estado': 'ANTIGUEDAD_EXCEDIDA', 'campo': 'emision'}])
+
+
 def test_concierge_expediente_pdf_real_sin_embeddings_y_sesion_ajena(secured, monkeypatch):
     """Registro y permisos reales de prueba; conversión/PDF reales, sin STDIO ni LLM."""
     from proyecto.agents.document_requirements import evaluate_case
+    from proyecto.agents import document_requirements as requirements
+    from datetime import date
+    from functools import partial
+    # Fecha del manifest: no depender del reloj para comprobar este expediente.
+    manifest = json.loads((Path(__file__).parent / 'fixtures/concierge_final_pdf_holdout/manifest.json').read_text(encoding='utf-8'))
+    monkeypatch.setattr(requirements, 'evaluate_requirement_metadata', partial(
+        requirements.evaluate_requirement_metadata, today=date.fromisoformat(manifest['date'])))
     _, as_user, _, _, admission, factory = secured
     monkeypatch.setattr(agent, '_convertir_documento', REAL_CONVERT_DOCUMENT)
     monkeypatch.setattr(dq, 'extract_pages', REAL_EXTRACT_PAGES)
@@ -1540,6 +1747,270 @@ def test_merge_imagen_registrada_y_auditor_ajeno(secured, monkeypatch):
     assert vision.call_count == 1
 
 
+def test_transcripcion_literal_reutiliza_ocr_registrado_sin_replanificar(secured, monkeypatch):
+    import streamlit as st
+    import proyecto.servicio as service
+    from proyecto.orchestration.orquestador import Orquestador
+    tokens, as_user, *_ = secured
+    current = Orquestador(modelo='no-ejecutado', memory=Mock())
+    monkeypatch.setattr(st, 'session_state', {'auth_token': tokens['usuario_a']})
+    monkeypatch.setattr(service, '_get_orquestador', lambda: current)
+    planner = Mock(return_value={'respuesta': 'Proporciona la ruta local de una imagen.', 'herramientas': []})
+    monkeypatch.setattr(service, 'preguntar_orquestador', planner)
+    with as_user():
+        ref = access.store_upload(b'imagen sintetica', '.png', 'imagen.png')
+        path = access.authorize_file(ref)[1]['path']
+    text = CONCIERGE_ID + '\nAdvertencia: extracción incompleta.'
+    result = service._responder_con_archivo('Transcribe literalmente la imagen adjunta.', path,
+        'imagen.png', 'imagen', 'ocr', text, [], ['extraer_texto_imagen'])
+    assert result['respuesta'] == current._documentos[0]['texto']
+    assert 'extracción incompleta' in result['respuesta']
+    planner.assert_not_called()
+    assert current._mensajes[-1].content == result['respuesta']
+
+
+@pytest.mark.parametrize('case', ['seguimiento', 'varias', 'varias_adjuntas', 'otra_sesion', 'ruta_ajena', 'modificado', 'anonimo', 'expirada', 'explicacion', 'pdf', 'pregunta_abierta'])
+def test_transcripcion_temporal_seleccion_y_autorizacion(secured, monkeypatch, case):
+    import streamlit as st
+    import proyecto.servicio as service
+    from proyecto.orchestration.orquestador import Orquestador
+    tokens, as_user, *_ = secured
+    current = Orquestador(modelo='no-ejecutado', memory=Mock())
+    state = {'auth_token': tokens['usuario_a']}
+    monkeypatch.setattr(st, 'session_state', state)
+    monkeypatch.setattr(service, '_get_orquestador', lambda: current)
+    infer = Mock(side_effect=AssertionError('No repetir OCR ni planificar la transcripción'))
+    monkeypatch.setattr(agent, '_vision', infer)
+    monkeypatch.setattr(current, 'interpretar_turno', infer)
+    refs = []
+    with as_user():
+        for name in ['primera.png', 'segunda.png'][:2 if case in {'varias', 'varias_adjuntas'} else 1]:
+            ref = access.store_upload(b'imagen sintetica', '.png', name)
+            current.registrar_documento(ref, 'ocr', CONCIERGE_ID + '\nDocumento: ' + name, name)
+            current.registrar_adjuntos_chat([ref])
+            refs.append(ref)
+        path = access.authorize_file(refs[0])[1]['path']
+        if case == 'varias_adjuntas':
+            current.seleccionar_alcance_documental('Transcribe la imagen adjunta', [refs[-1]])
+    if case == 'otra_sesion':
+        state['auth_token'] = tokens['usuario_b']
+    elif case == 'anonimo':
+        state['auth_token'] = ''
+    elif case == 'ruta_ajena':
+        with as_user('usuario_b'):
+            foreign = access.store_upload(b'ajena', '.png', 'primera.png')
+            path = access.authorize_file(foreign)[1]['path']
+    elif case == 'modificado':
+        Path(path).write_bytes(b'contenido cambiado')
+    elif case == 'expirada':
+        data = auth._read()
+        data['sessions'][hashlib.sha256(tokens['usuario_a'].encode()).hexdigest()]['expires'] = 0
+        auth._write(data)
+    if case in {'explicacion', 'pdf', 'pregunta_abierta'}:
+        with as_user():
+            query = {'explicacion': 'Explica el texto de mi imagen', 'pdf': 'Transcribe literalmente documento.pdf',
+                     'pregunta_abierta': '¿Cuántos movimientos menciona el texto de la imagen?'}[case]
+            assert service._reutilizar_transcripcion_imagen(query, current) is None
+        return
+    query = 'Transcribe literalmente la imagen adjunta'
+    if case == 'ruta_ajena':
+        query = f'Transcribe literalmente "{path}"'
+    result = service.preguntar_orquestador(query)
+    if case in {'otra_sesion', 'ruta_ajena', 'modificado', 'anonimo', 'expirada'}:
+        assert result['error'] is None  # Rechazo esperado, no fallo técnico.
+        assert 'alcance autorizado' in result['respuesta']
+        assert result['herramientas'] == []
+        assert CONCIERGE_ID not in result['respuesta'] and path not in result['respuesta']
+    elif case in {'varias', 'varias_adjuntas'}:
+        assert result['code'] == 'ACLARACION_NECESARIA'
+        assert all(name in result['respuesta'] for name in ['primera.png', 'segunda.png'])
+        assert 'Vigente hasta' not in result['respuesta']
+        result = service.preguntar_orquestador('segunda.png')
+        assert 'Documento: segunda.png' in result['respuesta'] and 'Documento: primera.png' not in result['respuesta']
+    else:
+        assert result['respuesta'] == current._documentos[0]['texto']
+        assert result['herramientas'] == []
+    infer.assert_not_called()
+
+
+def test_registro_imagen_servicio_activa_sesion_y_no_oculta_denegacion(secured, monkeypatch):
+    from proyecto.orchestration.orquestador import Orquestador
+    import streamlit as st
+    import proyecto.servicio as service
+    tokens, as_user, *_ = secured
+    current = Orquestador(modelo='no-ejecutado', memory=Mock())
+    with as_user():
+        ref = access.store_upload(b'imagen sintetica', '.png', 'imagen.png')
+        path = access.authorize_file(ref)[1]['path']
+    monkeypatch.setattr(st, 'session_state', {'auth_token': tokens['usuario_a']})
+    service._registrar_documento_en_orquestador(current, path, 'ocr', CONCIERGE_ID, 'imagen.png')
+    assert current._documentos[0]['doc_id'] == ref
+    assert ref in current._adjuntos_chat
+    monkeypatch.setattr(st, 'session_state', {'auth_token': tokens['usuario_b']})
+    with pytest.raises(PermissionError):
+        service._registrar_documento_en_orquestador(current, path, 'ocr', CONCIERGE_ID, 'imagen.png')
+    monkeypatch.setattr(service, '_get_orquestador', lambda: current)
+    denied = service._responder_con_archivo('Revisa', path, 'imagen.png', 'imagen', 'ocr', CONCIERGE_ID, [], [])
+    assert denied['code'] == 'ACCESO_DENEGADO'
+    assert CONCIERGE_ID not in denied['respuesta'] and path not in denied['respuesta']
+
+
+@pytest.mark.parametrize('suffix,curp_state', [('.pdf', 'FALTANTE'), ('.png', 'NO_VERIFICABLE')])
+def test_evaluacion_general_no_se_reduce_a_ine_por_mencionar_vigencia(secured, monkeypatch, suffix, curp_state):
+    from proyecto.orchestration.orquestador import Orquestador
+    import streamlit as st
+    import proyecto.servicio as service
+    from proyecto.mcp_servers import mcp_client
+    from proyecto.agents.document_requirements import evaluate_case
+    tokens, as_user, *_ = secured
+    current = Orquestador(modelo='no-ejecutado', memory=Mock())
+    monkeypatch.setattr(st, 'session_state', {'auth_token': tokens['usuario_a']})
+    monkeypatch.setattr(service, '_get_orquestador', lambda: current)
+    monkeypatch.setattr(agent, '_vision', Mock(return_value=CONCIERGE_ID))
+    monkeypatch.setattr(mcp_client, 'llamar_herramienta', lambda module, name, args: json.dumps(evaluate_case(args['documentos'])))
+    with as_user():
+        ref = access.store_upload(CONCIERGE_ID.encode(), suffix, 'identificacion' + suffix)
+        path = access.authorize_file(ref)[1]['path']
+    query = 'Evalua este expediente para abrir MiCuenta Banamex. Indica la vigencia de mi identificacion y los documentos faltantes.'
+    result = (service.procesar_imagen_auto(path, query, 'identificacion.png') if suffix == '.png' else
+              service.procesar_adjuntos_chat([(ref, 'identificacion.pdf', 'documento')], query))
+    assert 'falta' in result['respuesta'].lower() and 'domicilio' in result['respuesta'].lower()
+    assert 'curp' in result['respuesta'].lower()
+    requirements = current.ultimo_estado_grafo['expediente']['requisitos']
+    assert next(r for r in requirements if r['requisito'] == 'domicilio')['estado'] == 'FALTANTE'
+    # El lector de imagen conserva la sanitización existente: no inferir la
+    # condición CURP si ese dato ya no es verificable tras proteger el texto.
+    assert next(r for r in requirements if r['requisito'] == 'curp')['estado'] == curp_state
+
+
+def test_expediente_imagen_reutiliza_ocr_autorizado_y_no_admite_cualquier_imagen(secured, monkeypatch):
+    from proyecto.orchestration.orquestador import Orquestador
+    image_agent = agent
+    from proyecto.agents.document_requirements import evaluate_case
+    _, as_user, *_ = secured
+    vision = Mock(return_value=CONCIERGE_ID)
+    monkeypatch.setattr(image_agent, '_vision', vision)
+    current = Orquestador(modelo='no-ejecutado', memory=Mock())
+    with as_user():
+        ref = access.store_upload(b'imagen sintetica', '.png', 'imagen.png')
+        current.registrar_adjuntos_chat([ref])
+        result = evaluate_case([ref, ref])
+        row = next(r for r in result['requisitos'] if r['requisito'] == 'ine')
+        assert row['estado'] == 'VALIDO_SEGUN_REGLAS'
+        assert 'OCR no verificado' in result['aviso'] and not result['titularidad_verificada']
+        vision.assert_called_once()
+        vision.return_value = 'Una cometa en el cielo.'
+        result = evaluate_case([ref])
+        assert all(r.get('cumple') is not True for r in result['requisitos'])
+    with as_user('usuario_b'):
+        with pytest.raises(PermissionError):
+            evaluate_case([ref])
+
+
+@pytest.mark.parametrize('state', ['FALTANTE', 'NO_VERIFICABLE'])
+def test_redaccion_expediente_no_omite_pendientes(state):
+    from proyecto.orchestration.perfil_respuesta import _redaccion_documental_coherente
+    result = {'concierge': {'completo_segun_reglas': False, 'requisitos': [
+        {'requisito': 'ine', 'estado': 'VALIDO_SEGUN_REGLAS', 'aplica': True},
+        {'requisito': 'curp', 'estado': state, 'aplica': None if state == 'NO_VERIFICABLE' else True}]}}
+    assert not _redaccion_documental_coherente('La identificación cumple las comprobaciones.',
+        'La identificación cumple las comprobaciones. No se pudo verificar la CURP.', result)
+
+
+@pytest.mark.parametrize('product_bound', [True, False])
+def test_plan_individual_no_reduce_peticion_explicita_de_expediente(secured, product_bound):
+    from proyecto.orchestration.orquestador import Orquestador
+    _, as_user, *_ = secured
+    current = Orquestador(modelo='no-ejecutado', memory=Mock())
+    query = 'Evalua este expediente para abrir MiCuenta Banamex. Indica la vigencia de mi identificacion y los documentos faltantes.'
+    reading = {'turno': {'acto': 'consulta', 'objetivo': 'documento', 'producto': 'MiCuenta Banamex' if product_bound else None,
+        'requisito': 'ine', 'foco': 'vigencia', 'referencia_clara': product_bound,
+        'necesidades': [{'tipo': 'evaluacion_documental', 'consulta': query}]}}
+    with as_user():
+        ref = access.store_upload(CONCIERGE_ID.encode(), '.pdf', 'identificacion.pdf')
+        current.registrar_adjuntos_chat([ref])
+        current._validar_fuentes_turno(query, reading, current.contexto_conversacional())
+    assert reading['turno']['objetivo'] == 'expediente' and reading['turno']['requisito'] is None
+    assert reading['fuentes'][0]['tipo'] == 'evaluacion_documental'
+
+
+def test_expediente_pdf_escaneado_reutiliza_lector_ocr_una_vez(secured, monkeypatch):
+    """PDF real y registro de sesión; inferencia simulada, sin modelos."""
+    from proyecto.agents import pdf_reader
+    from proyecto.agents.document_requirements import evaluate_case
+    _, as_user, *_ = secured
+    monkeypatch.setenv('DOCUMENT_PDF_MODEL', 'qwen2.5vl:7b')
+    monkeypatch.setattr(agent, '_convertir_documento', REAL_CONVERT_DOCUMENT)
+    monkeypatch.setattr(dq, 'extract_pages', REAL_EXTRACT_PAGES)
+    text = ('IDENTIFICACION OFICIAL INE - SIMULACION\nPersona: SUJETO FICTICIO NEVADA\n'
+            'Registro: ETIQUETA EXPERIMENTAL NO OFICIAL\nEmision: 2026-01-15\n'
+            'Vigencia: 2032-04-18\nCURP: no incluida')
+    ocr = Mock(return_value=text)
+    monkeypatch.setattr(pdf_reader, '_ocr_pagina', ocr)
+    path = Path(__file__).parents[1] / 'evaluacion_agentes/fixtures/vision/VO-05.pdf'
+    with as_user():
+        reference = access.store_upload(path.read_bytes(), '.pdf', path.name)
+        result = evaluate_case([reference, reference])
+    row = next(row for row in result['requisitos'] if row['requisito'] == 'ine')
+    assert row['estado'] == 'VALIDO_SEGUN_REGLAS' and row['cumple'] is True
+    assert not result['titularidad_verificada'] and result['aprobacion_bancaria'] is None
+    assert 'OCR no verificado' in result['aviso'] and 'qwen2.5vl:7b' in result['aviso']
+    assert not result['completo_segun_reglas']  # Reconocer INE no completa el expediente.
+    ocr.assert_called_once()
+
+
+@pytest.mark.parametrize('case', ['contradictorio', 'ausente', 'ilegible', 'limite', 'fallo_tecnico', 'contenido_ajeno', 'nativo'])
+def test_expediente_ocr_seguridad_y_calidad_por_pagina(secured, monkeypatch, case):
+    from proyecto.agents import pdf_reader
+    _, as_user, *_ = secured
+    monkeypatch.setenv('DOCUMENT_PDF_MODEL', 'qwen2.5vl:7b')
+    monkeypatch.setattr(agent, '_convertir_documento', REAL_CONVERT_DOCUMENT)
+    monkeypatch.setattr(dq, 'extract_pages', REAL_EXTRACT_PAGES)
+    text = ('IDENTIFICACION OFICIAL INE - SIMULACION\nPersona: SUJETO FICTICIO\n'
+            'Registro: NO OFICIAL\nVigencia: 2032-04-18\nCURP: no incluida')
+    if case == 'contradictorio':
+        text = text.replace('Vigencia: 2032-04-18', 'Vigencia: 2030-02-11\nVigencia: 2034-02-11')
+    elif case == 'ausente':
+        text = text.replace('Vigencia: 2032-04-18\n', '')
+    elif case == 'ilegible':
+        text = 'No se detectó texto legible.'
+    elif case == 'contenido_ajeno':
+        text += '\nCuenta: 200'  # El archivo propio no acredita acceso a esa cuenta.
+    ocr = Mock(return_value=text)
+    if case in {'fallo_tecnico', 'nativo'}:
+        ocr.side_effect = TimeoutError('fallo técnico de prueba') if case == 'fallo_tecnico' else AssertionError('No usar OCR')
+    monkeypatch.setattr(pdf_reader, '_ocr_pagina', ocr)
+    if case == 'nativo':
+        path = Path(__file__).parent / 'fixtures/concierge_final_pdf_holdout/ine_completa.pdf'
+    else:
+        path = Path(__file__).parents[1] / 'evaluacion_agentes/fixtures/vision' / ('VO-06.pdf' if case == 'limite' else 'VO-05.pdf')
+    if case == 'limite':
+        monkeypatch.setenv('DOCUMENT_PDF_OCR_MAX_PAGES', '1')
+    with as_user():
+        ref = access.store_upload(path.read_bytes(), '.pdf', path.name)
+        result = server.evaluar_expediente_micuenta([ref])
+        # No se guardan transcripciones ni metadatos OCR entre llamadas.
+        entry = access.authorize_file(ref)[1]
+        assert set(entry) == {'path', 'binding', 'name', 'sha256'}
+    if case == 'fallo_tecnico':
+        assert result['code'] == 'ERROR_TECNICO'
+    elif case == 'contenido_ajeno':
+        assert result['code'] == 'ACCESO_DENEGADO'
+    else:
+        assert result['code'] == 'OK'
+        row = next(r for r in result['requisitos'] if r['requisito'] == 'ine')
+        if case in {'contradictorio', 'ausente'}:
+            assert row['estado'] == 'PRESENTE' and row['cumple'] is None
+            assert {'estado': 'NO_VERIFICABLE', 'campo': 'vigencia'} in row['incidencias']
+        elif case == 'nativo':
+            assert row['estado'] == 'VALIDO_SEGUN_REGLAS'
+        else:
+            assert row['estado'] == 'NO_VERIFICABLE'
+        if case == 'limite':
+            assert 'omitted' in result['aviso'] and 'página 2' in result['aviso']
+    assert ocr.call_count == (0 if case == 'nativo' else 1)
+
+
 def test_merge_pdf_directo_exige_registro_y_conserva_modo_paginas(secured, monkeypatch):
     from proyecto.agents import pdf_reader
     _, as_user, *_ = secured
@@ -1551,7 +2022,7 @@ def test_merge_pdf_directo_exige_registro_y_conserva_modo_paginas(secured, monke
     with as_user():
         reference = registered()
         assert 'autorizado' in pdf_reader.pdf_to_markdown(reference, modo='texto', paginas='1-2')
-        assert convert.call_args.args[1:3] == ('texto', '1-2')
+        assert convert.call_args.kwargs == {'modelo': None, 'modo': 'texto', 'paginas': '1-2'}
 
 
 def test_merge_ocr_no_rasteriza_sin_fuente_autorizada(secured, tmp_path):
@@ -2116,3 +2587,34 @@ def test_seguimiento_no_inyecta_consulta_sin_permiso(secured):
         assert result['code'] == 'ACCESO_DENEGADO'
     embeddings.assert_not_called()
     factory.assert_not_called()
+
+
+def test_pr24_trazas_privadas_no_se_activan_por_bandera(secured, monkeypatch):
+    _, as_user, *_ = secured
+    monkeypatch.setenv('EVAL_TRACING', 'true')
+    with as_user():
+        assert auth.traza_evaluacion() is True  # Conservar evaluaciones sin adjuntos.
+        access.store_upload(b'documento sintetico', '.png', 'privado.png')
+        assert auth.traza_evaluacion() is False
+        child = auth.subprocess_env()
+        assert child['LANGSMITH_TRACING'] == child['LANGCHAIN_TRACING_V2'] == 'false'
+
+
+def test_pr24_fallback_imagen_suprime_traza_heredada(secured, monkeypatch):
+    import proyecto.servicio as service
+    from langsmith import tracing_context
+    from langsmith.run_helpers import get_tracing_context
+    import streamlit as st
+    tokens, as_user, *_ = secured
+    monkeypatch.setattr(st, "session_state", {"auth_token": tokens["usuario_a"]})
+    seen = []
+    def invoke(*args, **kwargs):
+        seen.append(get_tracing_context()['enabled'])
+        return CONCIERGE_ID
+    monkeypatch.setattr(service, '_llamar_mcp_document_intelligence', Mock(side_effect=RuntimeError('doble MCP')))
+    monkeypatch.setattr(service, 'ocr_image', Mock(invoke=invoke))
+    with as_user(), tracing_context(enabled=True):
+        ref = access.store_upload(b'imagen sintetica', '.png', 'privado.png')
+        path = access.authorize_file(ref)[1]['path']
+        result = service.procesar_imagen(path, 'ocr')
+    assert not result['error'] and seen == [False]

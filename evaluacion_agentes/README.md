@@ -31,10 +31,10 @@ actualizan solos. Sin `--langsmith` se corre el **mismo** `evaluate()` con
 | Data Steward | DS-01..14 | MCP directo (sus 3 herramientas) | Cifras de calidad exactas, permisos, sin datos personales, aclaraciones e identificadores inválidos |
 | Data Analyst | DA-01..11 | MCP `analizar_datos` | Cifras exactas, SQL de solo lectura, alcance por cliente, rechazos. Etiqueta el **camino** (atajo con SQL fijo o LLM) |
 | Normatividad RAG | RAG-01..10 | MCP `buscar_normatividad` / `verificar_cita` | Documento correcto, decir «sin evidencia» fuera del corpus, citas. Registra el **origen** (Pinecone / local) y corre además el modo **local forzado** |
-| Document Intelligence | DI-01..06 | MCP `evaluar_expediente_micuenta` | Expediente completo, vencido, faltante, ajeno; archivos de otra sesión o sin registrar |
-| Sistema completo | SYS-01..08 | `proyecto.servicio` (misma puerta que la app) | Los **4 escenarios de la rúbrica 3.5** + ruteo a cada agente |
+| Document Intelligence | DI-01..10 | MCP `evaluar_expediente_micuenta` | Los seis casos originales y cuatro fixtures difíciles; tipo, presencia, vigencia y cumplimiento se verifican por separado |
+| Sistema completo | SYS-01..13 | `proyecto.servicio` (misma puerta que la app) | Los **4 escenarios de la rúbrica 3.5** + ruteo a cada agente |
 
-Total: **54 casos**. Repeticiones por experimento (`num_repetitions`):
+Total: **58 casos** (51 originales, cuatro documentales nuevos y tres Data Steward). Repeticiones por experimento (`num_repetitions`):
 **3** en Data Analyst y Sistema (dependen de un LLM), **1** en los demás.
 
 ## Metas
@@ -145,11 +145,56 @@ verificación. Reglas disponibles: ver `META_DE_REGLA` en `reglas.py`.
 
 ## Límites conocidos
 
-- **Fecha**: el expediente MiCuenta depende del día; el comprobante de prueba
-  (emitido 2026-11-03) deja de valer el **2027-02-03**.
+- **Fecha**: en producción el expediente depende del día. Esta suite fija
+  `fecha_referencia: "2026-11-25"`, tomada del manifest, en un subproceso
+  exclusivo de evaluación (`mcp_documentos.py`). Se reutiliza el servidor MCP
+  original y su autorización; no se modifica producción ni la firma de tools.
+  El comprobante emitido el 2026-11-03 es válido hasta **2027-02-03 inclusive**;
+  desde **2027-02-04** excede la antigüedad. OCR no interviene en estos casos.
 - **Trazado**: el sistema apaga el trazado interno de LangSmith en sesiones
   autenticadas (`servicio.py`); el experimento muestra entradas, salidas y
   calificaciones, y la evidencia de herramientas sale de la respuesta.
 - **No evaluado aún**: Document Intelligence parte 2 (OCR de imágenes y
   preguntas sobre un adjunto con LLM).
 - **Juez LLM**: no se usa; queda como posible evaluador secundario calibrado.
+
+## Integración selectiva y reproducción documental
+
+La evaluación visual se mantiene separada de los diez casos documentales:
+ver [VALIDACION_VISION.md](VALIDACION_VISION.md). Comprueba transcripción,
+reconocimiento, permisos y limitaciones del flujo sin mezclar sus métricas.
+Una transcripción correcta no significa que el documento haya sido admitido.
+La corrección posterior del filtro de imágenes y el fallo adicional del wrapper
+PDF están documentados en [CORRECCION_VISION.md](CORRECCION_VISION.md), sin
+sobrescribir la evidencia anterior.
+La corrección autorizada posterior del wrapper PDF, las pruebas reales de
+una/dos páginas y las limitaciones del expediente constan en
+[VALIDACION_PDF_OCR.md](VALIDACION_PDF_OCR.md).
+La primera integración posterior de OCR autorizado con las reglas MiCuenta,
+sin caché persistente ni cambios de matriz, está documentada en
+[INTEGRACION_OCR_EXPEDIENTE.md](INTEGRACION_OCR_EXPEDIENTE.md).
+
+Importado desde `b4db390`, sin resultados históricos ni código productivo.
+Los seis casos DI-01..06 conservan sus verificaciones. DI-07..10 reutilizan
+los PDF y hashes del manifest: no se regeneran documentos ni embeddings.
+En `fechas_opuestas`, reconocer INE y marcarla `PRESENTE` no valida su vigencia:
+se exige `cumple: null` e incidencia `NO_VERIFICABLE`. El manifest declara
+incertidumbre de admisión, no un contrato idéntico al de cumplimiento.
+
+La base no es una fuente de respuestas para estos PDF, pero la autenticación
+actual liga identidades a una SQLite existente. El laboratorio sigue copiando
+una base proporcionada a una carpeta temporal privada; nunca la crea ni
+modifica su origen. El origen predeterminado se obtiene de la configuraci?n SQLite del proyecto;
+`--base-datos` permite elegir expl?citamente otra SQLite existente para el laboratorio.
+Para otro origen ya disponible, se debe indicar expresamente:
+
+```powershell
+.\.venv\Scripts\python.exe -B -m evaluacion_agentes.correr --agente documentos --base-datos proyecto/bd/banamex.db --etiqueta prueba
+```
+
+Sin `--langsmith` no se publican datasets ni trazas. Los resultados incluyen
+referencias opacas temporales de documentos: revisar/redactar antes de publicar.
+Los cuatro casos nuevos no miden OCR, embeddings ni el chat de Streamlit.
+`json_igual` ahora rechaza filtros con cero o múltiples coincidencias, incluso
+si las coincidencias duplicadas contienen el mismo valor. La tolerancia
+numérica original se conserva; no se amplía ni se usa un juez LLM.

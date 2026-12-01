@@ -100,8 +100,9 @@ def sha256_archivo(ruta: Path) -> str:
 class Laboratorio:
     """Prepara, entrega sesiones por rol y limpia el entorno de evaluación."""
 
-    def __init__(self, conservar: bool = False):
+    def __init__(self, conservar: bool = False, bd_origen: Path | None = None):
         self.conservar = conservar
+        self.bd_origen = Path(bd_origen) if bd_origen is not None else BD_ORIGEN
         self.carpeta: Path | None = None
         self.bd: Path | None = None
         self._claves: dict[str, str] = {}
@@ -109,12 +110,12 @@ class Laboratorio:
 
     # ------------------------------------------------------------ montaje
     def preparar(self) -> "Laboratorio":
-        if not BD_ORIGEN.is_file():
-            raise FileNotFoundError(f"No existe la base de evaluación: {BD_ORIGEN}")
+        if not self.bd_origen.is_file():
+            raise FileNotFoundError(f"No existe la base de evaluación: {self.bd_origen}")
         self.carpeta = Path(tempfile.mkdtemp(prefix="eval_agentes_"))
         self.bd = self.carpeta / "banco.db"
-        shutil.copy2(BD_ORIGEN, self.bd)
-        if sha256_archivo(self.bd) != sha256_archivo(BD_ORIGEN):
+        shutil.copy2(self.bd_origen, self.bd)
+        if sha256_archivo(self.bd) != sha256_archivo(self.bd_origen):
             raise RuntimeError("La copia de la base no es idéntica al original.")
 
         self._fijar_env({
@@ -196,11 +197,11 @@ class Laboratorio:
     def huella(self) -> dict:
         import sqlite3
 
-        with sqlite3.connect(BD_ORIGEN.resolve().as_uri() + "?mode=ro", uri=True) as c:
+        with sqlite3.connect(self.bd_origen.resolve().as_uri() + "?mode=ro", uri=True) as c:
             clientes = c.execute("SELECT COUNT(*) FROM dim_cliente").fetchone()[0]
         return {
-            "bd_original": str(BD_ORIGEN.relative_to(RAIZ_REPO)).replace("\\", "/"),
-            "bd_sha256": sha256_archivo(BD_ORIGEN),
+            "bd_original": self.bd_origen.name,
+            "bd_sha256": sha256_archivo(self.bd_origen),
             "bd_clientes": clientes,
         }
 

@@ -1054,6 +1054,7 @@ class NormatividadRAGAgent:
             return "## Evidencia normativa recuperada\n\n" + evidence
 
         clave = (consulta or "").strip()
+
         if mode == "pinecone":
             # La búsqueda híbrida ya revisó el corpus local con el mismo
             # filtro: repetirlo solo agregaría latencia.

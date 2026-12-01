@@ -325,6 +325,8 @@ def _redaccion_documental_coherente(texto: str, hechos: str, resultados: dict) -
         clauses = [s for s in re.split(r'[.!?\n]+', value) if re.search(patterns[row['requisito']], s)]
         if len(rows) == 1:
             clauses = [value]
+        if not clauses and row.get('aplica') is not False and row.get('estado') in {'FALTANTE', 'NO_VERIFICABLE'}:
+            return False  # Una reformulación no puede ocultar pendientes del expediente.
         expired = any(i.get('estado') == 'VENCIDO' for i in row.get('incidencias', []))
         for clause in clauses:
             negated_expiry = re.search(r'\bno\b(?:\s+\w+){0,4}\s+(?:vencid|caducad|expirad)\w*', clause)

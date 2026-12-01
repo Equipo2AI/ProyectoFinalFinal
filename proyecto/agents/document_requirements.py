@@ -310,8 +310,15 @@ def evaluate_case(references):
         authorize_file(reference)
     documents = []
     admissions = []
+    extraction_notes = []
     for reference in references:
         identifier, meta = extract_requirement_metadata(reference)
+        origins = meta.get('_extraction_provenance', {}).get('pages', [])
+        for origin in origins:
+            if origin['method'] == 'ocr' or origin['status'] != 'ok':
+                extraction_notes.append(f"Documento {len(documents) + 1}, página {origin['page']}: "
+                                        f"{origin['method']}, estado {origin['status']}, "
+                                        f"modelo {origin.get('model') or 'no aplica'}; OCR no verificado.")
         recognized = meta.get('recognition', {}).get('type_recognizable', False)
         admissions.append({'documento_id': identifier, 'decision': 'reconocido' if recognized else 'indeterminado',
                            'metodo': 'perfil_documental_acotado', 'admision_semantica': 'NO_EVALUADA'})
@@ -320,6 +327,9 @@ def evaluate_case(references):
         documents.append({'documento_id': identifier, 'metadata': meta})
     result = evaluate_requirement_metadata(documents)
     result['admision_semantica'] = admissions
+    if extraction_notes:
+        # Campo existente: no se altera el esquema público de la herramienta.
+        result['aviso'] += ' Procedencia de extracción: ' + ' '.join(extraction_notes)
     for reference in references:
         authorize_file(reference)
     return result

@@ -112,6 +112,11 @@ def ejecutar_expediente(lab: Laboratorio, suite: dict, caso: dict) -> dict:
     documentos = caso.get("documentos") or []
 
     def evaluar(refs):
+        if suite.get('fecha_referencia'):
+            from datetime import date
+            day = date.fromisoformat(str(suite['fecha_referencia'])).isoformat()
+            return llamar_herramienta('evaluacion_agentes.mcp_documentos', suite['herramienta'],
+                                     {'documentos': refs}, env={'EVALUACION_FECHA_DOCUMENTAL': day})
         return llamar_herramienta(suite["modulo"], suite["herramienta"], {"documentos": refs})
 
     def llamar():

@@ -32,7 +32,7 @@ from proyecto.agents.document_intelligence_agent import (
     document_to_markdown,
     ocr_image,
 )
-from proyecto.agents.document_relevance import es_rechazo, filtrar_documento
+from proyecto.agents.document_relevance import es_rechazo, filtrar_documento, filtrar_imagen_documental
 from proyecto.guardrails import limpiar_base64, redactar_pii
 from proyecto.security.file_access import authorize_file_access
 
@@ -283,16 +283,17 @@ def procesar_imagen(ruta: str, operacion: str = "ocr") -> Respuesta:
     except Exception as exc:  # noqa: BLE001 - se intenta el respaldo local
         try:
             token = _token_actual()
-            if token:
-                from proyecto.security.local_auth import authenticated
-
-                with authenticated(token):
+            from langsmith import tracing_context
+            with tracing_context(enabled=False):
+                if token:
+                    from proyecto.security.local_auth import authenticated
+                    with authenticated(token):
+                        texto = herramienta_local.invoke({"image_path": str(ruta_path)})
+                else:
                     texto = herramienta_local.invoke({"image_path": str(ruta_path)})
-            else:
-                texto = herramienta_local.invoke({"image_path": str(ruta_path)})
             # El servidor MCP ya filtra por relevancia; el respaldo local
             # debe aplicar el mismo filtro.
-            texto = filtrar_documento(texto, ruta_path.name, modo="rules")
+            texto = filtrar_imagen_documental(texto, ruta_path.name)
             via = f"Fallback local ({type(exc).__name__})"
         except Exception as exc_local:  # noqa: BLE001
             texto = (
@@ -304,7 +305,7 @@ def procesar_imagen(ruta: str, operacion: str = "ocr") -> Respuesta:
 
     if texto.startswith("No se pudo procesar la imagen:"):
         error = texto
-    rechazado = es_rechazo(texto)
+    rechazado = es_rechazo(texto) or texto.lstrip().startswith('NO_VERIFICABLE:')
 
     duracion = round(time.perf_counter() - inicio, 2)
     return {
@@ -784,10 +785,11 @@ def _registrar_documento_en_orquestador(
     texto: str,
     nombre: str | None = None,
 ) -> None:
-    try:
+    from proyecto.security.local_auth import authenticated
+    with authenticated(_token_actual()):
         orquestador.registrar_documento(ruta, operacion, texto, nombre)
-    except Exception:  # noqa: BLE001 - la traza no debe romper la respuesta
-        pass
+        if Path(ruta).suffix.lower() in EXTENSIONES_IMAGEN:
+            orquestador.registrar_adjuntos_chat([ruta])
 
 
 def _identidad_documental(consulta: str = "") -> tuple[str, str]:
@@ -907,6 +909,82 @@ def _respuesta_rechazo(
     }
 
 
+def _reutilizar_transcripcion_imagen(consulta, current, referencia=None):
+    """Solo OCR de esta sesión ya registrado; no lee ni crea otra caché."""
+    from proyecto.orchestration.perfil_respuesta import _PIDE_INTERPRETACION
+    from proyecto.security.document_access import authorize_file, authorize_content, binding
+    from proyecto.security.local_auth import principal
+    from proyecto.agents.document_questions import _sanitize
+    from proyecto.agents.document_intelligence_agent import _extraer_ruta_imagen, _extraer_ruta_documento
+    text = _normalizar(consulta)
+    if _extraer_ruta_documento(consulta) or re.search(r'\bpdf\b', text):
+        return None  # Una imagen anterior no sustituye al PDF solicitado.
+    literal = (_operacion_explicita(consulta) == 'ocr' and not _PIDE_INTERPRETACION.search(text)
+               and re.search(r'\b(?:transcrib\w*|transcrip\w*|ocr)\b|\bextrae\w*\b.{0,35}\btexto\b|\btexto\s+(?:literal|completo|integro)\b', text))
+    pending = getattr(current, '_aclaracion_pendiente', None) or {}
+    pending = pending if pending.get('tipo') == 'transcripcion_imagen' else {}
+    if referencia:
+        current.seleccionar_alcance_documental(consulta, [referencia])
+    names = current.documentos_en_alcance()
+    if not referencia and not (getattr(current, '_alcance_documental', None) or {}).get('explicito'):
+        names = getattr(current, '_adjuntos_chat', {})  # No elegir la última imagen implícitamente.
+    named = {ref for ref, name in names.items() if re.search(
+        r'(?<![\w.-])' + re.escape(_normalizar(name)) + r'(?![\w.-])', text)}
+    if not literal and not (pending and named and not _PIDE_INTERPRETACION.search(text)):
+        return None
+    scope = binding()
+    if current._document_scope not in (None, scope) or pending and pending['binding'] != scope:
+        raise PermissionError('Contexto documental de otra sesión.')
+    for requested in re.findall(r'\bdoc_[0-9a-f]{48}\b', consulta):
+        authorize_file(requested)
+        if requested not in names:
+            raise PermissionError('Referencia fuera de la conversación.')
+    candidates = {}
+    for ref, name in names.items():
+        _, entry = authorize_file(ref)
+        if Path(entry['path']).suffix.lower() in EXTENSIONES_IMAGEN:
+            candidates[ref] = name.replace('\n', ' ').replace('\r', ' ')
+    if referencia:
+        selected = {authorize_file(referencia)[0]}
+        if not selected <= candidates.keys():
+            raise PermissionError('Imagen fuera de la conversación.')
+    else:
+        selected = named & candidates.keys()
+        requested_path = _extraer_ruta_imagen(consulta)
+        if requested_path and any(separator in requested_path for separator in ('/', '\\')):
+            ref, _ = authorize_file(requested_path)
+            if ref not in candidates:
+                raise PermissionError('Imagen fuera de la conversación.')
+            selected = {ref}
+        if not selected and requested_path:
+            ref, _ = authorize_file(requested_path)
+            selected = {ref} & candidates.keys()
+        if not selected and not requested_path and len(candidates) == 1:
+            selected = set(candidates)
+    if not candidates:
+        return None
+    if len(selected) != 1:
+        message = '¿Qué imagen deseas transcribir? Indica el nombre del archivo:\n' + '\n'.join(
+            '- ' + name for name in candidates.values())
+        current._aclaracion_pendiente = {'tipo': 'transcripcion_imagen', 'binding': scope}
+        current.registrar_intercambio(consulta, message)
+        return {'respuesta': message, 'code': 'ACLARACION_NECESARIA', 'herramientas': [], 'error': None}
+    ref = next(iter(selected))
+    records = [d for d in current._documentos if d['doc_id'] == ref and d['operacion'] == 'ocr' and d['scope'] == scope]
+    if len(records) != 1:
+        return {'respuesta': 'Esa imagen no tiene una transcripción reutilizable. Vuelve a adjuntarla para extraer su texto.',
+                'code': 'SIN_EVIDENCIA', 'herramientas': [], 'error': None}
+    authorize_file(ref)
+    authorize_content(records[0]['texto'])
+    answer = _sanitize(records[0]['texto'], principal()['permissions'])
+    authorize_file(ref)
+    current._aclaracion_pendiente = None
+    current.registrar_intercambio(consulta, answer)
+    return {'respuesta': answer, 'code': 'OK', 'formato': 'texto', 'fuentes': [candidates[ref]],
+            'herramientas': [], 'agentes': ['document_intelligence'], 'error': None,
+            'nota': 'Transcripción OCR de esta sesión; no certifica autenticidad ni aprobación bancaria.'}
+
+
 def _responder_con_archivo(
     consulta: str,
     ruta: str,
@@ -923,21 +1001,35 @@ def _responder_con_archivo(
         resultado["pasos"] = pasos_previos + resultado.get("pasos", [])
         resultado["herramientas"] = herramientas + resultado.get("herramientas", [])
         return resultado
+    if texto.lstrip().startswith('NO_VERIFICABLE:'):
+        return {'respuesta': texto, 'code': 'NO_VERIFICABLE', 'fuentes': [etiqueta],
+                'agentes': ['document_intelligence'], 'herramientas': herramientas,
+                'pasos': pasos_previos, 'error': None}
     if es_rechazo(texto):
         return _respuesta_rechazo(
             consulta, ruta, etiqueta, texto, pasos_previos, herramientas
         )
 
     try:
+        current = _get_orquestador()
         _registrar_documento_en_orquestador(
-            _get_orquestador(),
+            current,
             ruta,
             operacion,
             texto,
             etiqueta,
         )
-    except Exception:  # noqa: BLE001 - el subagente ya procesó el archivo
-        pass
+        if tipo == 'imagen' and operacion == 'ocr':
+            from proyecto.security.local_auth import authenticated
+            with authenticated(_token_actual()):
+                reused = _reutilizar_transcripcion_imagen(consulta, current, ruta)
+            if reused is not None:
+                reused['pasos'] = pasos_previos
+                reused['herramientas'] = herramientas
+                return reused
+    except PermissionError:
+        return {'respuesta': 'Acceso denegado al documento de esta sesión. Inicia sesión y vuelve a adjuntarlo.',
+                'code': 'ACCESO_DENEGADO', 'error': 'autorizacion_denegada', 'herramientas': []}
 
     instruccion = (consulta or "").strip()
     if not instruccion:
@@ -997,8 +1089,11 @@ def procesar_adjuntos_chat(archivos: list[tuple[str, str, str]], consulta: str) 
         with authenticated(token):
             orquestador = _get_orquestador()
             orquestador.registrar_adjuntos_chat([ref for ref, _, _ in archivos])
+            clarification = orquestador.seleccionar_alcance_documental(consulta, [ref for ref, _, _ in archivos])
+            if clarification:
+                return {'respuesta': clarification, 'code': 'ACLARACION_NECESARIA', 'herramientas': [], 'error': None}
             intent = orquestador.interpretar_apertura(consulta).get('slots', {}).get('intencion_apertura')
-            if len(archivos) == 1:
+            if len(archivos) == 1 and intent != 'expediente':
                 individual = _evaluar_consulta_documental_concierge(archivos[0][0], consulta)
                 if individual is not None:
                     return individual
@@ -1105,16 +1200,27 @@ def preguntar_orquestador(
         with authenticated(token):
             current = _get_orquestador()
             current._usar_documentos = st.session_state.get('usar_documento', True)
+            clarification = current.seleccionar_alcance_documental(consulta, documentos_adjuntos)
+            if clarification:
+                current.registrar_intercambio(consulta, clarification)
+                return {'respuesta': clarification, 'code': 'ACLARACION_NECESARIA', 'herramientas': [], 'error': None}
+            if not documentos_adjuntos:
+                reused = _reutilizar_transcripcion_imagen(consulta, current)
+                if reused is not None:
+                    return reused
             active = st.session_state.get('documento_consultable')
-            if active:
+            if active and (not getattr(current, '_alcance_documental', None) or active['index']['document_id'] in current.documentos_en_alcance()):
                 if active.get('owner') != owner:
                     raise PermissionError('Documento de otra sesión.')
                 current.registrar_contexto_consultable(active['index'])
             selection_pending = (current.es_respuesta_version(consulta)
                                  and not documentos_adjuntos and principal()['role'] == 'normal')
-            attached = getattr(current, '_adjuntos_chat', {})
+            attached = current.documentos_en_alcance()
+            lectura_turno = None if selection_pending else current.interpretar_turno(consulta)
+            turn = (lectura_turno or {}).get('turno', {})
+            intent = current.interpretar_apertura(consulta, lectura_turno).get('slots', {}).get('intencion_apertura')
             target = _requisito_documental_solicitado(consulta, getattr(current, '_ultimo_requisito_seleccionado', None))
-            if attached and not selection_pending and principal()['role'] == 'normal' and target:
+            if attached and not selection_pending and principal()['role'] == 'normal' and target and intent != 'expediente':
                 for ref in attached:
                     authorize_file(ref)
                 selected = [ref for ref, name in attached.items() if name.casefold() in consulta.casefold()]
@@ -1136,9 +1242,6 @@ def preguntar_orquestador(
                         'code': 'ACLARACION_NECESARIA', 'herramientas': []}
             if not selection_pending:
                 _identidad_documental(consulta)
-            lectura_turno = None if selection_pending else current.interpretar_turno(consulta)
-            turn = (lectura_turno or {}).get('turno', {})
-            intent = current.interpretar_apertura(consulta, lectura_turno).get('slots', {}).get('intencion_apertura')
             if turn.get('objetivo') == 'documento' and turn.get('requisito') and attached:
                 target = turn['requisito']
                 choice = getattr(current, '_expediente_selecciones', {}).get(target, {}).get('elegida')
@@ -1159,7 +1262,8 @@ def preguntar_orquestador(
                 result = _consultar_contextos_registrados(current, consulta, lectura_turno, owner)
                 if result is not None:
                     return result
-        attached = getattr(current, '_adjuntos_chat', {})
+        with authenticated(token):
+            attached = current.documentos_en_alcance()
         if route_document and attached and not selection_pending and not documentos_adjuntos and not intent and not external_request(consulta) and re.search(
                 r'document|archivo|adjunt|\bpdf\b|saldo|cargos|movimientos|vigen|curp|identificaci[oó]n|\bine\b', consulta, re.I):
             from proyecto.security.local_auth import authenticated
@@ -1180,6 +1284,7 @@ def preguntar_orquestador(
                 return {'respuesta': 'Hay varios PDF en esta conversación. Indica el nombre del documento que deseas consultar, o pide evaluar el expediente MiCuenta completo.',
                         'code': 'ACLARACION_NECESARIA', 'herramientas': []}
         if (st.session_state.get("documento_consultable")
+                and (not getattr(current, '_alcance_documental', None) or st.session_state['documento_consultable']['index']['document_id'] in attached)
                 and not selection_pending
                 and not documentos_adjuntos
                 and not intent
@@ -1563,6 +1668,32 @@ def procesar_imagen_auto(
     if indicacion.casefold() in _CONSULTAS_IMAGEN_GENERICAS:
         return _preguntar_operacion_imagen(ruta_path, etiqueta)
 
+    # La evaluación del expediente consume referencias, no una transcripción
+    # del cliente. El backend vuelve a autorizar y reconocer cada imagen.
+    from proyecto.security.local_auth import authenticated, principal
+    try:
+        _, token = _identidad_documental()
+        with authenticated(token):
+            current = _get_orquestador()
+            if principal()['role'] == 'normal':
+                current.registrar_adjuntos_chat([str(ruta_path)])
+                clarification = current.seleccionar_alcance_documental(indicacion, [str(ruta_path)])
+                if clarification:
+                    return {'respuesta': clarification, 'code': 'ACLARACION_NECESARIA', 'herramientas': [], 'error': None}
+                from proyecto.security.document_access import authorize_file
+                if authorize_file(str(ruta_path))[0] not in current.documentos_en_alcance():
+                    return {'respuesta': 'El adjunto no coincide con el archivo solicitado. Confirma qué documento deseas utilizar.',
+                            'code': 'ACLARACION_NECESARIA', 'herramientas': [], 'error': None}
+                intent = current.interpretar_apertura(indicacion).get('slots', {}).get('intencion_apertura')
+                if intent == 'expediente':
+                    return preguntar_orquestador(indicacion, documentos_adjuntos=[str(ruta_path)])
+                individual = _evaluar_consulta_documental_concierge(str(ruta_path), indicacion)
+                if individual is not None:
+                    return individual
+    except PermissionError:
+        return {'respuesta': 'Acceso denegado al documento de esta sesión. Inicia sesión y vuelve a adjuntarlo.',
+                'code': 'ACCESO_DENEGADO', 'error': 'autorizacion_denegada', 'herramientas': []}
+
     # Instrucciones inequívocas ("extrae el texto", "descríbela") se resuelven
     # directo por MCP. Así el chat recibe el OCR completo y no un resumen del
     # LLM, y el texto queda disponible para la siguiente consulta.
@@ -1605,6 +1736,9 @@ def procesar_imagen_auto(
     resultado = preguntar_orquestador(prompt)
     if resultado.get("error"):
         alterno = procesar_imagen(str(ruta_path), "ocr")
+        if str(alterno.get('respuesta') or '').lstrip().startswith('NO_VERIFICABLE:'):
+            return _responder_con_archivo(indicacion, str(ruta_path), etiqueta, 'imagen', 'ocr',
+                alterno['respuesta'], alterno.get('pasos') or [], alterno.get('herramientas') or [])
         if es_rechazo(alterno.get("respuesta")):
             return _respuesta_rechazo(
                 indicacion,
@@ -1623,8 +1757,9 @@ def procesar_imagen_auto(
                     str(alterno.get("respuesta") or ""),
                     etiqueta,
                 )
-            except Exception:  # noqa: BLE001
-                pass
+            except PermissionError:
+                return {'respuesta': 'Acceso denegado al documento de esta sesión. Inicia sesión y vuelve a adjuntarlo.',
+                        'code': 'ACCESO_DENEGADO', 'error': 'autorizacion_denegada', 'herramientas': []}
         alterno["pasos"] = [
             {
                 "agente": "orquestador",
@@ -1642,6 +1777,9 @@ def procesar_imagen_auto(
     # rechazo y no se guarda nada en el contexto documental.
     for herramienta in resultado.get("resultados") or []:
         salida = str(herramienta.get("salida") or "")
+        if salida.lstrip().startswith('NO_VERIFICABLE:'):
+            return _responder_con_archivo(indicacion, str(ruta_path), etiqueta, 'imagen', 'ocr',
+                salida, resultado.get('pasos') or [], resultado.get('herramientas') or [])
         if es_rechazo(salida):
             return _respuesta_rechazo(
                 indicacion,
@@ -1660,21 +1798,17 @@ def procesar_imagen_auto(
         if herramienta.get("estado") == "error" or not salida:
             continue
         if nombre_tool == "mcp_extraer_texto_imagen":
-            _registrar_documento_en_orquestador(
-                _get_orquestador(),
-                str(ruta_path),
-                "ocr",
-                salida,
-                etiqueta,
-            )
+            try:
+                _registrar_documento_en_orquestador(_get_orquestador(), str(ruta_path), "ocr", salida, etiqueta)
+            except PermissionError:
+                return {'respuesta': 'Acceso denegado al documento de esta sesión.', 'code': 'ACCESO_DENEGADO',
+                        'error': 'autorizacion_denegada', 'herramientas': []}
         elif nombre_tool == "mcp_describir_imagen":
-            _registrar_documento_en_orquestador(
-                _get_orquestador(),
-                str(ruta_path),
-                "descripcion",
-                salida,
-                etiqueta,
-            )
+            try:
+                _registrar_documento_en_orquestador(_get_orquestador(), str(ruta_path), "descripcion", salida, etiqueta)
+            except PermissionError:
+                return {'respuesta': 'Acceso denegado al documento de esta sesión.', 'code': 'ACCESO_DENEGADO',
+                        'error': 'autorizacion_denegada', 'herramientas': []}
 
     resultado["formato"] = "markdown"
     modelo_orquestador = resultado.get("modelo")
