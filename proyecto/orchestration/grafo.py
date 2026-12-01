@@ -88,7 +88,7 @@ _RE_TABLA = re.compile(
 _RE_METADATA = re.compile(
     r"\b(?:tabla|tablas|columna|columnas|esquema|estructura|metadatos?|"
     r"filas?|registros|faltantes?|nulos?|duplicad\w*|repetid\w*|"
-    r"negativos?|calidad|relacion\w*|foreign\s+keys?)\b",
+    r"negativos?|calidad|incomplet\w*|relacion\w*|foreign\s+keys?)\b",
     re.IGNORECASE,
 )
 _RE_ANALITICA = re.compile(
@@ -113,8 +113,16 @@ _RE_CONECTOR_MULTI = re.compile(
 )
 _RE_CALIDAD = re.compile(
     r"\b(?:duplicad\w*|repetid\w*|faltantes?|nulos?|negativos?|calidad|"
-    r"problemas?|inconsistencias?)\b",
+    r"incomplet\w*|problemas?|inconsistencias?)\b",
     re.IGNORECASE,
+)
+# Tema → tabla cruda con hallazgos de calidad, para preguntas que no nombran la
+# tabla («duplicados en clientes», «calidad de los saldos»). Solo se usa en
+# revisiones de calidad (SYS-04a/b/c, evaluación mejora-agentes).
+_TABLA_POR_TEMA = (
+    (re.compile(r"\bclientes?\b"), "raw_clientes"),
+    (re.compile(r"\bsaldos?\b"), "raw_saldos"),
+    (re.compile(r"\b(?:transacciones?|movimientos?)\b"), "raw_transacciones"),
 )
 _RE_KYC_AML = re.compile(
     r"\b(?:kyc|aml|lavado(?:\s+de\s+dinero)?|prevencion\s+de\s+lavado)\b",
@@ -1463,8 +1471,12 @@ def _nodo_data_steward(estado: EstadoGrafo) -> dict:
             "errores": [],
         }
 
-    tabla = _tabla_mencionada(consulta)
     pide_calidad = bool(_RE_CALIDAD.search(_normalizar(consulta)))
+    tabla = _tabla_mencionada(consulta)
+    if not tabla and pide_calidad:
+        temas = {t for patron, t in _TABLA_POR_TEMA if patron.search(_normalizar(consulta))}
+        if len(temas) == 1:  # ambiguo (varios temas) → se conserva la aclaración
+            tabla = temas.pop()
 
     llamadas = [
         (

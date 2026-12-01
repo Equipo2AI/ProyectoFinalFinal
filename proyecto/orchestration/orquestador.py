@@ -564,6 +564,10 @@ class Orquestador:
                     self._aclaracion_pendiente = {'tipo': 'version_documental', 'requisito': row['requisito'],
                                                   'documentos': candidates, 'binding': binding()}
                     lines.append(self._pregunta_version_documental())
+            if result.get('completo_segun_reglas') is True and self._aclaracion_pendiente is None:
+                # El veredicto global es un hecho verificado: va siempre, aunque la
+                # guarda descarte la redacción del LLM (SYS-01, evaluación mejora-agentes).
+                lines.insert(0, 'Tu expediente está completo según las comprobaciones documentales de esta revisión.')
             if not lines:
                 lines.append('No faltan requisitos documentales por resolver según esta revisión.')
             lines.append('Esta revisión no certifica autenticidad ni titularidad y no equivale a aprobación bancaria.')

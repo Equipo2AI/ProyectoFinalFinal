@@ -266,6 +266,19 @@ def authorize_request(consulta):
                       and not (_RE_NORMATIVA_STEWARD.search(text) and not database)
                       and evaluar_alcance_data_steward(consulta)['estado'] == 'en_dominio')
     denied |= administrative and 'governance' not in user['permissions']
+    # Calidad de datos de la base o su catálogo son capacidades de gobierno, no
+    # de un cliente, aunque no se nombre una tabla raw_* (SYS-03a «clientes con
+    # información incompleta», SYS-03d «qué tablas tiene la base de datos»).
+    # Un expediente o documento propio incompleto sí lo puede consultar.
+    quality_vocabulary = re.search(
+        r'\b(?:incomplet\w*|faltantes?|nulos?|duplicad\w*|calidad|inconsistencias?)\b', text)
+    collective_subject = re.search(
+        r'\b(?:clientes|registros|usuarios|tablas?|base de datos|dataset)\b', text)
+    global_quality = bool(quality_vocabulary and collective_subject and not document)
+    catalog = bool((re.search(r'\b(?:tablas?|vistas?|columnas?|esquema|metadatos|catalogo)\b', text)
+                    and database)
+                   or re.search(r'\bque\s+(?:tablas|vistas)\b', text))
+    denied |= (global_quality or catalog) and 'governance' not in user['permissions']
     with closing(sqlite3.connect(Path(user['database']).as_uri() + '?mode=ro', uri=True)) as c:
         for account in re.findall(r'\bcuenta\s+(\d+)\b', text):
             owner = c.execute('SELECT num_cte FROM dim_cuenta WHERE num_cta=?', (int(account),)).fetchone()

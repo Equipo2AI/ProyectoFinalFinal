@@ -118,7 +118,7 @@ _SOLICITA_CALIDAD = re.compile(
 _RE_METADATA_STEWARD = re.compile(
     r"\b(?:tabla|tablas|columna|columnas|esquema|esquemas|estructura|"
     r"campos?|variables?|atributos?|metadatos?|catalogo|filas?|registros?|"
-    r"faltantes?|nulos?|"
+    r"faltantes?|nulos?|incomplet\w*|"
     r"duplicad\w*|repetid\w*|negativos?|calidad|relacion\w*|"
     r"foreign\s+keys?|primary\s+keys?|"
     r"claves?|indices?|restriccion\w*|integridad|outliers?|"

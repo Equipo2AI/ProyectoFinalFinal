@@ -64,8 +64,17 @@ _RE_SALUDO = re.compile(
     re.IGNORECASE,
 )
 _RE_INFORMATIVA = re.compile(
-    r"\b(?:que\s+es|quien\s+es|explica|como\s+funciona|para\s+que\s+sirve|"
-    r"definicion)\b",
+    r"\b(?:que\s+(?:es|son|significa\w*)|quien\s+es|explica|como\s+funciona|"
+    r"para\s+que\s+sirven?|definicion)\b",
+    re.IGNORECASE,
+)
+# Temas normativos: una pregunta corta sobre ellos ("¿Qué son los derechos
+# ARCO?") no es vaga; va a Normatividad (SYS-06, evaluación mejora-agentes).
+# Separado de _RE_DOMINIO para no cambiar _archivo_como_datos.
+_RE_TEMA_NORMATIVO = re.compile(
+    r"\b(?:arco|privacidad|datos\s+personales|condusef|cnbv|banxico|kyc|aml|"
+    r"lavado\s+de\s+dinero|reglamento\w*|regulacion\w*|normas?|aviso\s+legal|"
+    r"consentimiento|afore\w*|circular\s+unica)\b",
     re.IGNORECASE,
 )
 _RE_SALDOS_PLURAL = re.compile(
@@ -389,6 +398,7 @@ def interpretar_consulta(
         and not _RE_DOMINIO.search(texto)
         and not _RE_SALUDO.search(texto)
         and not _RE_INFORMATIVA.search(texto)
+        and not _RE_TEMA_NORMATIVO.search(texto)
         and not imagen_pendiente
         and not _RE_DOCUMENTO_ADJUNTO.search(texto)
         and not _RE_RUTA_ARCHIVO.search(consulta)
