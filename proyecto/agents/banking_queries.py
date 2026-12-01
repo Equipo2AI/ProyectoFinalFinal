@@ -12,6 +12,18 @@ def normalize(text):
     return ''.join(c for c in unicodedata.normalize('NFKD', text.casefold()) if not unicodedata.combining(c))
 
 
+def _filtros_transaccion(filters, periods):
+    """Traduce los filtros de saldos (anio_mes) a fechas de transaccion."""
+    result = []
+    for f in filters:
+        if f.startswith('anio_mes IN ('):
+            yyyymm = [f"'{str(p)[:4]}-{str(p)[4:6]}'" for p in periods]
+            result.append("substr(fec_txn,1,7) IN (" + ",".join(yyyymm) + ")")
+        else:
+            result.append(f)
+    return result
+
+
 def plan_query(question):
     q = normalize(question)
     months = {n: i for i, n in enumerate(('enero','febrero','marzo','abril','mayo','junio',
@@ -47,15 +59,25 @@ def plan_query(question):
         return 'Clientes por segmento dentro del alcance autorizado', (
             "SELECT COALESCE(NULLIF(TRIM(s.descripcion),''),'Sin clasificar') segmento,COUNT(DISTINCT c.num_cte) clientes "
             "FROM dim_cliente c LEFT JOIN dim_segmento s ON c.cve_segmento=s.cve_segmento GROUP BY 1 ORDER BY 1")
+    if re.search(r'\bdepositos?\b', q) and periods and re.search(
+            r'\b(?:cuant\w+|numero|total|conteo|transacciones?)\b', q) and not re.search(
+            r'por mes|mensual|por producto', q):
+        transaction_filters = _filtros_transaccion(filters, periods)
+        conditions = "desc_txn='DEPOSITO'" + (" AND " + ' AND '.join(transaction_filters) if transaction_filters else '')
+        return 'Transacciones de deposito en el periodo', (
+            'SELECT COUNT(*) transacciones FROM vw_txn_firmada WHERE ' + conditions
+        )
     if 'retiros' in q and re.search(r'por mes|mensual', q):
         if re.search(r'\b(?:ultim\w*|pasad\w*|anterior|actual|hoy)\b', q):
             return None  # Resolver periodos relativos mediante el backend existente.
-        transaction_filters = [f.replace('anio_mes', "CAST(strftime('%Y%m',fec_txn) AS INTEGER)") for f in filters]
+        transaction_filters = _filtros_transaccion(filters, periods)
         if year and not periods:
             transaction_filters.append("substr(fec_txn,1,4)='" + year[1] + "'")
         conditions = "desc_txn='RETIRO'" + (" AND " + ' AND '.join(transaction_filters) if transaction_filters else '')
-        return 'Importe de retiros por mes', ("SELECT substr(fec_txn,1,7) mes,ROUND(SUM(saldo_txn),2) importe_retiros "
-            'FROM vw_txn_firmada WHERE ' + conditions + ' GROUP BY substr(fec_txn,1,7) ORDER BY mes')
+        return 'Importe de retiros por mes', (
+            "SELECT substr(fec_txn,1,7) mes,ROUND(SUM(saldo_txn),2) importe_retiros "
+            'FROM vw_txn_firmada WHERE ' + conditions + ' GROUP BY substr(fec_txn,1,7) ORDER BY mes'
+        )
     if 'mayor' in q and 'saldo' in q:
         top = re.search(r'\b(\d+)\s+clientes', q)
         if not top or not periods:
@@ -95,6 +117,11 @@ def plan_query(question):
         conditions = [x for x in filters if not x.startswith('anio_mes')]
         conditions.append(f'cve_fecha_informacion/100={periods[-1]}')
         return 'Movimientos de la cuenta en el periodo solicitado', 'SELECT num_cta,fec_txn,desc_txn,saldo_txn,importe_firmado FROM vw_txn_firmada WHERE '+' AND '.join(conditions)+' ORDER BY num_cta,fec_txn,cve_txn'
+    if 'saldo' in q and 'promedio' in q and periods:
+        return 'Saldo promedio autorizado', (
+            'SELECT ROUND(AVG(saldo_mes),2) saldo_promedio FROM vw_saldo_mensual'
+            + where
+        )
     if 'saldo' in q and periods:
         return 'Saldos de cierre autorizados', 'SELECT num_cte,num_cta,cve_producto,fec_corte,saldo_apertura,saldo_mes FROM vw_saldo_mensual'+where+' ORDER BY num_cta,anio_mes'
     if re.search(r'cuentas.*(?:tengo|contratad)|mis cuentas', q):

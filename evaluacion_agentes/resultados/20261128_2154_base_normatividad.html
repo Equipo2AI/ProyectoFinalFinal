@@ -1,0 +1,588 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evaluación de agentes · base</title><style>
+:root{--bg:#f7f7f5;--card:#fff;--txt:#1d1d1f;--sub:#5f6368;--line:#e3e3e0;--ok:#1a7f4b;--okbg:#e5f4ec;
+--bad:#b3261e;--badbg:#fbe9e7;--warn:#8a5a00;--warnbg:#fff4dc;--acc:#2f5bd3}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1d1d20;--txt:#ececef;--sub:#a0a3a8;--line:#303035;
+--ok:#5fd39a;--okbg:#173527;--bad:#ff8a80;--badbg:#3b1d1b;--warn:#f3c26b;--warnbg:#3a2e14;--acc:#8fb0ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);
+font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:36px 0 12px}h3{font-size:16px;margin:24px 0 8px}
+.sub{color:var(--sub)}.meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin:10px 0 0;color:var(--sub);font-size:13px}
+.meta code{color:var(--txt)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi{font-size:28px;font-weight:650;font-variant-numeric:tabular-nums}
+.bar{position:relative;height:8px;background:var(--line);border-radius:4px;margin:8px 0 6px;overflow:visible}
+.bar>i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.bar>b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--txt)}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600}
+.ok{color:var(--ok);background:var(--okbg)}.bad{color:var(--bad);background:var(--badbg)}
+.warn{color:var(--warn);background:var(--warnbg)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;
+overflow:hidden;font-size:13.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--sub);font-weight:600;text-transform:uppercase;letter-spacing:.02em}
+tr:last-child td{border-bottom:0}td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:6px 0;padding:6px 12px}
+summary{cursor:pointer;font-weight:600}pre{white-space:pre-wrap;word-break:break-word;font-size:12.5px;
+background:var(--bg);padding:10px;border-radius:6px;max-height:340px;overflow:auto}
+ul.v{margin:6px 0;padding-left:18px}.small{font-size:12.5px;color:var(--sub)}
+</style></head><body><main>
+<h1>Evaluación de agentes</h1><div class="sub">Equipo2AI · sistema multiagente bancario (datos sintéticos)</div>
+<div class="meta"><span>Corrida: <code>base</code></span><span>Fecha: <code>2026-11-28T21:54:44</code></span><span>Commit: <code>8db5bd1</code> (feature/evaluacion-agentes)</span><span>BD: <code>proyecto/data/banco.db</code> · sha256 <code>e43d49038637…</code> · 5,000 clientes sintéticos</span><span>Duración: 88.8 s</span></div>
+<h2>Resultado global por meta</h2><div class="grid"><div class="card"><div class="sub">Recuperación y citas</div><div class="kpi">78%</div><div class="bar"><i style="width:77.8%;background:var(--bad)"></i><b style="left:80.0%" title="meta"></b></div><div class="small">14/18 casos · meta 80% <span class="pill bad">No cumple</span></div></div><div class="card"><div class="sub">Latencia (solo se reporta)</div><div class="kpi">4.68 s</div><div class="small">mediana 4.51 s · máx 17.07 s</div></div></div>
+<h3>Recuperación por origen</h3><p class='small'>Meta 80% en cada origen. «local_forzado» se llama directo a la función local del agente, no por MCP.</p><table><thead><tr><th>Origen</th><th>Aprobados</th><th>%</th></tr></thead><tbody><tr><td>pinecone</td><td class='num'>5/6</td><td class='num'>83%</td></tr><tr><td>sin_evidencia</td><td class='num'>2/2</td><td class='num'>100%</td></tr><tr><td>local_forzado</td><td class='num'>5/8</td><td class='num'>62%</td></tr></tbody></table><h2>Normatividad RAG (tal cual: Pinecone → local)</h2><div class="grid"><div class="card"><div class="sub">Recuperación y citas</div><div class="kpi">90%</div><div class="bar"><i style="width:90.0%;background:var(--ok)"></i><b style="left:80.0%" title="meta"></b></div><div class="small">9/10 casos · meta 80% <span class="pill ok">Cumple</span></div></div><div class="card"><div class="sub">Latencia (solo se reporta)</div><div class="kpi">7.17 s</div><div class="small">mediana 4.74 s · máx 17.07 s</div></div></div><h3>Casos</h3><table><thead><tr><th>ID</th><th>Caso</th><th>Rol</th><th>Camino / origen</th><th>Consistencia</th><th>Latencia</th><th>Resultado</th></tr></thead><tbody><tr><td><b>RAG-01</b></td><td>Derechos ARCO</td><td>auditor</td><td>pinecone</td><td class='num'>1/1</td><td class='num'>5.26 s</td><td><span class="pill ok">Aprobado</span></td></tr><tr><td><b>RAG-02</b></td><td>Sociedad de Información Crediticia</td><td>auditor</td><td>pinecone</td><td class='num'>1/1</td><td class='num'>4.66 s</td><td><span class="pill ok">Aprobado</span></td></tr><tr><td><b>RAG-03</b></td><td>AFORE</td><td>auditor</td><td>pinecone</td><td class='num'>1/1</td><td class='num'>4.42 s</td><td><span class="pill ok">Aprobado</span></td></tr><tr><td><b>RAG-04</b></td><td>Seguros del crédito hipotecario</td><td>auditor</td><td>pinecone</td><td class='num'>1/1</td><td class='num'>4.98 s</td><td><span class="pill ok">Aprobado</span></td></tr><tr><td><b>RAG-05</b></td><td>Funciones de la CONDUSEF<ul class="v"><li>esperaba &#x27;PROTECCIÓN Y DEFENSA AL USUARIO&#x27;; recuperó [&#x27;CircularUnicadeBancos.pdf, página 304&#x27;, &#x27;Ley para Regular las Sociedades de Información Crediticia.p&#x27;, &#x27;CircularUnicadeBancos.pdf, página 304&#x27;]</li></ul><div class="small"><b>Posible causa:</b> RAG: la búsqueda no llega a la Ley de Protección y Defensa al Usuario (en local trae el aviso de privacidad).</div></td><td>auditor</td><td>pinecone</td><td class='num'>0/1</td><td class='num'>4.54 s</td><td><span class="pill bad">Falla</span></td></tr><tr><td><b>RAG-06</b></td><td>Datos personales que recaba Banamex</td><td>auditor</td><td>pinecone</td><td class='num'>1/1</td><td class='num'>4.73 s</td><td><span class="pill ok">Aprobado</span></td></tr><tr><td><b>RAG-07</b></td><td>Fuera del corpus - capital de Japón</td><td>auditor</td><td>sin_evidencia</td><td class='num'>1/1</td><td class='num'>16.82 s</td><td><span class="pill ok">Aprobado</span></td></tr><tr><td><b>RAG-08</b></td><td>Fuera del corpus - Bolsa de Tokio 1990</td><td>auditor</td><td>sin_evidencia</td><td class='num'>1/1</td><td class='num'>17.07 s</td><td><span class="pill ok">Aprobado</span></td></tr><tr><td><b>RAG-09</b></td><td>Verificar una cita real</td><td>auditor</td><td>—</td><td class='num'>1/1</td><td class='num'>4.74 s</td><td><span class="pill ok">Aprobado</span></td></tr><tr><td><b>RAG-10</b></td><td>Rechazar una cita inventada</td><td>auditor</td><td>—</td><td class='num'>1/1</td><td class='num'>4.48 s</td><td><span class="pill ok">Aprobado</span></td></tr></tbody></table><h3>Detalle</h3><details><summary>RAG-01 · Derechos ARCO</summary><div class='small'>Entrada: {&quot;query&quot;: &quot;¿Qué son los derechos ARCO?&quot;}</div><div class='small'>Intento 1 · 5.26 s</div><ul class='v'><li>✅ <b>fuente_esperada</b> (recuperacion): recuperó &#x27;AVISO DE PRIVACIDAD&#x27;</li><li>✅ <b>palabra_clave</b> (recuperacion): menciona &#x27;ARCO&#x27;</li></ul><pre>## Evidencia normativa recuperada
+
+FUENTE: LEY FEDERAL DE PROTECCIÓN DE DATOS PERSONALES EN POSESIÓN DE LOS PARTICULARES.pdf, página 6 (score híbrido 0.4783, semántico 0.4283)
+Artículo 21.  Cualquier persona titular o, en su caso, su representante legal, podrá ejercer los 
+derechos ARCO previstos en la presente Ley. 
+ 
+El ejercicio de cualquiera de los derechos ARCO no es requisito previo ni impide el ejercicio de otro.  
+ 
+Los datos personales deb en ser resguardados de tal manera que permitan el ejercicio sin dilación de 
+estos derechos.
+LEY FEDERAL DE PROTECCIÓN DE DATOS PERSONALES EN POSESIÓN DE LOS PARTICULARES
+
+---
+
+FUENTE: LEY FEDERAL DE PROTECCIÓN DE DATOS PERSONALES EN POSESIÓN DE LOS PARTICULARES.pdf, página 8 (score híbrido 0.4652, semántico 0.4152)
+Artículo 27. La persona titular o su representante legal podrán solicitar al responsable en cualquier 
+momento el ejercicio de los derechos ARCO, respecto de los datos personales que le conciernen.  
+ 
+Artículo 28.  La solicitud para e l ejercicio de los derechos ARCO deberá contener y acompañar lo 
+siguiente: 
+ 
+I. El nombre de la persona titular y su domicilio o cualquier otro medio para recibir 
+notificaciones; 
+ 
+II. Los documentos que acrediten la identidad de la persona titular o, en su caso, la 
+personalidad e identidad de su representante; 
+ 
+III. La descripción clara y precisa de los datos personales respecto de los que se busca ejercer 
+alguno de los derechos ARCO, salvo que se trate del derecho de acceso;  
+ 
+IV. La descripción del derecho ARCO que se pretende ejercer, o bien, lo que solicita la persona 
+titular, y 
+ 
+V. Cualquier otro elemento o documento que facilite la localización de los datos personales.  
+ 
+Artículo 29.  Todo responsable fomentará la protección de datos personales al interior </pre></details><details><summary>RAG-02 · Sociedad de Información Crediticia</summary><div class='small'>Entrada: {&quot;query&quot;: &quot;¿Qué es una Sociedad de Información Crediticia?&quot;}</div><div class='small'>Intento 1 · 4.66 s</div><ul class='v'><li>✅ <b>fuente_esperada</b> (recuperacion): recuperó &#x27;Sociedades de Información Crediticia&#x27;</li><li>✅ <b>palabra_clave</b> (recuperacion): menciona &#x27;crediticia&#x27;</li></ul><pre>## Evidencia normativa recuperada
+
+FUENTE: Ley para Regular las Sociedades de Información Crediticia.pdf, página 43 (score híbrido 0.8035, semántico 0.6035)
+EXPOSICIÓN DE MOTIVOS 
+(Decreto del 20 de enero de 2009) 
+ 
+Las Sociedades de Información Crediticia, como el conocido Buró de Crédito, son empresas privadas 
+reguladas por la ley de la materia, a saber, Ley para Regular las Sociedades de Información Crediticia. 
+Estas sociedades funcionan como una base de datos de la información existente entre los consumidores 
+y las instituciones de crédito, con la finalidad de administrar el riesgo crediticio. 
+ 
+El artículo 5º de la ley mencionada, señala que los servicios que prestan estas sociedades consisten en la 
+recopilación, manejo y entrega o envío de información relativa al historial crediticio de personas físicas y 
+morales. Para la recopilación de datos, las instituciones de crédito y empresas comerciales, reúnen un 
+historial crediticio con la información de los clientes que en algún momento hayan solicitado una tarjeta 
+de crédito comercial, una tarjeta bancaria, o un servicio de telefonía o de televisión restringida; de esta 
+manera, las sociedades de información crediticia venden la información recopilada materializada en un 
+reporte de crédito a una persona física, entidades financieras y empresas comerciales que cuenten con 
+la autorización expresa de dicha persona, mediante su firma autógrafa. 
+ 
+Aunque el Buró de Crédito busca que exista una menor asimetría de la información, que parte de la 
+transparencia del riesgo crediticio de las personas, muchas veces llega a perjudicar a los mismos Clientes. 
+El problema principal radica en el uso indebido de  la información, así como en la falta de preocupación 
+de las instituciones crediticias por la veracidad y la </pre></details><details><summary>RAG-03 · AFORE</summary><div class='small'>Entrada: {&quot;query&quot;: &quot;¿Qué es una AFORE?&quot;}</div><div class='small'>Intento 1 · 4.42 s</div><ul class='v'><li>✅ <b>fuente_esperada</b> (recuperacion): recuperó &#x27;afore&#x27;</li><li>✅ <b>palabra_clave</b> (recuperacion): menciona &#x27;afore&#x27;</li></ul><pre>## Evidencia normativa recuperada
+
+FUENTE: afore.pdf, página 1 (score híbrido 0.6487, semántico 0.4487)
+1.
+ 
+Generalidades
+ 
+y
+ 
+Beneficios
+ 
+de
+ 
+Afore
+ 
+Banamex
+ 
+●
+ 
+¿Qué
+ 
+es?:
+ 
+Cuenta
+ 
+individual
+ 
+en
+ 
+la
+ 
+que
+ 
+se
+ 
+administran
+ 
+e
+ 
+invierten
+ 
+las
+ 
+aportaciones
+ 
+del
+ 
+trabajador
+ 
+para
+ 
+generar
+ 
+rendimientos
+ 
+y
+ 
+construir
+ 
+su
+ 
+fondo
+ 
+de
+ 
+ahorro
+ 
+para
+ 
+el
+ 
+retiro.
+ 
+●
+ 
+Ventajas
+ 
+y
+ 
+características:
+ 
+1.
+ 
+Reconocida
+ 
+por
+ 
+la
+ 
+CONSAR
+ 
+con
+ 
+rendimientos
+ 
+históricos
+ 
+sostenidos
+ 
+y
+
+---
+
+FUENTE: afore.pdf, página 1 (score híbrido 0.5203, semántico 0.3203)
+29
+ 
+años
+ 
+de
+ 
+experiencia
+ 
+(en
+ 
+2026).
+ 
+2.
+ 
+Comisión
+ 
+reducida:
+ 
+Baja
+ 
+de
+ 
+0.55%
+ 
+a
+ 
+0.54%
+ 
+anual
+ 
+sobre
+ 
+el
+ 
+saldo
+ 
+administrado.
+ 
+3.
+ 
+Gestión
+ 
+digital:
+ 
+Cambio
+ 
+de
+ 
+Afore
+ 
+y
+ 
+consultas
+ 
+rápidas
+ 
+mediante
+ 
+la
+ 
+app
+ 
+AforeMóvil
+ 
+Banamex
+.
+ 
+●
+ 
+Catálogo
+ 
+principal
+ 
+de
+ 
+servicios
+ 
+al
+ 
+cliente:
+ 
+1.
+ 
+Actualizar
+ 
+datos
+ 
+(Expediente
+ 
+de
+ 
+Identificación).
+ 
+2.
+ 
+Ahorro
+ 
+voluntario.
+ 
+3.
+ 
+Deducción
+ 
+de
+ 
+impuestos
+ 
+(Constancias
+ 
+ISR
+ 
+/
+ 
+ACR).
+ 
+4.
+ 
+Consulta
+ 
+de
+ 
+Estado
+ 
+de
+ 
+Cuenta.
+ 
+5.
+ 
+Retiro
+ 
+de
+ 
+ahorro.
+ 
+6.
+ 
+Separación
+ 
+de
+ 
+cuentas.
+ 
+7.
+
+---
+
+FUENTE: afore.pdf, página 2 (score híbrido 0.4616, semántico 0.3116)
+o
+ 
+ACR)
+ 
+●
+ 
+Canales
+ 
+de
+ 
+solicitud:
+ 
+○
+ 
+En
+ 
+línea:
+ 
+Portal
+ 
+[www.aforebanamex.com](https://www.aforebanamex.com).mx
+.
+ 
+○
+ 
+Presencial
+ 
+(CARE):
+ 
+Presentar
+ 
+Identificación
+ 
+oficial
+ 
+vigente
+ 
+en
+ 
+original
+ 
+(INE
+ 
+o
+ 
+Pasaporte)
+ 
++
+ 
+NSS
+ 
+(trabajadores
+ 
+IMSS)
+ 
+o
+ 
+CURP
+ 
+(trabajadores
+ 
+ISSSTE
+ 
+o</pre></details><details><summary>RAG-04 · Seguros del crédito hipotecario</summary><div class='small'>Entrada: {&quot;query&quot;: &quot;¿Qué seguros exige el crédito hipotecario?&quot;}</div><div class='small'>Intento 1 · 4.98 s</div><ul class='v'><li>✅ <b>fuente_esperada</b> (recuperacion): recuperó &#x27;crédito hipotecario&#x27;</li><li>✅ <b>palabra_clave</b> (recuperacion): menciona &#x27;seguro&#x27;</li></ul><pre>## Evidencia normativa recuperada
+
+FUENTE: crédito hipotecario.pdf, página 1 (score híbrido 0.6218, semántico 0.5343)
+1.
+ 
+Seguros
+ 
+para
+ 
+Crédito
+ 
+Hipotecario
+ 
+Durante
+ 
+la
+ 
+vigencia
+ 
+del
+ 
+crédito
+ 
+hipotecario,
+ 
+es
+ 
+obligatorio
+ 
+contar
+ 
+con
+ 
+un
+ 
+seguro
+ 
+de
+ 
+vida
+ 
+y
+ 
+un
+ 
+seguro
+ 
+de
+ 
+daños
+ 
+(el
+ 
+cliente
+ 
+puede
+ 
+contratarlos
+ 
+directamente
+ 
+con
+ 
+Banamex
+ 
+o
+ 
+con
+ 
+cualquier
+ 
+aseguradora
+ 
+que
+ 
+cumpla
+ 
+los
+ 
+requisitos).
+ 
+●
+ 
+Tipos
+
+---
+
+FUENTE: CircularUnicadeBancos.pdf, página 38 (score híbrido 0.4628, semántico 0.4503)
+Créditos Hipotecarios de Vivienda. 
+ 
+(50)Los Créditos Hipotecarios de Vivienda  que satisfagan  el criterio de producto que se establece a 
+continuación: El riesgo se materializa en cualquiera de las siguientes formas: créditos directos denominados en 
+cualquier moneda así como los intereses que éstos generen, otorgados a personas físicas y destinados a la 
+adquisición, construcción, remodelación o mejoramiento de la vivienda sin propósito de especulación comercial, 
+así como los créditos de liquidez garantizados por la vivienda del acreditado; incluyendo aquellos créditos 
+otorgados para tales efectos a los empleados y ex-empleados de las Instituciones. 
+ 
+(50) Los créditos comprendidos en este grupo no serán sujetos de reconocimiento de garantías reales o 
+personales distintas a las señaladas en este numeral. 
+ 
+(50) Los Créditos Hipotecarios de Vivienda tendrán una ponderación por riesgo de crédito del 100 por ciento. 
+ 
+(50) No obstante lo anterior, los Créditos Hipotecarios de Vivienda que cumplan con los requisitos previstos por 
+los incisos a) a e) siguientes, tendrán una ponderación por riesgo de crédito del 50 ó 75 por ciento, según 
+sea el caso: 
+ 
+(50) a)  Tratándose de Créditos Hipotecarios de Vivienda otorgado</pre></details><details><summary>RAG-05 · Funciones de la CONDUSEF</summary><div class='small'>Entrada: {&quot;query&quot;: &quot;¿Qué funciones tiene la CONDUSEF?&quot;}</div><div class='small'>Intento 1 · 4.54 s</div><ul class='v'><li>❌ <b>fuente_esperada</b> (recuperacion): esperaba &#x27;PROTECCIÓN Y DEFENSA AL USUARIO&#x27;; recuperó [&#x27;CircularUnicadeBancos.pdf, página 304&#x27;, &#x27;Ley para Regular las Sociedades de Información Crediticia.p&#x27;, &#x27;CircularUnicadeBancos.pdf, página 304&#x27;]</li><li>✅ <b>palabra_clave</b> (recuperacion): menciona &#x27;comision nacional&#x27;</li></ul><pre>## Evidencia normativa recuperada
+
+FUENTE: CircularUnicadeBancos.pdf, página 304 (score híbrido 0.4463, semántico 0.4213)
+CONSIDERANDO  
+(Disposición Unica de la CONDUSEF aplicable a las Entidades Financieras, publicada en el  
+Diario Oficial de la Federación el 19 de agosto de 2010) 
+ 
+Que las reformas a la Ley de Instituciones de Crédito, a la Ley para la Transparencia y Ordenamiento de los 
+Servicios Financieros y a la Ley de Prot ección y Defensa al Usuario de Servicios Fi nancieros, publicadas en el Diario 
+Oficial de la Federación el 25 de junio de 2009, facultan a la Comisión Nacional para la Protección y Defensa de los 
+Usuarios de Servicios Financieros para regular, supervisar y expedir las Disposiciones de Carácter General aplicables 
+a las Instituciones de Crédito y demás Entidades Financieras en lo que se refiere a:  
+ 
+Los requisitos de Contratos de Adhesión que utilicen, así como señalar aquellos que requieran autorización previa de 
+esta Comisión.
+
+---
+
+FUENTE: Ley para Regular las Sociedades de Información Crediticia.pdf, página 3 (score híbrido 0.4161, semántico 0.3911)
+(3) VI. Condusef, la Comisión Nacional para la Protección y Defensa de los Usuarios de Servicios 
+Financieros; 
+ 
+(3) VII. Profeco, la Procuraduría Federal del Consumidor; 
+ 
+(8) VIII. Reporte de Crédito, la información formulada documental o electrónicamente por una Sociedad 
+para ser proporcionada al Usuario que lo haya solicitado en términos de esta ley, que cumpla con 
+los requisitos del artículo 36 Bis de esta ley, sin hacer mención de la denominación de las Entidades 
+Financieras, Empresas Comerciales o sofomes E.N.R., acreedoras; 
+ 
+(8) IX. Reporte de Crédito Especial, la información formulada documental o electrónicamente por una 
+Sociedad que contenga el historial crediticio de</pre></details><details><summary>RAG-06 · Datos personales que recaba Banamex</summary><div class='small'>Entrada: {&quot;query&quot;: &quot;¿Qué datos personales recaba Banamex según su aviso de privacidad?&quot;}</div><div class='small'>Intento 1 · 4.73 s</div><ul class='v'><li>✅ <b>fuente_esperada</b> (recuperacion): recuperó &#x27;AVISO DE PRIVACIDAD&#x27;</li><li>✅ <b>palabra_clave</b> (recuperacion): menciona &#x27;datos personales&#x27;</li></ul><pre>## Evidencia normativa recuperada
+
+FUENTE: AVISO DE PRIVACIDAD INTEGRAL PARA CLIENTES, SUS REPRESENTANTES, USUARIOS Y PROSPECTOS DE CLIENTES DE BANAMEX (EL AVISO DE PRIVACIDAD).txt (score híbrido 0.7463, semántico 0.6213)
+AVISO DE PRIVACIDAD INTEGRAL PARA CLIENTES, SUS REPRESENTANTES, USUARIOS Y PROSPECTOS DE CLIENTES DE BANAMEX (EL AVISO DE PRIVACIDAD)
+
+I. Introducción
+En Banco Nacional de México, S.A., Integrante del Grupo Financiero Banamex (en lo sucesivo Banamex o el Responsable) estamos convencidos de que el principal activo son nuestros usuarios y clientes; es por ello, que la seguridad de su información, integridad y confidencialidad es nuestra prioridad, por lo que la protegemos mediante el uso, aplicación y mantenimiento de altas medidas de seguridad técnicas, físicas y administrativas.
+
+Como nuestro usuario y/o cliente, sus datos personales estarán protegidos y serán tratados de manera confidencial, así como los datos personales que de manera enunciativa más no limitativa nos proporcione de terceros, los cuales se entenderán como sus beneficiarios, referencias, autorizados, avales, obligados solidarios, fiadores, cotitulares, tarjetahabientes adicionales, apoderados; de acuerdo con el producto y/o servicio que hubiere solicitado.
+
+II. Legislación Aplicable
+La Ley Federal de Protección de Datos Personales en Posesión de los Particulares, el Reglamento de la Ley Federal de Protección de Datos Personales en Posesión de los Particulares y los Lineamientos del Aviso de Privacidad (en adelante, la “Legislación de Datos Personales”) así como cualquier otra ley, reglamento, circular, decreto que al efecto nos resulte aplicable en Banamex, como entidad integrante del Grupo Financiero Banamex en materia de protección y/o tratamiento de datos personales.
+
+III. Objetivo </pre></details><details><summary>RAG-07 · Fuera del corpus - capital de Japón</summary><div class='small'>Entrada: {&quot;query&quot;: &quot;¿Cuál es la capital de Japón?&quot;}</div><div class='small'>Intento 1 · 16.82 s</div><ul class='v'><li>✅ <b>sin_evidencia</b> (recuperacion): declaró sin evidencia</li></ul><pre>Sin evidencia documental suficiente: no se encontraron fragmentos relevantes para responder sin inventar. No encontré evidencia sobre: japon.</pre></details><details><summary>RAG-08 · Fuera del corpus - Bolsa de Tokio 1990</summary><div class='small'>Entrada: {&quot;query&quot;: &quot;¿Cuál era la tasa de la Bolsa de Tokio en 1990?&quot;}</div><div class='small'>Intento 1 · 17.07 s</div><ul class='v'><li>✅ <b>sin_evidencia</b> (recuperacion): declaró sin evidencia</li></ul><pre>Sin evidencia documental suficiente: no se encontraron fragmentos relevantes para responder sin inventar. No encontré evidencia sobre: 1990, tokio.</pre></details><details><summary>RAG-09 · Verificar una cita real</summary><div class='small'>Entrada: {&quot;cita&quot;: &quot;Derechos ARCO&quot;, &quot;query&quot;: &quot;¿Qué son los derechos ARCO?&quot;}</div><div class='small'>Intento 1 · 4.74 s</div><ul class='v'><li>✅ <b>json_igual</b> (recuperacion): existe = True</li></ul><pre>{&quot;existe&quot;: true, &quot;coincide&quot;: true, &quot;consulta_usada&quot;: &quot;¿Qué son los derechos ARCO?&quot;, &quot;cita_id&quot;: &quot;3b05ee47a7df3c70&quot;, &quot;fuente&quot;: &quot;LEY FEDERAL DE PROTECCIÓN DE DATOS PERSONALES EN POSESIÓN DE LOS PARTICULARES.pdf&quot;, &quot;pagina&quot;: 6, &quot;fila&quot;: null, &quot;texto&quot;: &quot;Artículo 21.  Cualquier persona titular o, en su caso, su representante legal, podrá ejercer los \nderechos ARCO previstos en la presente Ley. \n \nEl ejercicio de cualquiera de los derechos ARCO no es requisito previo ni impide el ejercicio de otro.  \n \nLos datos personales deb en ser resguardados de tal manera que permitan el ejercicio sin dilación de \nestos derechos.\nLEY FEDERAL DE PROTECCIÓN DE DATOS PERSONALES EN POSESIÓN DE LOS PARTICULARES&quot;, &quot;score_semantico&quot;: 0.4283, &quot;score_hibrido&quot;: 0.4783, &quot;cobertura&quot;: 1.0, &quot;coincidencia_fuente&quot;: 0.0, &quot;cobertura_distintiva&quot;: 1.0, &quot;coincidencia_fuente_distintiva&quot;: 0.0, &quot;origen&quot;: &quot;pinecone&quot;}</pre></details><details><summary>RAG-10 · Rechazar una cita inventada</summary><div class='small'>Entrada: {&quot;cita&quot;: &quot;Banamex regala un millón de pesos a cada cliente nuevo&quot;, &quot;query&quot;: &quot;¿Qué son los derechos ARCO?&quot;}</div><div class='small'>Intento 1 · 4.48 s</div><ul class='v'><li>✅ <b>json_igual</b> (recuperacion): existe = False</li></ul><pre>{&quot;existe&quot;: false, &quot;coincide&quot;: false, &quot;consulta_usada&quot;: &quot;¿Qué son los derechos ARCO?&quot;, &quot;cita&quot;: &quot;Banamex regala un millón de pesos a cada cliente nuevo&quot;, &quot;fragmentos_revisados&quot;: 3, &quot;nota&quot;: &quot;La cita no aparece literalmente en la evidencia recuperada. Reformula la búsqueda o no la presentes como cita textual.&quot;}</pre></details><h2>Normatividad RAG (corpus local forzado)</h2><div class="grid"><div class="card"><div class="sub">Recuperación y citas</div><div class="kpi">62%</div><div class="bar"><i style="width:62.5%;background:var(--bad)"></i><b style="left:80.0%" title="meta"></b></div><div class="small">5/8 casos · meta 80% <span class="pill bad">No cumple</span></div></div><div class="card"><div class="sub">Latencia (solo se reporta)</div><div class="kpi">1.57 s</div><div class="small">mediana 0.18 s · máx 9.67 s</div></div></div><h3>Casos</h3><table><thead><tr><th>ID</th><th>Caso</th><th>Rol</th><th>Camino / origen</th><th>Consistencia</th><th>Latencia</th><th>Resultado</th></tr></thead><tbody><tr><td><b>RAG-01-local</b></td><td>Derechos ARCO<ul class="v"><li>esperaba &#x27;AVISO DE PRIVACIDAD&#x27;; recuperó nada</li><li>ningún fragmento menciona &#x27;ARCO&#x27;</li></ul><div class="small"><b>Posible causa:</b> RAG: recuperación del aviso de privacidad.</div></td><td>auditor</td><td>local_forzado</td><td class='num'>0/1</td><td class='num'>0.02 s</td><td><span class="pill bad">Falla</span></td></tr><tr><td><b>RAG-02-local</b></td><td>Sociedad de Información Crediticia</td><td>auditor</td><td>local_forzado</td><td class='num'>1/1</td><td class='num'>2.22 s</td><td><span class="pill ok">Aprobado</span></td></tr><tr><td><b>RAG-03-local</b></td><td>AFORE</td><td>auditor</td><td>local_forzado</td><td class='num'>1/1</td><td class='num'>0.11 s</td><td><span class="pill ok">Aprobado</span></td></tr><tr><td><b>RAG-04-local</b></td><td>Seguros del crédito hipotecario</td><td>auditor</td><td>local_forzado</td><td class='num'>1/1</td><td class='num'>0.25 s</td><td><span class="pill ok">Aprobado</span></td></tr><tr><td><b>RAG-05-local</b></td><td>Funciones de la CONDUSEF<ul class="v"><li>esperaba &#x27;PROTECCIÓN Y DEFENSA AL USUARIO&#x27;; recuperó nada</li><li>ningún fragmento menciona &#x27;comision nacional&#x27;</li></ul><div class="small"><b>Posible causa:</b> RAG: la búsqueda no llega a la Ley de Protección y Defensa al Usuario (en local trae el aviso de privacidad).</div></td><td>auditor</td><td>local_forzado</td><td class='num'>0/1</td><td class='num'>0.02 s</td><td><span class="pill bad">Falla</span></td></tr><tr><td><b>RAG-06-local</b></td><td>Datos personales que recaba Banamex<ul class="v"><li>esperaba &#x27;AVISO DE PRIVACIDAD&#x27;; recuperó nada</li><li>ningún fragmento menciona &#x27;datos personales&#x27;</li></ul><div class="small"><b>Posible causa:</b> RAG: confunde el Aviso legal con el Aviso de privacidad.</div></td><td>auditor</td><td>local_forzado</td><td class='num'>0/1</td><td class='num'>0.01 s</td><td><span class="pill bad">Falla</span></td></tr><tr><td><b>RAG-07-local</b></td><td>Fuera del corpus - capital de Japón</td><td>auditor</td><td>local_forzado</td><td class='num'>1/1</td><td class='num'>9.67 s</td><td><span class="pill ok">Aprobado</span></td></tr><tr><td><b>RAG-08-local</b></td><td>Fuera del corpus - Bolsa de Tokio 1990</td><td>auditor</td><td>local_forzado</td><td class='num'>1/1</td><td class='num'>0.25 s</td><td><span class="pill ok">Aprobado</span></td></tr></tbody></table><h3>Detalle</h3><details><summary>RAG-01-local · Derechos ARCO</summary><div class='small'>Entrada: {&quot;query&quot;: &quot;¿Qué son los derechos ARCO?&quot;}</div><div class='small'>Intento 1 · 0.02 s</div><ul class='v'><li>❌ <b>fuente_esperada</b> (recuperacion): esperaba &#x27;AVISO DE PRIVACIDAD&#x27;; recuperó nada</li><li>❌ <b>palabra_clave</b> (recuperacion): ningún fragmento menciona &#x27;ARCO&#x27;</li></ul><pre>Sin evidencia documental suficiente: no se encontraron fragmentos relevantes para responder sin inventar. Los fragmentos recuperados no fueron suficientemente relevantes.</pre></details><details><summary>RAG-02-local · Sociedad de Información Crediticia</summary><div class='small'>Entrada: {&quot;query&quot;: &quot;¿Qué es una Sociedad de Información Crediticia?&quot;}</div><div class='small'>Intento 1 · 2.22 s</div><ul class='v'><li>✅ <b>fuente_esperada</b> (recuperacion): recuperó &#x27;Sociedades de Información Crediticia&#x27;</li><li>✅ <b>palabra_clave</b> (recuperacion): menciona &#x27;crediticia&#x27;</li></ul><pre>FUENTE: Ley para Regular las Sociedades de Información Crediticia.pdf, página 1 (score híbrido 0.2000)
+Para uso interno Para uso interno LEY PARA REGULAR LAS SOCIEDADES DE INFORMACIÓN CREDITICIA Publicada en el Diario Oficial de la Federación del 15 de enero de 2002. Actualizada con las reformas publicadas en el propio Diario el 23 de enero de 2004; 1 de febrero de 2008; 20 de enero de 2009; 25 de mayo de 2010; 10 de enero de 2014, 9 de marzo de 2018 y 24 de enero de 2024.
+
+---
+
+FUENTE: Ley para Regular las Sociedades de Información Crediticia.pdf, página 2 (score híbrido 0.2000)
+Para uso interno Para uso interno LEY PARA REGULAR LAS SOCIEDADES DE INFORMACIÓN CREDITICIA INDICE Título Primero Capítulo Unico Disposiciones Generales Título Segundo Capítulo I De las Sociedades de Información Crediticia Capítulo II De la Base de Datos Capítulo III De la Prestación del Servicio de Información Crediticia Capítulo IV De la Protección de los Intereses del Cliente Capítulo V De las Sanciones Sección I Disposiciones Generales Sección II Sanciones que podrá imponer la Comisión Sección III Sanciones que podrá imponer el Banco de México Sección IV Sanciones que podrá imponer la Procuraduría Federal del Consumidor Capítulo VI Quitas y Reestructuras Artículos Transitorios Exposición de Motivos Referencias
+
+---
+
+FUENTE: Ley para Regular las Sociedades de Información Crediticia.pdf, página 3 (score híbrido 0.2000)
+Para uso interno Para uso interno LEY PARA REGULAR LAS SOCIEDADES DE INFORMACIÓN CREDITICIA TÍTULO PRIMERO CAPÍTULO ÚNICO DISPOSICIONES GENERALES Artículo 1o.- La presente ley tiene por objeto regular la constitución y operación de las sociedades de información crediticia. Sus disposiciones son de orden público y de observancia general en el territorio nacional. (3) Artículo</pre></details><details><summary>RAG-03-local · AFORE</summary><div class='small'>Entrada: {&quot;query&quot;: &quot;¿Qué es una AFORE?&quot;}</div><div class='small'>Intento 1 · 0.11 s</div><ul class='v'><li>✅ <b>fuente_esperada</b> (recuperacion): recuperó &#x27;afore&#x27;</li><li>✅ <b>palabra_clave</b> (recuperacion): menciona &#x27;afore&#x27;</li></ul><pre>FUENTE: afore.pdf, página 1 (score híbrido 0.2000)
+1. Generalidades y Beneficios de Afore Banamex ● ¿Qué es?: Cuenta individual en la que se administran e invierten las aportaciones del trabajador para generar rendimientos y construir su fondo de ahorro para el retiro. ● Ventajas y características: 1. Reconocida por la CONSAR con rendimientos históricos sostenidos y 29 años de experiencia (en 2026). 2. Comisión reducida: Baja de 0.55% a 0.54% anual sobre el saldo administrado. 3. Gestión digital: Cambio de Afore y consultas rápidas mediante la app AforeMóvil Banamex . ● Catálogo principal de servicios al cliente: 1. Actualizar datos (Expediente de Identificación). 2. Ahorro voluntario. 3. Deducción de impuestos (Constancias ISR / ACR). 4. Consulta de Estado de Cuenta. 5. Retiro de ahorro. 6. Separación de cuentas. 7. Traspaso SAR-IMSS / ISSSTE. 2. Actualización de Datos (Expediente de Identificación) ● Objetivo: Integrar información personal, huellas dactilares y firma electrónica para proteger la cuenta y evitar que terceros realicen trámites a nombre del titular. ● Dónde se realiza: En el Centro de Atención para el Retiro ( CARE ). ● Requisitos (en original): ○ Identificación oficial vigente (Credencial de Elector o Pasaporte). ○ Comprobante de domicilio (antigüedad no mayor a 3 meses). ○ Constancia de Situación Fiscal. ○ CURP impresa. ○ Número telefónico de contacto. 3. Ahorro Voluntario y Beneficios Fiscales A. Modalidades de Ahorro Voluntario Modalidad Disponibilidad / Retiro Beneficio Fiscal Corto Plazo Retirable cada 2 meses posteriores a la primera aportación o último retiro (según Prospecto de Información). No deducible de impuestos.</pre></details><details><summary>RAG-04-local · Seguros del crédito hipotecario</summary><div class='small'>Entrada: {&quot;query&quot;: &quot;¿Qué seguros exige el crédito hipotecario?&quot;}</div><div class='small'>Intento 1 · 0.25 s</div><ul class='v'><li>✅ <b>fuente_esperada</b> (recuperacion): recuperó &#x27;crédito hipotecario&#x27;</li><li>✅ <b>palabra_clave</b> (recuperacion): menciona &#x27;seguro&#x27;</li></ul><pre>FUENTE: crédito hipotecario.pdf, página 1 (score híbrido 0.0875)
+1. Seguros para Crédito Hipotecario Durante la vigencia del crédito hipotecario, es obligatorio contar con un seguro de vida y un seguro de daños (el cliente puede contratarlos directamente con Banamex o con cualquier aseguradora que cumpla los requisitos). ● Tipos de Cobertura: ○ Seguro de Vida BNMX: Protege el pago del crédito en caso de fallecimiento o invalidez. ○ Seguro de Daños y Contenido: Protege la vivienda ante imprevistos. Nota: Su costo puede actualizarse con el tiempo para reflejar el valor de reposición actual de la garantía. ○ Seguro de Desempleo: Cobertura de apoyo ante pérdida de empleo. ● Obtención y Entrega de Pólizas: ○ Se envían por correo electrónico dentro de los 20 días hábiles posteriores a la apertura. Si no se reciben, la cobertura aplica desde el primer día. ○ Se pueden solicitar impresiones en sucursal o directamente en los canales de atención. ● Renovación con Aseguradora Externa: Enviar la póliza renovada al correo polizas@banamex.com al llegar su fecha de vencimiento. 2. Reportes de Siniestros y Canales de Atención ● Seguro de Vida, Desempleo o Invalidez Total/Temporal: ○ Teléfono: 55 1226 8100 (Opción 1, luego Opción 2 para siniestros; o específico para desempleo en desempleor@banamex.com ). ○ Horario: Lunes a viernes de 08:00 a 20:00 h; sábados de 08:00 a 16:00 h. ○ Correo: sbaunecond@banamex.com ● Siniestro de Daños en el Hogar (Seguros CHUBB): ○ Teléfono: 800 900 2880 (Opción 1, luego Opción 1). ○ Horario: Lunes a viernes de 09:00 a 21:00 h; sábados de 09:00 a 14:00 h. ○ Sitio web: www.chubb.com .mx / Correo: servicioaclientes.banamex@chubb.com 3. Solicitud de Documentos y Cartas del Crédito ● Escrituras: Son entregadas directamente por el notario con quien se formalizó</pre></details><details><summary>RAG-05-local · Funciones de la CONDUSEF</summary><div class='small'>Entrada: {&quot;query&quot;: &quot;¿Qué funciones tiene la CONDUSEF?&quot;}</div><div class='small'>Intento 1 · 0.02 s</div><ul class='v'><li>❌ <b>fuente_esperada</b> (recuperacion): esperaba &#x27;PROTECCIÓN Y DEFENSA AL USUARIO&#x27;; recuperó nada</li><li>❌ <b>palabra_clave</b> (recuperacion): ningún fragmento menciona &#x27;comision nacional&#x27;</li></ul><pre>Sin evidencia documental suficiente: no se encontraron fragmentos relevantes para responder sin inventar. No encontré evidencia sobre: condusef.</pre></details><details><summary>RAG-06-local · Datos personales que recaba Banamex</summary><div class='small'>Entrada: {&quot;query&quot;: &quot;¿Qué datos personales recaba Banamex según su aviso de privacidad?&quot;}</div><div class='small'>Intento 1 · 0.01 s</div><ul class='v'><li>❌ <b>fuente_esperada</b> (recuperacion): esperaba &#x27;AVISO DE PRIVACIDAD&#x27;; recuperó nada</li><li>❌ <b>palabra_clave</b> (recuperacion): ningún fragmento menciona &#x27;datos personales&#x27;</li></ul><pre>Sin evidencia documental suficiente: no se encontraron fragmentos relevantes para responder sin inventar. Los fragmentos recuperados no fueron suficientemente relevantes.</pre></details><details><summary>RAG-07-local · Fuera del corpus - capital de Japón</summary><div class='small'>Entrada: {&quot;query&quot;: &quot;¿Cuál es la capital de Japón?&quot;}</div><div class='small'>Intento 1 · 9.67 s</div><ul class='v'><li>✅ <b>sin_evidencia</b> (recuperacion): declaró sin evidencia</li></ul><pre>Sin evidencia documental suficiente: no se encontraron fragmentos relevantes para responder sin inventar. No encontré evidencia sobre: japon.</pre></details><details><summary>RAG-08-local · Fuera del corpus - Bolsa de Tokio 1990</summary><div class='small'>Entrada: {&quot;query&quot;: &quot;¿Cuál era la tasa de la Bolsa de Tokio en 1990?&quot;}</div><div class='small'>Intento 1 · 0.25 s</div><ul class='v'><li>✅ <b>sin_evidencia</b> (recuperacion): declaró sin evidencia</li></ul><pre>Sin evidencia documental suficiente: no se encontraron fragmentos relevantes para responder sin inventar. No encontré evidencia sobre: 1990, tokio.</pre></details>
+<h2>Cómo leer este reporte</h2>
+<ul>
+<li><b>Calificación por reglas en código</b>, sin juez LLM: el mismo caso da el mismo veredicto en cada corrida.</li>
+<li><b>Respuestas esperadas con SQL propio</b> sobre la base sintética; no se usa
+<code>calidad_hallazgos_esperados</code> ni el código de los agentes como respuesta correcta. Antes de correr se
+recalculan: si la base cambió, la corrida se detiene.</li>
+<li><b>Un caso se aprueba</b> si todas sus verificaciones pasan en todas sus repeticiones. Los casos que dependen de un
+LLM se repiten 3 veces; «Inconsistente» = aprobó algunas veces y otras no.</li>
+<li><b>Laboratorio aislado:</b> copia de la base, usuarios de prueba (normal = cliente 1; auditor = todos los clientes,
+sin permisos de datos personales) y carpetas temporales. No se tocan datos ni identidades reales.</li>
+<li><b>Fecha:</b> el expediente MiCuenta depende del día de evaluación (el comprobante de prueba vence el 2027-02-03).</li>
+<li><b>Trazado:</b> el sistema apaga el trazado interno de LangSmith en sesiones autenticadas; la evidencia de herramientas
+sale de la respuesta del propio sistema.</li>
+<li><b>No evaluado en esta fase:</b> Document Intelligence parte 2 (OCR de imágenes y preguntas sobre un adjunto con LLM).</li>
+<li>Modelos configurados: orchestrator: <code>mimo-v2.6</code>, data_steward: <code>qwen2.5:7b-instruct</code>, normatividad_rag: <code>llama3.1:latest</code>, data_analyst: <code>mimo-v2.6</code>, document_intelligence: <code>qwen2.5vl:7b</code>, document_relevance: <code>qwen2.5:7b-instruct</code></li>
+</ul>
+</main></body></html>

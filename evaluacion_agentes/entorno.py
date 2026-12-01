@@ -1,7 +1,7 @@
 """Laboratorio aislado para evaluar sin tocar datos ni identidades reales.
 
 Crea una carpeta temporal con:
-- una COPIA de proyecto/data/banco.db (mismos bytes, mismo hash);
+- una COPIA de la base SQLite configurada para el proyecto (mismos bytes, mismo hash);
 - un almacén de identidades propio con usuarios de prueba;
 - carpetas propias para adjuntos y contexto documental.
 
@@ -21,8 +21,62 @@ import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
+import yaml
+from sqlalchemy.engine import make_url
+
 RAIZ_REPO = Path(__file__).resolve().parents[1]
-BD_ORIGEN = RAIZ_REPO / "proyecto" / "data" / "banco.db"
+
+
+def _ruta_base_origen() -> Path:
+    """Resuelve la misma base SQLite que usa la aplicación.
+
+    El laboratorio necesita copiar una base local a un archivo temporal para
+    aislar las pruebas. Por eso falla pronto y con un mensaje claro si la
+    aplicación está configurada con otro motor o con una base en memoria.
+    """
+    url_db = os.environ.get("DATABASE_URL")
+    if not url_db:
+        config_path = RAIZ_REPO / "proyecto" / "config" / "data_connection.yaml"
+        try:
+            config = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+        except (OSError, yaml.YAMLError) as error:
+            raise RuntimeError(
+                f"No se pudo leer la configuración de base de datos: {config_path}"
+            ) from error
+        fuente = config.get("data_source") if isinstance(config, dict) else None
+        if not isinstance(fuente, dict) or fuente.get("type", "sqlite") != "sqlite":
+            raise ValueError(
+                "El evaluador aislado requiere que data_connection.yaml configure SQLite."
+            )
+        ruta_config = fuente.get("path")
+        if not isinstance(ruta_config, str) or not ruta_config.strip():
+            raise ValueError(
+                "Falta data_source.path en proyecto/config/data_connection.yaml."
+            )
+        ruta_config = Path(ruta_config).expanduser()
+        if not ruta_config.is_absolute():
+            ruta_config = (RAIZ_REPO / "proyecto" / ruta_config).resolve()
+        url_db = f"sqlite:///{ruta_config.as_posix()}"
+
+    url = make_url(url_db)
+    if url.get_backend_name() != "sqlite":
+        raise ValueError(
+            "El evaluador aislado requiere SQLite para copiar la base de datos; "
+            f"DATABASE_URL usa {url.get_backend_name()!r}."
+        )
+    if not url.database or url.database == ":memory:":
+        raise ValueError(
+            "El evaluador aislado requiere una base SQLite en archivo; "
+            "la configuración apunta a una base en memoria."
+        )
+
+    ruta = Path(url.database).expanduser()
+    if not ruta.is_absolute():
+        ruta = RAIZ_REPO / ruta
+    return ruta.resolve()
+
+
+BD_ORIGEN = _ruta_base_origen()
 
 # Usuarios sintéticos del laboratorio. Las claves se generan al vuelo y
 # desaparecen con la carpeta temporal.

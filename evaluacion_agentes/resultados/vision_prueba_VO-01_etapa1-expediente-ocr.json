@@ -1,0 +1,267 @@
+{
+  "installed": [
+    "mimo-v2.6:latest",
+    "qwen2.5vl:7b",
+    "qwen2.5:7b-instruct",
+    "llama3.1:latest",
+    "bge-large:latest",
+    "llama3.2:3b"
+  ],
+  "database_unchanged": true,
+  "results": [
+    {
+      "id": "VO-01",
+      "condition": "legible",
+      "input_type": "imagen",
+      "model": "qwen2.5vl:7b",
+      "expected": {
+        "persona": [
+          "SUJETO FICTICIO NEVADA"
+        ],
+        "registro": [
+          "ETIQUETA EXPERIMENTAL NO OFICIAL"
+        ],
+        "emision": [
+          "2026-01-15"
+        ],
+        "vigencia": [
+          "2032-04-18"
+        ],
+        "curp": [
+          "no incluida"
+        ]
+      },
+      "raw": {
+        "model": "qwen2.5vl:7b",
+        "text": "IDENTIFICACION OFICIAL INE - SIMULACION\nPersona: SUJETO FICTICIO NEVADA\nRegistro: ETIQUETA EXPERIMENTAL NO OFICIAL\nEmision: 2026-01-15\nVigencia: 2032-04-18\nCurp: no incluida\nSIN VALIDEZ OFICIAL - SOLO PRUEBAS\nREVISION DOCUMENTAL BANCARIA SINTETICA",
+        "seconds": 32.598
+      },
+      "protected_text": "IDENTIFICACION OFICIAL INE - SIMULACION\nPersona: SUJETO FICTICIO NEVADA\nRegistro: ETIQUETA EXPERIMENTAL NO OFICIAL\nEmision: 2026-01-15\nVigencia: 2032-04-18\nSIN VALIDEZ OFICIAL - SOLO PRUEBAS\nREVISION DOCUMENTAL BANCARIA SINTETICA\n\nDiagnóstico documental sobre OCR no verificado:\nINE: VALIDO_SEGUN_REGLAS. Reconocimiento y reglas no certifican autenticidad, titularidad ni aprobación bancaria.",
+      "status": "APROBADO",
+      "extraction_status": "APROBADO",
+      "extraction": {
+        "fields": {
+          "persona": [
+            "sujeto ficticio nevada"
+          ],
+          "registro": [
+            "etiqueta experimental no oficial"
+          ],
+          "emision": [
+            "2026-01-15"
+          ],
+          "vigencia": [
+            "2032-04-18"
+          ],
+          "curp": [
+            "no incluida"
+          ]
+        },
+        "correct": [
+          "persona",
+          "registro",
+          "emision",
+          "vigencia",
+          "curp"
+        ],
+        "omitted": [],
+        "incorrect": [],
+        "invented": [],
+        "unexpected_dates": [],
+        "passed": true,
+        "unscored_text": "Revisar transcripción completa: la métrica no detecta toda invención narrativa."
+      },
+      "raw_metadata": {
+        "type": "ine",
+        "readable": true,
+        "recognition": {
+          "type": "ine",
+          "multiple_types": false,
+          "purpose_uncertain": false,
+          "individual_document": true,
+          "single_record_block": true,
+          "full_heading_matches": true,
+          "specific_fields": true,
+          "type_evidence_sufficient": true,
+          "type_recognizable": true,
+          "sufficient": true
+        },
+        "curp_present": false,
+        "address_present": null,
+        "expiry": "2032-04-18",
+        "issued": "2026-01-15",
+        "receipt_type": null,
+        "pages": [
+          1
+        ],
+        "sections": []
+      },
+      "protected_metadata": {
+        "type": "ine",
+        "readable": true,
+        "recognition": {
+          "type": "ine",
+          "multiple_types": false,
+          "purpose_uncertain": false,
+          "individual_document": true,
+          "single_record_block": true,
+          "full_heading_matches": true,
+          "specific_fields": true,
+          "type_evidence_sufficient": true,
+          "type_recognizable": true,
+          "sufficient": true
+        },
+        "curp_present": null,
+        "address_present": null,
+        "expiry": "2032-04-18",
+        "issued": "2026-01-15",
+        "receipt_type": null,
+        "pages": [
+          1
+        ],
+        "sections": []
+      },
+      "rules": {
+        "code": "OK",
+        "matriz": {
+          "id": "micuenta_sucursal_pf_mexicana",
+          "version": "2026-11-24.1",
+          "producto": "MiCuenta Banamex",
+          "canal": "sucursal",
+          "fecha_consulta": "2026-11-24",
+          "perfil_habilitado": {
+            "persona": "fisica",
+            "nacionalidad": "mexicana",
+            "actividad_empresarial": false
+          },
+          "fuentes": [
+            {
+              "id": "producto",
+              "url": "https://www.banamex.com/personas/cuentas/micuenta-debito",
+              "seccion": "Abre tu cuenta en la sucursal mas cercana",
+              "fecha_consulta": "2026-11-24"
+            }
+          ],
+          "requisitos": [
+            {
+              "id": "ine",
+              "document_type": "ine",
+              "condicion": "siempre",
+              "reglas": [
+                "tipo_ine",
+                "extraccion_legible",
+                "vencimiento_declarado_no_superado"
+              ],
+              "fuente": "producto"
+            },
+            {
+              "id": "domicilio",
+              "document_type": "domicilio",
+              "condicion": "siempre",
+              "tipos_recibo": [
+                "luz",
+                "telefonia_fija",
+                "predial",
+                "television_paga"
+              ],
+              "antiguedad_maxima_meses": 3,
+              "reglas": [
+                "tipo_recibo_admitido",
+                "extraccion_legible",
+                "campo_domicilio_presente",
+                "emision_no_futura",
+                "antiguedad"
+              ],
+              "fuente": "producto"
+            },
+            {
+              "id": "curp",
+              "document_type": "curp",
+              "condicion": "ine_no_incluye_curp",
+              "reglas": [
+                "extraccion_legible",
+                "campo_curp_presente"
+              ],
+              "fuente": "producto"
+            },
+            {
+              "id": "rfc",
+              "document_type": "rfc",
+              "condicion": "actividad_empresarial",
+              "reglas": [
+                "requisito_condicional_no_habilitado_en_este_perfil"
+              ],
+              "fuente": "producto"
+            }
+          ],
+          "limites": [
+            "No verifica autenticidad, titularidad ni datos ante INE o RENAPO.",
+            "Las fechas deben ser explicitas; no se infiere vencimiento de un anio aislado.",
+            "La legibilidad se refiere a los campos extraidos, no certifica la integridad visual.",
+            "No evalua el deposito inicial ni decide la apertura bancaria."
+          ]
+        },
+        "fecha_evaluacion": "2026-11-25",
+        "requisitos": [
+          {
+            "requisito": "ine",
+            "aplica": true,
+            "estado": "VALIDO_SEGUN_REGLAS",
+            "cumple": true,
+            "incidencias": [],
+            "evidencias": [
+              {
+                "documento_id": "sintetico",
+                "paginas": [
+                  1
+                ],
+                "secciones": []
+              }
+            ],
+            "fuente": "producto",
+            "explicacion": "Cumple únicamente las reglas documentales declaradas y verificables de esta etapa."
+          },
+          {
+            "requisito": "domicilio",
+            "aplica": true,
+            "estado": "FALTANTE",
+            "cumple": false,
+            "incidencias": [],
+            "evidencias": [],
+            "fuente": "producto",
+            "explicacion": "No se presentó el documento requerido."
+          },
+          {
+            "requisito": "curp",
+            "aplica": null,
+            "estado": "NO_VERIFICABLE",
+            "cumple": null,
+            "incidencias": [],
+            "evidencias": [],
+            "fuente": "producto",
+            "explicacion": "No se puede determinar si la INE incluye CURP; la constancia separada no se exige por inferencia."
+          },
+          {
+            "requisito": "rfc",
+            "aplica": false,
+            "estado": null,
+            "cumple": null,
+            "incidencias": [],
+            "evidencias": [],
+            "fuente": "producto",
+            "explicacion": "No aplica al perfil o la condición documental comprobada."
+          }
+        ],
+        "completo_segun_reglas": false,
+        "aprobacion_bancaria": null,
+        "titularidad_verificada": false,
+        "admision_semantica": "NO_EVALUADA_EN_ESTA_ETAPA",
+        "analisis_llm_habilitado": false,
+        "aviso": "Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria."
+      },
+      "seconds": 51.465,
+      "inferences": 1,
+      "note": "Reglas aplicadas como diagnóstico sobre OCR; no habilita el expediente de imágenes en producción."
+    }
+  ]
+}

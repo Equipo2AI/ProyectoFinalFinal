@@ -419,7 +419,8 @@ def responder_con_evidencia(consulta, evidencia, modelo, *, anterior='', seccion
         if llamar_modelo is None:
             from proyecto.config.ollama_runtime import ChatOllama
             from langsmith import tracing_context
-            with tracing_context(enabled=False):
+            from proyecto.security.local_auth import traza_evaluacion
+            with tracing_context(enabled=traza_evaluacion()):
                 schema = {'type': 'object', 'properties': {
                     'answerable': {'type': 'boolean'}, 'mode': {'type': 'string', 'enum': ['respuesta', 'resumen', 'detalle', 'completo']},
                     'answer': {'type': 'string'}, 'evidence_ids': {'type': 'array', 'items': {

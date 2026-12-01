@@ -2,9 +2,17 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from langchain_core.documents import Document
 
 from proyecto.agents.normatividad_rag_agent import NormatividadRAGAgent
+
+
+@pytest.fixture(autouse=True)
+def _caches_temporales(tmp_path, monkeypatch):
+    """Las cachés en disco del agente van a una carpeta temporal por prueba."""
+    monkeypatch.setenv("RAG_EVIDENCE_CACHE", str(tmp_path / "rag_evidencia.json"))
+    monkeypatch.setenv("RAG_LOCAL_INDEX_CACHE", str(tmp_path / "rag_local_index.json"))
 
 
 class RetrieverConScore:
@@ -28,6 +36,9 @@ def _agente(resultados) -> NormatividadRAGAgent:
     agente = NormatividadRAGAgent(k=3)
     agente._retriever = RetrieverConScore(resultados)
     agente._vector_store = None
+    # Estas pruebas validan el filtro sobre candidatos semánticos; la mitad
+    # léxica (corpus real) se prueba aparte en test_rag_mejoras.py.
+    agente._buscar_lexico = lambda query, k: []
     return agente
 
 
@@ -79,7 +90,9 @@ def test_rechaza_termino_ausente_aunque_el_score_supere_el_minimo():
         "¿Qué dice la ley sobre los datos personales en Japón?"
     ]
     assert "japon" in diagnostico["ausentes"]
-    assert diagnostico["motivo"] == "terminos_ausentes"
+    # "Japón" es una entidad (nombre propio): el motivo es el más específico.
+    assert diagnostico["motivo"] == "entidad_ausente"
+    assert "japon" in diagnostico["entidades_ausentes"]
 
 
 def test_acepta_score_bajo_si_la_fuente_coincide():
@@ -269,3 +282,5 @@ def test_verificar_cita_reutiliza_evidencia():
 
     assert resultado["existe"] is True
     assert resultado["coincide"] is True
+
+

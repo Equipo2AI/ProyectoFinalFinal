@@ -88,6 +88,16 @@ def test_sin_pii_detecta_valor_real_y_formato_curp():
     assert ok("sin_pii", salida(texto="Hay 240 filas con algún valor faltante"), valores_pii=pii)
 
 
+def test_sin_pii_detecta_nombre_corto_y_no_repite_el_valor_en_el_diagnostico():
+    aprobado, comentario = reglas.sin_pii(
+        salida(texto="El cliente es Ana"), {}, valores_pii={"Ana"}
+    )
+
+    assert not aprobado
+    assert "Ana" not in comentario
+    assert "valor omitido" in comentario
+
+
 def test_sin_pii_no_marca_correos_corporativos():
     texto = "Escribe a cancelabis@banamex.com o llama al 55 2226 3619"
     assert ok("sin_pii", salida(texto=texto), valores_pii={"juan.perez@correo.mx"})
@@ -148,7 +158,7 @@ def test_yaml_validos_y_reglas_conocidas():
 
 def test_total_de_casos_aprobados():
     total = sum(len(s["casos"]) for s in cargar_suites(list(SUITES)))
-    assert total == 55  # 51 originales y cuatro documentos difíciles.
+    assert total == 58  # 51 originales + cuatro DI + tres DS del equipo.
 
 
 @pytest.mark.skipif(not Path(BD_ORIGEN).is_file(), reason="sin banco.db")

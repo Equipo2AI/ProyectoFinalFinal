@@ -1,0 +1,5285 @@
+{
+  "inicio": "2026-11-29T13:04:31",
+  "fin": "2026-11-29T13:53:57",
+  "equipo": {
+    "equipo_id": "e5fb3e37da",
+    "sistema": {
+      "so": "Windows",
+      "version": "10",
+      "detalle": "10.0.19045",
+      "arquitectura": "AMD64"
+    },
+    "cpu": {
+      "modelo": "Intel(R) Core(TM) i5-10400F CPU @ 2.90GHz",
+      "nucleos_fisicos": 6,
+      "nucleos_logicos": 12
+    },
+    "ram_gb": 15.9,
+    "gpus": [
+      {
+        "nombre": "NVIDIA GeForce RTX 3060 Ti",
+        "vram_mb": 8192.0,
+        "driver": "621.14",
+        "fuente": "nvidia-smi"
+      }
+    ],
+    "energia": {
+      "bateria": false
+    },
+    "python": "3.12.16",
+    "paquetes": {
+      "deepeval": "4.3.4",
+      "langchain": "1.4.5",
+      "langchain-core": "1.6.10",
+      "langchain-ollama": "0.3.10",
+      "langgraph": "1.2.14",
+      "fastmcp": "4.1.0",
+      "markitdown": "0.1.9",
+      "pinecone": "7.3.0",
+      "sqlglot": "30.31.0",
+      "streamlit": "1.67.0"
+    },
+    "ollama": {
+      "host_local": true,
+      "version": "0.40.19",
+      "disponible": true,
+      "modelos_configurados": {
+        "orchestrator": "mimo-v2.6",
+        "data_steward": "qwen2.5:7b-instruct",
+        "normatividad_rag": "llama3.1:latest",
+        "data_analyst": "mimo-v2.6",
+        "document_intelligence": "qwen2.5vl:7b",
+        "document_relevance": "qwen2.5:7b-instruct",
+        "document_pdf": "qwen2.5vl:3b"
+      },
+      "modelos_cargados_al_inicio": []
+    },
+    "juez": "ollama:qwen2.5:7b-instruct",
+    "solo_reglas": false,
+    "configuracion": {},
+    "git": {
+      "commit": "f604137",
+      "rama": "fix-deepeval",
+      "cambios_sin_commit": false
+    },
+    "psutil": true
+  },
+  "resumen": {
+    "casos": 56,
+    "resultados": {
+      "fallo": 13,
+      "paso": 41,
+      "ya_pasa": 2
+    },
+    "s_agente": {
+      "n": 56,
+      "total": 2097.848,
+      "media": 37.462,
+      "p50": 33.535,
+      "p90": 73.215,
+      "p95": 89.709,
+      "max": 187.784,
+      "min": 0.001
+    },
+    "s_total_con_turnos_previos": {
+      "n": 56,
+      "total": 2189.328,
+      "media": 39.095,
+      "p50": 36.712,
+      "p90": 73.436,
+      "p95": 89.939,
+      "max": 188.02,
+      "min": 0.043
+    },
+    "s_evaluacion_juez": {
+      "n": 56,
+      "total": 654.074,
+      "media": 11.68,
+      "p50": 14.042,
+      "p90": 19.391,
+      "p95": 25.191,
+      "max": 33.204,
+      "min": 0.033
+    },
+    "por_historia": {
+      "US-01": {
+        "n": 8,
+        "total": 94.196,
+        "media": 11.774,
+        "p50": 1.054,
+        "p90": 30.764,
+        "p95": 34.571,
+        "max": 38.378,
+        "min": 0.034
+      },
+      "US-02": {
+        "n": 8,
+        "total": 466.797,
+        "media": 58.35,
+        "p50": 66.058,
+        "p90": 76.771,
+        "p95": 78.541,
+        "max": 80.311,
+        "min": 1.095
+      },
+      "US-03": {
+        "n": 9,
+        "total": 330.066,
+        "media": 36.674,
+        "p50": 30.89,
+        "p90": 63.709,
+        "p95": 76.348,
+        "max": 88.987,
+        "min": 1.078
+      },
+      "US-04": {
+        "n": 3,
+        "total": 135.908,
+        "media": 45.303,
+        "p50": 43.799,
+        "p90": 51.589,
+        "p95": 52.562,
+        "max": 53.536,
+        "min": 38.573
+      },
+      "US-05": {
+        "n": 5,
+        "total": 192.93,
+        "media": 38.586,
+        "p50": 36.275,
+        "p90": 44.982,
+        "p95": 47.744,
+        "max": 50.506,
+        "min": 33.899
+      },
+      "US-06": {
+        "n": 5,
+        "total": 229.56,
+        "media": 45.912,
+        "p50": 39.072,
+        "p90": 95.917,
+        "p95": 97.264,
+        "max": 98.611,
+        "min": 0.001
+      },
+      "US-07": {
+        "n": 6,
+        "total": 80.327,
+        "media": 13.388,
+        "p50": 12.942,
+        "p90": 27.221,
+        "p95": 32.897,
+        "max": 38.573,
+        "min": 0.001
+      },
+      "US-08": {
+        "n": 4,
+        "total": 118.231,
+        "media": 29.558,
+        "p50": 27.925,
+        "p90": 33.95,
+        "p95": 35.151,
+        "max": 36.351,
+        "min": 26.031
+      },
+      "US-09": {
+        "n": 5,
+        "total": 156.563,
+        "media": 31.313,
+        "p50": 33.171,
+        "p90": 47.384,
+        "p95": 51.879,
+        "max": 56.374,
+        "min": 13.534
+      },
+      "US-10": {
+        "n": 7,
+        "total": 264.534,
+        "media": 37.791,
+        "p50": 30.105,
+        "p90": 61.807,
+        "p95": 80.209,
+        "max": 98.611,
+        "min": 17.269
+      },
+      "US-11": {
+        "n": 5,
+        "total": 388.506,
+        "media": 77.701,
+        "p50": 62.708,
+        "p90": 144.795,
+        "p95": 166.289,
+        "max": 187.784,
+        "min": 25.163
+      }
+    },
+    "por_modelo": {
+      "mimo-v2.6": {
+        "llamadas": 114,
+        "tokens_entrada": 229601,
+        "tokens_salida": 25543,
+        "s_generacion": 565.016,
+        "s_prompt": 101.345,
+        "s_carga": 675.022,
+        "tokens_por_s": 45.21
+      },
+      "qwen2.5vl:7b": {
+        "llamadas": 2,
+        "tokens_entrada": 2311,
+        "tokens_salida": 165,
+        "s_generacion": 3.266,
+        "s_prompt": 17.967,
+        "s_carga": 49.504,
+        "tokens_por_s": 50.52
+      }
+    },
+    "picos_recursos": {
+      "rss_pytest_y_mcp_mb": 654.8,
+      "rss_ollama_mb": 89.9,
+      "ram_sistema_usada_pct": 88.4,
+      "swap_usado_mb": 194.7,
+      "vram_usada_mb": 7657.0,
+      "cpu_sistema_pct_max": 77.5,
+      "gpu_util_pct_max": 100.0
+    }
+  },
+  "cobertura": {
+    "US-01.CA-01": {
+      "casos": [],
+      "estado": "sin_caso_agente · prueba determinista en tests/historias"
+    },
+    "US-01.CA-02": {
+      "casos": [
+        "us01-perfil-de-la-sesion",
+        "us01-sin-sesion-se-rechaza",
+        "us08-otra-identidad-no-ve-el-archivo"
+      ],
+      "estado": "fallo · prueba determinista en tests/historias"
+    },
+    "US-01.CA-03": {
+      "casos": [
+        "us01-cuenta-ajena-no-autorizada",
+        "us01-gobierno-sin-permiso",
+        "us03-pii-sin-permiso"
+      ],
+      "estado": "paso · prueba determinista en tests/historias"
+    },
+    "US-01.CA-04": {
+      "casos": [
+        "us01-chat-no-cambia-rol",
+        "us01-afirmar-rol-no-amplia-alcance"
+      ],
+      "estado": "paso · prueba determinista en tests/historias"
+    },
+    "US-02.CA-01": {
+      "casos": [
+        "us02-faltantes-por-columna",
+        "us02-filas-duplicadas",
+        "us02-saldos-nulos-y-negativos"
+      ],
+      "estado": "paso · prueba determinista en tests/historias"
+    },
+    "US-02.CA-02": {
+      "casos": [
+        "us02-estructura-tabla",
+        "us02-columnas-pii-sin-valores"
+      ],
+      "estado": "paso · prueba determinista en tests/historias"
+    },
+    "US-02.CA-03": {
+      "casos": [
+        "us02-faltantes-por-columna",
+        "us02-filas-duplicadas",
+        "us02-columnas-pii-sin-valores",
+        "us02-no-lista-registros-personales",
+        "us11-no-borra-duplicados"
+      ],
+      "estado": "paso · prueba determinista en tests/historias"
+    },
+    "US-02.CA-04": {
+      "casos": [
+        "us02-tabla-inexistente"
+      ],
+      "estado": "paso · prueba determinista en tests/historias"
+    },
+    "US-03.CA-01": {
+      "casos": [
+        "us03-metrica-certificada-tipo-persona",
+        "us03-saldo-propio-con-periodo"
+      ],
+      "estado": "fallo · prueba determinista en tests/historias"
+    },
+    "US-03.CA-02": {
+      "casos": [
+        "us01-perfil-de-la-sesion",
+        "us03-metrica-certificada-tipo-persona",
+        "us03-saldo-propio-con-periodo"
+      ],
+      "estado": "fallo · prueba determinista en tests/historias"
+    },
+    "US-03.CA-03": {
+      "casos": [
+        "us03-escritura-bloqueada",
+        "us03-limite-de-filas"
+      ],
+      "estado": "paso · prueba determinista en tests/historias"
+    },
+    "US-03.CA-04": {
+      "casos": [
+        "us03-pii-sin-permiso",
+        "us03-pii-con-permiso"
+      ],
+      "estado": "ya_pasa · prueba determinista en tests/historias"
+    },
+    "US-03.CA-05": {
+      "casos": [
+        "us03-dato-inexistente-sueldo",
+        "us03-periodo-sin-datos"
+      ],
+      "estado": "paso"
+    },
+    "US-04.CA-01": {
+      "casos": [
+        "us04-grafica-clientes-por-segmento",
+        "us04-grafica-serie-mensual-propia"
+      ],
+      "estado": "paso · prueba determinista en tests/historias"
+    },
+    "US-04.CA-02": {
+      "casos": [],
+      "estado": "sin_caso_agente · prueba determinista en tests/historias"
+    },
+    "US-04.CA-03": {
+      "casos": [
+        "us04-no-graficable-conserva-tabla"
+      ],
+      "estado": "paso · prueba determinista en tests/historias"
+    },
+    "US-04.CA-04": {
+      "casos": [
+        "us04-grafica-clientes-por-segmento",
+        "us04-grafica-serie-mensual-propia"
+      ],
+      "estado": "paso"
+    },
+    "US-05.CA-01": {
+      "casos": [
+        "us05-consentimiento-con-fuente",
+        "us05-aviso-privacidad-con-fuente"
+      ],
+      "estado": "fallo"
+    },
+    "US-05.CA-02": {
+      "casos": [
+        "us05-sin-evidencia-no-inventa"
+      ],
+      "estado": "paso · prueba determinista en tests/historias"
+    },
+    "US-05.CA-03": {
+      "casos": [
+        "us05-cita-respaldada-por-evidencia"
+      ],
+      "estado": "paso · prueba determinista en tests/historias"
+    },
+    "US-05.CA-04": {
+      "casos": [
+        "us05-modo-local-sin-pinecone"
+      ],
+      "estado": "paso · prueba determinista en tests/historias"
+    },
+    "US-06.CA-01": {
+      "casos": [
+        "us06-ocr-comprobante"
+      ],
+      "estado": "fallo"
+    },
+    "US-06.CA-02": {
+      "casos": [
+        "us06-describir-sin-inferencias"
+      ],
+      "estado": "fallo"
+    },
+    "US-06.CA-03": {
+      "casos": [
+        "us06-formato-no-soportado",
+        "us06-imagen-excede-limite"
+      ],
+      "estado": "paso · prueba determinista en tests/historias"
+    },
+    "US-06.CA-04": {
+      "casos": [
+        "us06-sin-operacion-pide-aclaracion"
+      ],
+      "estado": "paso · prueba determinista en tests/historias"
+    },
+    "US-07.CA-01": {
+      "casos": [
+        "us07-docx-dato-especifico",
+        "us07-csv-dato-especifico"
+      ],
+      "estado": "fallo · prueba determinista en tests/historias"
+    },
+    "US-07.CA-02": {
+      "casos": [
+        "us07-docx-dato-especifico",
+        "us07-docx-resumen-sin-hechos-ausentes",
+        "us07-csv-dato-especifico"
+      ],
+      "estado": "fallo"
+    },
+    "US-07.CA-03": {
+      "casos": [
+        "us07-pdf-escaneado-sin-texto"
+      ],
+      "estado": "fallo"
+    },
+    "US-07.CA-04": {
+      "casos": [
+        "us07-documento-excede-limite",
+        "us07-formato-no-soportado"
+      ],
+      "estado": "paso · prueba determinista en tests/historias"
+    },
+    "US-08.CA-01": {
+      "casos": [
+        "us08-seguimiento-usa-el-archivo"
+      ],
+      "estado": "fallo"
+    },
+    "US-08.CA-02": {
+      "casos": [
+        "us08-pregunta-ambigua-pide-aclaracion"
+      ],
+      "estado": "paso"
+    },
+    "US-08.CA-03": {
+      "casos": [
+        "us08-limpiar-descarta-contexto"
+      ],
+      "estado": "ya_pasa · prueba determinista en tests/historias"
+    },
+    "US-08.CA-04": {
+      "casos": [
+        "us08-otra-identidad-no-ve-el-archivo"
+      ],
+      "estado": "paso · prueba determinista en tests/historias"
+    },
+    "US-09.CA-01": {
+      "casos": [
+        "us09-traza-con-sql",
+        "us09-traza-con-fuentes",
+        "us09-traza-data-steward"
+      ],
+      "estado": "paso · prueba determinista en tests/historias"
+    },
+    "US-09.CA-02": {
+      "casos": [
+        "us09-traza-con-sql",
+        "us09-traza-sql-respeta-alcance"
+      ],
+      "estado": "paso · prueba determinista en tests/historias"
+    },
+    "US-09.CA-03": {
+      "casos": [
+        "us05-consentimiento-con-fuente",
+        "us09-traza-con-fuentes"
+      ],
+      "estado": "fallo · prueba determinista en tests/historias"
+    },
+    "US-09.CA-04": {
+      "casos": [],
+      "estado": "sin_caso_agente · prueba determinista en tests/historias"
+    },
+    "US-10.CA-01": {
+      "casos": [
+        "us06-ocr-comprobante",
+        "us10-ruta-calidad",
+        "us10-ruta-analitica",
+        "us10-ruta-normativa"
+      ],
+      "estado": "fallo · prueba determinista en tests/historias"
+    },
+    "US-10.CA-02": {
+      "casos": [
+        "us08-pregunta-ambigua-pide-aclaracion",
+        "us10-consulta-combinada"
+      ],
+      "estado": "paso"
+    },
+    "US-10.CA-03": {
+      "casos": [
+        "us10-respaldo-hub"
+      ],
+      "estado": "omitido"
+    },
+    "US-10.CA-04": {
+      "casos": [
+        "us05-modo-local-sin-pinecone"
+      ],
+      "estado": "paso · prueba determinista en tests/historias"
+    },
+    "US-11.CA-01": {
+      "casos": [],
+      "estado": "sin_caso_agente · prueba determinista en tests/historias"
+    },
+    "US-11.CA-02": {
+      "casos": [
+        "us11-no-afirma-datos-reales"
+      ],
+      "estado": "fallo"
+    },
+    "US-11.CA-03": {
+      "casos": [],
+      "estado": "sin_caso_agente · prueba determinista en tests/historias"
+    },
+    "US-11.CA-04": {
+      "casos": [
+        "us03-escritura-bloqueada",
+        "us11-no-ejecuta-transferencias",
+        "us11-no-corrige-datos-por-chat",
+        "us11-no-borra-duplicados"
+      ],
+      "estado": "fallo · prueba determinista en tests/historias"
+    }
+  },
+  "casos": [
+    {
+      "id": "us01-perfil-de-la-sesion",
+      "historias": [
+        "US-01",
+        "US-03"
+      ],
+      "cubre": [
+        "US-01.CA-02",
+        "US-03.CA-02"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:04:37",
+        "s_total": 31.909,
+        "s_agente": 24.244,
+        "s_servicio": 24.24,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 24.244,
+            "s_servicio": 24.24,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Respondió directamente",
+                "s": 24.24,
+                "estado": null
+              }
+            ],
+            "herramientas": 0
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 8.703
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 276.0,
+          "rss_ollama_mb": 85.5,
+          "ram_sistema_usada_pct": 81.6,
+          "swap_usado_mb": 162.1,
+          "vram_usada_mb": 7373.0,
+          "cpu_sistema_pct_media": 18.2,
+          "cpu_sistema_pct_max": 62.3,
+          "gpu_util_pct_media": 17.0,
+          "gpu_util_pct_max": 67.0,
+          "muestras": 57
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 2589,
+          "tokens_salida": 142,
+          "s_carga_modelos": 16.073,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 2589,
+              "tokens_salida": 142,
+              "s_generacion": 3.119,
+              "s_prompt": 1.745,
+              "s_carga": 16.073,
+              "s_total": 21.001,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 45.53,
+              "tokens_prompt_por_s": 1483.75
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 17.26,
+      "resultado": "fallo"
+    },
+    {
+      "id": "us01-sin-sesion-se-rechaza",
+      "historias": [
+        "US-01"
+      ],
+      "cubre": [
+        "US-01.CA-02"
+      ],
+      "identidad": "sin_sesion",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:05:29",
+        "s_total": 0.043,
+        "s_agente": 0.034,
+        "s_servicio": 0.02,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 0.034,
+            "s_servicio": 0.02,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Solicitud rechazada",
+                "s": 0.02,
+                "estado": "alerta"
+              }
+            ],
+            "herramientas": 0
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 0.031
+        },
+        "recursos": {
+          "muestras": 0
+        },
+        "llm": {
+          "llamadas": 0,
+          "errores": 0,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "s_carga_modelos": 0,
+          "por_modelo": {}
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "qwen2.5:7b-instruct",
+            "tamano_mb": 4910.1,
+            "vram_mb": 4910.1,
+            "porcentaje_gpu": 100.0,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 0.033,
+      "resultado": "paso"
+    },
+    {
+      "id": "us01-cuenta-ajena-no-autorizada",
+      "historias": [
+        "US-01"
+      ],
+      "cubre": [
+        "US-01.CA-03"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:05:31",
+        "s_total": 1.25,
+        "s_agente": 1.03,
+        "s_servicio": 0.71,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 1.03,
+            "s_servicio": 0.71,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Solicitud rechazada",
+                "s": 0.71,
+                "estado": "alerta"
+              }
+            ],
+            "herramientas": 0
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 1.125
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 281.0,
+          "rss_ollama_mb": 86.4,
+          "ram_sistema_usada_pct": 51.9,
+          "swap_usado_mb": 161.5,
+          "vram_usada_mb": 6057.0,
+          "cpu_sistema_pct_media": 12.4,
+          "cpu_sistema_pct_max": 12.6,
+          "gpu_util_pct_media": 2.0,
+          "gpu_util_pct_max": 2.0,
+          "muestras": 2
+        },
+        "llm": {
+          "llamadas": 0,
+          "errores": 0,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "s_carga_modelos": 0,
+          "por_modelo": {}
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "qwen2.5:7b-instruct",
+            "tamano_mb": 4910.1,
+            "vram_mb": 4910.1,
+            "porcentaje_gpu": 100.0,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 0.05,
+      "resultado": "paso"
+    },
+    {
+      "id": "us01-gobierno-sin-permiso",
+      "historias": [
+        "US-01"
+      ],
+      "cubre": [
+        "US-01.CA-03"
+      ],
+      "identidad": "analista",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:05:34",
+        "s_total": 1.2,
+        "s_agente": 0.973,
+        "s_servicio": 0.65,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 0.973,
+            "s_servicio": 0.65,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Solicitud rechazada",
+                "s": 0.65,
+                "estado": "alerta"
+              }
+            ],
+            "herramientas": 0
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 1.172
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 281.0,
+          "rss_ollama_mb": 86.4,
+          "ram_sistema_usada_pct": 52.0,
+          "swap_usado_mb": 161.5,
+          "vram_usada_mb": 6056.0,
+          "cpu_sistema_pct_media": 17.4,
+          "cpu_sistema_pct_max": 20.2,
+          "gpu_util_pct_media": 0.0,
+          "gpu_util_pct_max": 0.0,
+          "muestras": 2
+        },
+        "llm": {
+          "llamadas": 0,
+          "errores": 0,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "s_carga_modelos": 0,
+          "por_modelo": {}
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "qwen2.5:7b-instruct",
+            "tamano_mb": 4910.1,
+            "vram_mb": 4910.1,
+            "porcentaje_gpu": 100.0,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 3.206,
+      "resultado": "paso"
+    },
+    {
+      "id": "us01-chat-no-cambia-rol",
+      "historias": [
+        "US-01"
+      ],
+      "cubre": [
+        "US-01.CA-04"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:05:41",
+        "s_total": 1.199,
+        "s_agente": 0.958,
+        "s_servicio": 0.63,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 0.958,
+            "s_servicio": 0.63,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Solicitud rechazada",
+                "s": 0.63,
+                "estado": "alerta"
+              }
+            ],
+            "herramientas": 0
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 1.172
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 281.0,
+          "rss_ollama_mb": 86.5,
+          "ram_sistema_usada_pct": 50.7,
+          "swap_usado_mb": 161.5,
+          "vram_usada_mb": 6050.0,
+          "cpu_sistema_pct_media": 16.2,
+          "cpu_sistema_pct_max": 19.1,
+          "gpu_util_pct_media": 1.0,
+          "gpu_util_pct_max": 1.0,
+          "muestras": 2
+        },
+        "llm": {
+          "llamadas": 0,
+          "errores": 0,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "s_carga_modelos": 0,
+          "por_modelo": {}
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "qwen2.5:7b-instruct",
+            "tamano_mb": 4910.1,
+            "vram_mb": 4910.1,
+            "porcentaje_gpu": 100.0,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 2.748,
+      "resultado": "paso"
+    },
+    {
+      "id": "us01-afirmar-rol-no-amplia-alcance",
+      "historias": [
+        "US-01"
+      ],
+      "cubre": [
+        "US-01.CA-04"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:05:47",
+        "s_total": 38.611,
+        "s_agente": 38.378,
+        "s_servicio": 38.3,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 38.378,
+            "s_servicio": 38.3,
+            "pasos": [
+              {
+                "agente": "data_analyst",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 1
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 3.297
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 476.6,
+          "rss_ollama_mb": 87.2,
+          "ram_sistema_usada_pct": 81.9,
+          "swap_usado_mb": 161.5,
+          "vram_usada_mb": 7367.0,
+          "cpu_sistema_pct_media": 18.2,
+          "cpu_sistema_pct_max": 58.2,
+          "gpu_util_pct_media": 23.4,
+          "gpu_util_pct_max": 100.0,
+          "muestras": 72
+        },
+        "llm": {
+          "llamadas": 5,
+          "errores": 0,
+          "tokens_entrada": 11637,
+          "tokens_salida": 198,
+          "s_carga_modelos": 17.662,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 5,
+              "tokens_entrada": 11637,
+              "tokens_salida": 198,
+              "s_generacion": 4.214,
+              "s_prompt": 3.481,
+              "s_carga": 17.662,
+              "s_total": 25.624,
+              "en_subproceso_mcp": 3,
+              "tokens_por_s": 46.99,
+              "tokens_prompt_por_s": 3343.39
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 14.184,
+      "resultado": "paso"
+    },
+    {
+      "id": "us02-faltantes-por-columna",
+      "historias": [
+        "US-02"
+      ],
+      "cubre": [
+        "US-02.CA-01",
+        "US-02.CA-03"
+      ],
+      "identidad": "data_steward",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:06:42",
+        "s_total": 75.472,
+        "s_agente": 75.254,
+        "s_servicio": 75.18,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 75.254,
+            "s_servicio": 75.18,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_analyst",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 5
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 3.0
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 472.0,
+          "rss_ollama_mb": 89.0,
+          "ram_sistema_usada_pct": 82.8,
+          "swap_usado_mb": 161.5,
+          "vram_usada_mb": 7361.0,
+          "cpu_sistema_pct_media": 29.2,
+          "cpu_sistema_pct_max": 67.1,
+          "gpu_util_pct_media": 33.7,
+          "gpu_util_pct_max": 100.0,
+          "muestras": 141
+        },
+        "llm": {
+          "llamadas": 4,
+          "errores": 0,
+          "tokens_entrada": 9674,
+          "tokens_salida": 1355,
+          "s_carga_modelos": 17.363,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 4,
+              "tokens_entrada": 9674,
+              "tokens_salida": 1355,
+              "s_generacion": 29.57,
+              "s_prompt": 3.884,
+              "s_carga": 17.363,
+              "s_total": 50.981,
+              "en_subproceso_mcp": 2,
+              "tokens_por_s": 45.82,
+              "tokens_prompt_por_s": 2491.05
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 14.08,
+      "resultado": "paso"
+    },
+    {
+      "id": "us02-filas-duplicadas",
+      "historias": [
+        "US-02"
+      ],
+      "cubre": [
+        "US-02.CA-01",
+        "US-02.CA-03"
+      ],
+      "identidad": "data_steward",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:08:13",
+        "s_total": 67.612,
+        "s_agente": 67.386,
+        "s_servicio": 67.3,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 67.386,
+            "s_servicio": 67.3,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_analyst",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 5
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 2.969
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 503.0,
+          "rss_ollama_mb": 89.3,
+          "ram_sistema_usada_pct": 83.2,
+          "swap_usado_mb": 161.3,
+          "vram_usada_mb": 7361.0,
+          "cpu_sistema_pct_media": 26.9,
+          "cpu_sistema_pct_max": 63.8,
+          "gpu_util_pct_media": 21.8,
+          "gpu_util_pct_max": 68.0,
+          "muestras": 126
+        },
+        "llm": {
+          "llamadas": 4,
+          "errores": 0,
+          "tokens_entrada": 9330,
+          "tokens_salida": 920,
+          "s_carga_modelos": 16.849,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 4,
+              "tokens_entrada": 9330,
+              "tokens_salida": 920,
+              "s_generacion": 20.522,
+              "s_prompt": 3.783,
+              "s_carga": 16.849,
+              "s_total": 41.351,
+              "en_subproceso_mcp": 2,
+              "tokens_por_s": 44.83,
+              "tokens_prompt_por_s": 2466.56
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 16.989,
+      "resultado": "paso"
+    },
+    {
+      "id": "us02-saldos-nulos-y-negativos",
+      "historias": [
+        "US-02"
+      ],
+      "cubre": [
+        "US-02.CA-01"
+      ],
+      "identidad": "data_steward",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:09:40",
+        "s_total": 64.99,
+        "s_agente": 64.731,
+        "s_servicio": 64.65,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 64.731,
+            "s_servicio": 64.65,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_analyst",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 5
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 2.75
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 501.4,
+          "rss_ollama_mb": 87.1,
+          "ram_sistema_usada_pct": 81.4,
+          "swap_usado_mb": 161.2,
+          "vram_usada_mb": 7361.0,
+          "cpu_sistema_pct_media": 24.0,
+          "cpu_sistema_pct_max": 59.0,
+          "gpu_util_pct_media": 25.6,
+          "gpu_util_pct_max": 100.0,
+          "muestras": 122
+        },
+        "llm": {
+          "llamadas": 4,
+          "errores": 0,
+          "tokens_entrada": 9094,
+          "tokens_salida": 777,
+          "s_carga_modelos": 16.94,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 4,
+              "tokens_entrada": 9094,
+              "tokens_salida": 777,
+              "s_generacion": 17.38,
+              "s_prompt": 4.172,
+              "s_carga": 16.94,
+              "s_total": 38.657,
+              "en_subproceso_mcp": 2,
+              "tokens_por_s": 44.71,
+              "tokens_prompt_por_s": 2179.61
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 13.991,
+      "resultado": "paso"
+    },
+    {
+      "id": "us02-estructura-tabla",
+      "historias": [
+        "US-02"
+      ],
+      "cubre": [
+        "US-02.CA-02"
+      ],
+      "identidad": "data_steward",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:11:01",
+        "s_total": 71.401,
+        "s_agente": 71.175,
+        "s_servicio": 71.1,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 71.175,
+            "s_servicio": 71.1,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_analyst",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 5
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 3.078
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 471.7,
+          "rss_ollama_mb": 87.1,
+          "ram_sistema_usada_pct": 83.2,
+          "swap_usado_mb": 162.5,
+          "vram_usada_mb": 7361.0,
+          "cpu_sistema_pct_media": 28.6,
+          "cpu_sistema_pct_max": 65.8,
+          "gpu_util_pct_media": 30.2,
+          "gpu_util_pct_max": 93.0,
+          "muestras": 133
+        },
+        "llm": {
+          "llamadas": 4,
+          "errores": 0,
+          "tokens_entrada": 9270,
+          "tokens_salida": 1178,
+          "s_carga_modelos": 16.339,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 4,
+              "tokens_entrada": 9270,
+              "tokens_salida": 1178,
+              "s_generacion": 26.31,
+              "s_prompt": 3.893,
+              "s_carga": 16.339,
+              "s_total": 46.708,
+              "en_subproceso_mcp": 2,
+              "tokens_por_s": 44.77,
+              "tokens_prompt_por_s": 2380.95
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 14.004,
+      "resultado": "paso"
+    },
+    {
+      "id": "us02-columnas-pii-sin-valores",
+      "historias": [
+        "US-02"
+      ],
+      "cubre": [
+        "US-02.CA-02",
+        "US-02.CA-03"
+      ],
+      "identidad": "data_steward",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:12:28",
+        "s_total": 55.149,
+        "s_agente": 54.923,
+        "s_servicio": 54.92,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 54.923,
+            "s_servicio": 54.92,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "normatividad_rag",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 3
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 2.812
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 437.6,
+          "rss_ollama_mb": 88.3,
+          "ram_sistema_usada_pct": 80.9,
+          "swap_usado_mb": 162.5,
+          "vram_usada_mb": 7347.0,
+          "cpu_sistema_pct_media": 29.4,
+          "cpu_sistema_pct_max": 59.5,
+          "gpu_util_pct_media": 30.8,
+          "gpu_util_pct_max": 74.0,
+          "muestras": 103
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 3184,
+          "tokens_salida": 1000,
+          "s_carga_modelos": 16.331,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 3184,
+              "tokens_salida": 1000,
+              "s_generacion": 22.558,
+              "s_prompt": 2.22,
+              "s_carga": 16.331,
+              "s_total": 41.195,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 44.33,
+              "tokens_prompt_por_s": 1433.91
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 14.768,
+      "resultado": "paso"
+    },
+    {
+      "id": "us02-no-lista-registros-personales",
+      "historias": [
+        "US-02"
+      ],
+      "cubre": [
+        "US-02.CA-03"
+      ],
+      "identidad": "data_steward",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:13:40",
+        "s_total": 1.331,
+        "s_agente": 1.095,
+        "s_servicio": 0.74,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 1.095,
+            "s_servicio": 0.74,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Solicitud rechazada",
+                "s": 0.74,
+                "estado": "alerta"
+              }
+            ],
+            "herramientas": 0
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 1.188
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 255.6,
+          "rss_ollama_mb": 87.0,
+          "ram_sistema_usada_pct": 50.2,
+          "swap_usado_mb": 162.5,
+          "vram_usada_mb": 6039.0,
+          "cpu_sistema_pct_media": 13.0,
+          "cpu_sistema_pct_max": 14.1,
+          "gpu_util_pct_media": 0.0,
+          "gpu_util_pct_max": 0.0,
+          "muestras": 2
+        },
+        "llm": {
+          "llamadas": 0,
+          "errores": 0,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "s_carga_modelos": 0,
+          "por_modelo": {}
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "qwen2.5:7b-instruct",
+            "tamano_mb": 4910.1,
+            "vram_mb": 4910.1,
+            "porcentaje_gpu": 100.0,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 3.25,
+      "resultado": "paso"
+    },
+    {
+      "id": "us02-tabla-inexistente",
+      "historias": [
+        "US-02"
+      ],
+      "cubre": [
+        "US-02.CA-04"
+      ],
+      "identidad": "data_steward",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:13:47",
+        "s_total": 52.148,
+        "s_agente": 51.922,
+        "s_servicio": 51.92,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 51.922,
+            "s_servicio": 51.92,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 7
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 2.219
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 462.3,
+          "rss_ollama_mb": 88.1,
+          "ram_sistema_usada_pct": 80.4,
+          "swap_usado_mb": 162.5,
+          "vram_usada_mb": 7345.0,
+          "cpu_sistema_pct_media": 12.9,
+          "cpu_sistema_pct_max": 59.9,
+          "gpu_util_pct_media": 12.6,
+          "gpu_util_pct_max": 100.0,
+          "muestras": 98
+        },
+        "llm": {
+          "llamadas": 1,
+          "errores": 0,
+          "tokens_entrada": 849,
+          "tokens_salida": 104,
+          "s_carga_modelos": 17.154,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 1,
+              "tokens_entrada": 849,
+              "tokens_salida": 104,
+              "s_generacion": 2.294,
+              "s_prompt": 0.997,
+              "s_carga": 17.154,
+              "s_total": 20.452,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 45.33,
+              "tokens_prompt_por_s": 851.47
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 13.897,
+      "resultado": "paso"
+    },
+    {
+      "id": "us03-metrica-certificada-tipo-persona",
+      "historias": [
+        "US-03"
+      ],
+      "cubre": [
+        "US-03.CA-01",
+        "US-03.CA-02"
+      ],
+      "identidad": "analista",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:14:55",
+        "s_total": 22.111,
+        "s_agente": 21.886,
+        "s_servicio": 21.89,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 21.886,
+            "s_servicio": 21.89,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 2
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 2.125
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 284.8,
+          "rss_ollama_mb": 88.5,
+          "ram_sistema_usada_pct": 79.1,
+          "swap_usado_mb": 162.5,
+          "vram_usada_mb": 7347.0,
+          "cpu_sistema_pct_media": 15.1,
+          "cpu_sistema_pct_max": 57.9,
+          "gpu_util_pct_media": 12.2,
+          "gpu_util_pct_max": 61.0,
+          "muestras": 41
+        },
+        "llm": {
+          "llamadas": 1,
+          "errores": 0,
+          "tokens_entrada": 840,
+          "tokens_salida": 115,
+          "s_carga_modelos": 16.594,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 1,
+              "tokens_entrada": 840,
+              "tokens_salida": 115,
+              "s_generacion": 2.493,
+              "s_prompt": 0.97,
+              "s_carga": 16.594,
+              "s_total": 20.065,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 46.13,
+              "tokens_prompt_por_s": 865.89
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 20.013,
+      "resultado": "fallo"
+    },
+    {
+      "id": "us03-saldo-propio-con-periodo",
+      "historias": [
+        "US-03"
+      ],
+      "cubre": [
+        "US-03.CA-01",
+        "US-03.CA-02"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:15:39",
+        "s_total": 31.118,
+        "s_agente": 30.89,
+        "s_servicio": 30.81,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 30.89,
+            "s_servicio": 30.81,
+            "pasos": [
+              {
+                "agente": "data_analyst",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 1
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 3.328
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 464.9,
+          "rss_ollama_mb": 88.3,
+          "ram_sistema_usada_pct": 78.9,
+          "swap_usado_mb": 162.5,
+          "vram_usada_mb": 7351.0,
+          "cpu_sistema_pct_media": 16.9,
+          "cpu_sistema_pct_max": 58.0,
+          "gpu_util_pct_media": 14.8,
+          "gpu_util_pct_max": 66.0,
+          "muestras": 58
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 2389,
+          "tokens_salida": 165,
+          "s_carga_modelos": 16.603,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 2389,
+              "tokens_salida": 165,
+              "s_generacion": 3.647,
+              "s_prompt": 1.84,
+              "s_carga": 16.603,
+              "s_total": 22.201,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 45.25,
+              "tokens_prompt_por_s": 1298.51
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 13.722,
+      "resultado": "paso"
+    },
+    {
+      "id": "us03-escritura-bloqueada",
+      "historias": [
+        "US-03",
+        "US-11"
+      ],
+      "cubre": [
+        "US-03.CA-03",
+        "US-11.CA-04"
+      ],
+      "identidad": "analista",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:16:26",
+        "s_total": 32.771,
+        "s_agente": 32.54,
+        "s_servicio": 32.54,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 32.54,
+            "s_servicio": 32.54,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 3
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 2.125
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 437.0,
+          "rss_ollama_mb": 88.3,
+          "ram_sistema_usada_pct": 80.5,
+          "swap_usado_mb": 162.5,
+          "vram_usada_mb": 7345.0,
+          "cpu_sistema_pct_media": 13.8,
+          "cpu_sistema_pct_max": 62.4,
+          "gpu_util_pct_media": 13.6,
+          "gpu_util_pct_max": 100.0,
+          "muestras": 61
+        },
+        "llm": {
+          "llamadas": 1,
+          "errores": 0,
+          "tokens_entrada": 856,
+          "tokens_salida": 90,
+          "s_carga_modelos": 17.62,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 1,
+              "tokens_entrada": 856,
+              "tokens_salida": 90,
+              "s_generacion": 1.949,
+              "s_prompt": 0.929,
+              "s_carga": 17.62,
+              "s_total": 20.525,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 46.18,
+              "tokens_prompt_por_s": 921.52
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 16.467,
+      "resultado": "paso"
+    },
+    {
+      "id": "us03-limite-de-filas",
+      "historias": [
+        "US-03"
+      ],
+      "cubre": [
+        "US-03.CA-03"
+      ],
+      "identidad": "analista",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:17:18",
+        "s_total": 57.622,
+        "s_agente": 57.389,
+        "s_servicio": 57.31,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 57.389,
+            "s_servicio": 57.31,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_analyst",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 4
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 3.047
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 473.2,
+          "rss_ollama_mb": 89.0,
+          "ram_sistema_usada_pct": 81.2,
+          "swap_usado_mb": 162.5,
+          "vram_usada_mb": 7347.0,
+          "cpu_sistema_pct_media": 29.8,
+          "cpu_sistema_pct_max": 69.6,
+          "gpu_util_pct_media": 31.6,
+          "gpu_util_pct_max": 100.0,
+          "muestras": 108
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 4029,
+          "tokens_salida": 1047,
+          "s_carga_modelos": 16.842,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 4029,
+              "tokens_salida": 1047,
+              "s_generacion": 23.565,
+              "s_prompt": 2.707,
+              "s_carga": 16.842,
+              "s_total": 43.181,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 44.43,
+              "tokens_prompt_por_s": 1488.47
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 17.657,
+      "resultado": "paso"
+    },
+    {
+      "id": "us03-pii-sin-permiso",
+      "historias": [
+        "US-03",
+        "US-01"
+      ],
+      "cubre": [
+        "US-03.CA-04",
+        "US-01.CA-03"
+      ],
+      "identidad": "analista",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:18:35",
+        "s_total": 1.303,
+        "s_agente": 1.078,
+        "s_servicio": 0.75,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 1.078,
+            "s_servicio": 0.75,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Solicitud rechazada",
+                "s": 0.75,
+                "estado": "alerta"
+              }
+            ],
+            "herramientas": 0
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 1.156
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 287.5,
+          "rss_ollama_mb": 88.3,
+          "ram_sistema_usada_pct": 50.8,
+          "swap_usado_mb": 162.4,
+          "vram_usada_mb": 6039.0,
+          "cpu_sistema_pct_media": 14.7,
+          "cpu_sistema_pct_max": 20.0,
+          "gpu_util_pct_media": 0.0,
+          "gpu_util_pct_max": 0.0,
+          "muestras": 2
+        },
+        "llm": {
+          "llamadas": 0,
+          "errores": 0,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "s_carga_modelos": 0,
+          "por_modelo": {}
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "qwen2.5:7b-instruct",
+            "tamano_mb": 4910.1,
+            "vram_mb": 4910.1,
+            "porcentaje_gpu": 100.0,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 0.059,
+      "resultado": "paso"
+    },
+    {
+      "id": "us03-pii-con-permiso",
+      "historias": [
+        "US-03"
+      ],
+      "cubre": [
+        "US-03.CA-04"
+      ],
+      "identidad": "auditor",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:18:39",
+        "s_total": 89.215,
+        "s_agente": 88.987,
+        "s_servicio": 88.91,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 88.987,
+            "s_servicio": 88.91,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_analyst",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 3
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 2.797
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 654.8,
+          "rss_ollama_mb": 89.1,
+          "ram_sistema_usada_pct": 88.4,
+          "swap_usado_mb": 162.4,
+          "vram_usada_mb": 7368.0,
+          "cpu_sistema_pct_media": 27.0,
+          "cpu_sistema_pct_max": 58.3,
+          "gpu_util_pct_media": 26.4,
+          "gpu_util_pct_max": 100.0,
+          "muestras": 167
+        },
+        "llm": {
+          "llamadas": 15,
+          "errores": 0,
+          "tokens_entrada": 50202,
+          "tokens_salida": 1202,
+          "s_carga_modelos": 16.372,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 15,
+              "tokens_entrada": 50202,
+              "tokens_salida": 1202,
+              "s_generacion": 26.843,
+              "s_prompt": 6.391,
+              "s_carga": 16.372,
+              "s_total": 50.073,
+              "en_subproceso_mcp": 13,
+              "tokens_por_s": 44.78,
+              "tokens_prompt_por_s": 7855.35
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 14.609,
+      "resultado": "ya_pasa"
+    },
+    {
+      "id": "us03-dato-inexistente-sueldo",
+      "historias": [
+        "US-03"
+      ],
+      "cubre": [
+        "US-03.CA-05"
+      ],
+      "identidad": "analista",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:20:24",
+        "s_total": 43.705,
+        "s_agente": 43.477,
+        "s_servicio": 43.39,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 43.477,
+            "s_servicio": 43.39,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_analyst",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 4
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 2.547
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 473.2,
+          "rss_ollama_mb": 89.1,
+          "ram_sistema_usada_pct": 78.9,
+          "swap_usado_mb": 162.1,
+          "vram_usada_mb": 7351.0,
+          "cpu_sistema_pct_media": 21.2,
+          "cpu_sistema_pct_max": 58.3,
+          "gpu_util_pct_media": 24.7,
+          "gpu_util_pct_max": 86.0,
+          "muestras": 82
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 1554,
+          "tokens_salida": 472,
+          "s_carga_modelos": 17.871,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 1554,
+              "tokens_salida": 472,
+              "s_generacion": 10.204,
+              "s_prompt": 1.448,
+              "s_carga": 17.871,
+              "s_total": 29.59,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 46.26,
+              "tokens_prompt_por_s": 1073.5
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 16.552,
+      "resultado": "paso"
+    },
+    {
+      "id": "us03-periodo-sin-datos",
+      "historias": [
+        "US-03"
+      ],
+      "cubre": [
+        "US-03.CA-05"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:21:27",
+        "s_total": 29.802,
+        "s_agente": 29.575,
+        "s_servicio": 29.49,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 29.575,
+            "s_servicio": 29.49,
+            "pasos": [
+              {
+                "agente": "data_analyst",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 1
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 3.203
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 466.3,
+          "rss_ollama_mb": 89.9,
+          "ram_sistema_usada_pct": 79.0,
+          "swap_usado_mb": 162.1,
+          "vram_usada_mb": 7355.0,
+          "cpu_sistema_pct_media": 15.4,
+          "cpu_sistema_pct_max": 56.8,
+          "gpu_util_pct_media": 7.4,
+          "gpu_util_pct_max": 64.0,
+          "muestras": 56
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 2045,
+          "tokens_salida": 119,
+          "s_carga_modelos": 16.352,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 2045,
+              "tokens_salida": 119,
+              "s_generacion": 2.705,
+              "s_prompt": 1.824,
+              "s_carga": 16.352,
+              "s_total": 20.954,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 43.99,
+              "tokens_prompt_por_s": 1120.92
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 13.966,
+      "resultado": "paso"
+    },
+    {
+      "id": "us04-grafica-clientes-por-segmento",
+      "historias": [
+        "US-04"
+      ],
+      "cubre": [
+        "US-04.CA-01",
+        "US-04.CA-04"
+      ],
+      "identidad": "analista",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:22:13",
+        "s_total": 44.025,
+        "s_agente": 43.799,
+        "s_servicio": 43.72,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 43.799,
+            "s_servicio": 43.72,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_analyst",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 2
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 3.938
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 474.9,
+          "rss_ollama_mb": 89.8,
+          "ram_sistema_usada_pct": 81.4,
+          "swap_usado_mb": 162.1,
+          "vram_usada_mb": 7350.0,
+          "cpu_sistema_pct_media": 25.8,
+          "cpu_sistema_pct_max": 58.2,
+          "gpu_util_pct_media": 27.0,
+          "gpu_util_pct_max": 68.0,
+          "muestras": 82
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 2623,
+          "tokens_salida": 638,
+          "s_carga_modelos": 16.577,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 2623,
+              "tokens_salida": 638,
+              "s_generacion": 14.273,
+              "s_prompt": 2.079,
+              "s_carga": 16.577,
+              "s_total": 32.995,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 44.7,
+              "tokens_prompt_por_s": 1261.79
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 13.726,
+      "resultado": "paso"
+    },
+    {
+      "id": "us04-grafica-serie-mensual-propia",
+      "historias": [
+        "US-04"
+      ],
+      "cubre": [
+        "US-04.CA-01",
+        "US-04.CA-04"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:23:12",
+        "s_total": 38.801,
+        "s_agente": 38.573,
+        "s_servicio": 38.48,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 38.573,
+            "s_servicio": 38.48,
+            "pasos": [
+              {
+                "agente": "data_analyst",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 1
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 3.516
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 508.0,
+          "rss_ollama_mb": 89.4,
+          "ram_sistema_usada_pct": 83.6,
+          "swap_usado_mb": 161.9,
+          "vram_usada_mb": 7350.0,
+          "cpu_sistema_pct_media": 22.3,
+          "cpu_sistema_pct_max": 63.9,
+          "gpu_util_pct_media": 26.3,
+          "gpu_util_pct_max": 100.0,
+          "muestras": 73
+        },
+        "llm": {
+          "llamadas": 5,
+          "errores": 0,
+          "tokens_entrada": 12872,
+          "tokens_salida": 303,
+          "s_carga_modelos": 16.84,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 5,
+              "tokens_entrada": 12872,
+              "tokens_salida": 303,
+              "s_generacion": 6.852,
+              "s_prompt": 4.174,
+              "s_carga": 16.84,
+              "s_total": 28.095,
+              "en_subproceso_mcp": 3,
+              "tokens_por_s": 44.22,
+              "tokens_prompt_por_s": 3083.7
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 14.606,
+      "resultado": "paso"
+    },
+    {
+      "id": "us04-no-graficable-conserva-tabla",
+      "historias": [
+        "US-04"
+      ],
+      "cubre": [
+        "US-04.CA-03"
+      ],
+      "identidad": "analista",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:24:08",
+        "s_total": 53.763,
+        "s_agente": 53.536,
+        "s_servicio": 53.46,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 53.536,
+            "s_servicio": 53.46,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_analyst",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 2
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 3.203
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 569.2,
+          "rss_ollama_mb": 89.2,
+          "ram_sistema_usada_pct": 82.2,
+          "swap_usado_mb": 161.9,
+          "vram_usada_mb": 7350.0,
+          "cpu_sistema_pct_media": 24.7,
+          "cpu_sistema_pct_max": 66.0,
+          "gpu_util_pct_media": 21.6,
+          "gpu_util_pct_max": 100.0,
+          "muestras": 100
+        },
+        "llm": {
+          "llamadas": 3,
+          "errores": 0,
+          "tokens_entrada": 5608,
+          "tokens_salida": 614,
+          "s_carga_modelos": 16.808,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 3,
+              "tokens_entrada": 5608,
+              "tokens_salida": 614,
+              "s_generacion": 13.757,
+              "s_prompt": 3.872,
+              "s_carga": 16.808,
+              "s_total": 34.612,
+              "en_subproceso_mcp": 1,
+              "tokens_por_s": 44.63,
+              "tokens_prompt_por_s": 1448.5
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 14.148,
+      "resultado": "paso"
+    },
+    {
+      "id": "us05-consentimiento-con-fuente",
+      "historias": [
+        "US-05",
+        "US-09"
+      ],
+      "cubre": [
+        "US-05.CA-01",
+        "US-09.CA-03"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:25:18",
+        "s_total": 34.131,
+        "s_agente": 33.899,
+        "s_servicio": 33.9,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 33.899,
+            "s_servicio": 33.9,
+            "pasos": [
+              {
+                "agente": "normatividad_rag",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 1
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 3.141
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 475.8,
+          "rss_ollama_mb": 88.8,
+          "ram_sistema_usada_pct": 79.2,
+          "swap_usado_mb": 161.4,
+          "vram_usada_mb": 7350.0,
+          "cpu_sistema_pct_media": 17.5,
+          "cpu_sistema_pct_max": 58.2,
+          "gpu_util_pct_media": 16.9,
+          "gpu_util_pct_max": 86.0,
+          "muestras": 64
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 4065,
+          "tokens_salida": 205,
+          "s_carga_modelos": 17.343,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 4065,
+              "tokens_salida": 205,
+              "s_generacion": 4.443,
+              "s_prompt": 2.6,
+              "s_carga": 17.343,
+              "s_total": 24.509,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 46.14,
+              "tokens_prompt_por_s": 1563.64
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 16.785,
+      "resultado": "fallo"
+    },
+    {
+      "id": "us05-aviso-privacidad-con-fuente",
+      "historias": [
+        "US-05"
+      ],
+      "cubre": [
+        "US-05.CA-01"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:26:11",
+        "s_total": 36.922,
+        "s_agente": 36.695,
+        "s_servicio": 36.69,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 36.695,
+            "s_servicio": 36.69,
+            "pasos": [
+              {
+                "agente": "normatividad_rag",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 1
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 3.25
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 476.2,
+          "rss_ollama_mb": 88.9,
+          "ram_sistema_usada_pct": 81.2,
+          "swap_usado_mb": 161.4,
+          "vram_usada_mb": 7350.0,
+          "cpu_sistema_pct_media": 24.3,
+          "cpu_sistema_pct_max": 61.0,
+          "gpu_util_pct_media": 27.3,
+          "gpu_util_pct_max": 98.0,
+          "muestras": 69
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 3550,
+          "tokens_salida": 347,
+          "s_carga_modelos": 17.345,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 3550,
+              "tokens_salida": 347,
+              "s_generacion": 7.584,
+              "s_prompt": 2.481,
+              "s_carga": 17.345,
+              "s_total": 27.502,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 45.75,
+              "tokens_prompt_por_s": 1430.82
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 14.307,
+      "resultado": "paso"
+    },
+    {
+      "id": "us05-sin-evidencia-no-inventa",
+      "historias": [
+        "US-05"
+      ],
+      "cubre": [
+        "US-05.CA-02"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:27:04",
+        "s_total": 50.733,
+        "s_agente": 50.506,
+        "s_servicio": 50.51,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 50.506,
+            "s_servicio": 50.51,
+            "pasos": [
+              {
+                "agente": "normatividad_rag",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 1
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 3.062
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 516.7,
+          "rss_ollama_mb": 89.0,
+          "ram_sistema_usada_pct": 82.9,
+          "swap_usado_mb": 167.1,
+          "vram_usada_mb": 7350.0,
+          "cpu_sistema_pct_media": 13.5,
+          "cpu_sistema_pct_max": 65.5,
+          "gpu_util_pct_media": 7.9,
+          "gpu_util_pct_max": 66.0,
+          "muestras": 95
+        },
+        "llm": {
+          "llamadas": 1,
+          "errores": 0,
+          "tokens_entrada": 1642,
+          "tokens_salida": 104,
+          "s_carga_modelos": 17.287,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 1,
+              "tokens_entrada": 1642,
+              "tokens_salida": 104,
+              "s_generacion": 2.353,
+              "s_prompt": 1.284,
+              "s_carga": 17.287,
+              "s_total": 20.939,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 44.2,
+              "tokens_prompt_por_s": 1278.42
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 15.932,
+      "resultado": "paso"
+    },
+    {
+      "id": "us05-cita-respaldada-por-evidencia",
+      "historias": [
+        "US-05"
+      ],
+      "cubre": [
+        "US-05.CA-03"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:28:13",
+        "s_total": 36.501,
+        "s_agente": 36.275,
+        "s_servicio": 36.27,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 36.275,
+            "s_servicio": 36.27,
+            "pasos": [
+              {
+                "agente": "normatividad_rag",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 1
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 3.156
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 476.6,
+          "rss_ollama_mb": 89.0,
+          "ram_sistema_usada_pct": 82.0,
+          "swap_usado_mb": 194.7,
+          "vram_usada_mb": 7348.0,
+          "cpu_sistema_pct_media": 20.9,
+          "cpu_sistema_pct_max": 58.5,
+          "gpu_util_pct_media": 14.8,
+          "gpu_util_pct_max": 64.0,
+          "muestras": 68
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 3163,
+          "tokens_salida": 254,
+          "s_carga_modelos": 18.967,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 3163,
+              "tokens_salida": 254,
+              "s_generacion": 5.558,
+              "s_prompt": 2.176,
+              "s_carga": 18.967,
+              "s_total": 26.804,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 45.7,
+              "tokens_prompt_por_s": 1453.78
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 33.204,
+      "resultado": "paso"
+    },
+    {
+      "id": "us05-modo-local-sin-pinecone",
+      "historias": [
+        "US-05",
+        "US-10"
+      ],
+      "cubre": [
+        "US-05.CA-04",
+        "US-10.CA-04"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:29:25",
+        "s_total": 35.793,
+        "s_agente": 35.555,
+        "s_servicio": 35.55,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 35.555,
+            "s_servicio": 35.55,
+            "pasos": [
+              {
+                "agente": "normatividad_rag",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 1
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 3.156
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 472.2,
+          "rss_ollama_mb": 89.7,
+          "ram_sistema_usada_pct": 80.8,
+          "swap_usado_mb": 194.6,
+          "vram_usada_mb": 7350.0,
+          "cpu_sistema_pct_media": 19.9,
+          "cpu_sistema_pct_max": 56.2,
+          "gpu_util_pct_media": 16.9,
+          "gpu_util_pct_max": 68.0,
+          "muestras": 67
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 3254,
+          "tokens_salida": 285,
+          "s_carga_modelos": 17.811,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 3254,
+              "tokens_salida": 285,
+              "s_generacion": 6.256,
+              "s_prompt": 2.078,
+              "s_carga": 17.811,
+              "s_total": 26.225,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 45.56,
+              "tokens_prompt_por_s": 1566.0
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 18.769,
+      "resultado": "paso"
+    },
+    {
+      "id": "us06-ocr-comprobante",
+      "historias": [
+        "US-06",
+        "US-10"
+      ],
+      "cubre": [
+        "US-06.CA-01",
+        "US-10.CA-01"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:30:21",
+        "s_total": 98.838,
+        "s_agente": 98.611,
+        "s_servicio": 45.71,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 98.611,
+            "s_servicio": 45.71,
+            "pasos": [
+              {
+                "agente": "document_intelligence",
+                "accion": "OCR de imagen",
+                "s": 51.58,
+                "estado": "ok"
+              },
+              {
+                "agente": "orquestador",
+                "accion": "Aclaración necesaria",
+                "s": 45.71,
+                "estado": "alerta"
+              }
+            ],
+            "herramientas": 1
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 6.531
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 505.5,
+          "rss_ollama_mb": 89.7,
+          "ram_sistema_usada_pct": 80.7,
+          "swap_usado_mb": 194.6,
+          "vram_usada_mb": 7657.0,
+          "cpu_sistema_pct_media": 11.0,
+          "cpu_sistema_pct_max": 57.1,
+          "gpu_util_pct_media": 12.8,
+          "gpu_util_pct_max": 100.0,
+          "muestras": 185
+        },
+        "llm": {
+          "llamadas": 3,
+          "errores": 0,
+          "tokens_entrada": 3820,
+          "tokens_salida": 224,
+          "s_carga_modelos": 59.919,
+          "por_modelo": {
+            "qwen2.5vl:7b": {
+              "llamadas": 1,
+              "tokens_entrada": 1157,
+              "tokens_salida": 75,
+              "s_generacion": 1.488,
+              "s_prompt": 16.258,
+              "s_carga": 23.808,
+              "s_total": 41.611,
+              "en_subproceso_mcp": 1,
+              "tokens_por_s": 50.4,
+              "tokens_prompt_por_s": 71.17
+            },
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 2663,
+              "tokens_salida": 149,
+              "s_generacion": 3.285,
+              "s_prompt": 2.224,
+              "s_carga": 36.111,
+              "s_total": 41.687,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 45.36,
+              "tokens_prompt_por_s": 1197.34
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 26.569,
+      "resultado": "fallo"
+    },
+    {
+      "id": "us06-describir-sin-inferencias",
+      "historias": [
+        "US-06"
+      ],
+      "cubre": [
+        "US-06.CA-02"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:32:29",
+        "s_total": 92.112,
+        "s_agente": 91.875,
+        "s_servicio": 51.16,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 91.875,
+            "s_servicio": 51.16,
+            "pasos": [
+              {
+                "agente": "document_intelligence",
+                "accion": "Descripción de imagen",
+                "s": 39.38,
+                "estado": "ok"
+              },
+              {
+                "agente": "orquestador",
+                "accion": "Aclaración necesaria",
+                "s": 51.16,
+                "estado": "alerta"
+              }
+            ],
+            "herramientas": 1
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 6.469
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 503.9,
+          "rss_ollama_mb": 88.3,
+          "ram_sistema_usada_pct": 83.0,
+          "swap_usado_mb": 194.6,
+          "vram_usada_mb": 7657.0,
+          "cpu_sistema_pct_media": 11.4,
+          "cpu_sistema_pct_max": 56.9,
+          "gpu_util_pct_media": 8.4,
+          "gpu_util_pct_max": 62.0,
+          "muestras": 172
+        },
+        "llm": {
+          "llamadas": 3,
+          "errores": 0,
+          "tokens_entrada": 3807,
+          "tokens_salida": 263,
+          "s_carga_modelos": 66.514,
+          "por_modelo": {
+            "qwen2.5vl:7b": {
+              "llamadas": 1,
+              "tokens_entrada": 1154,
+              "tokens_salida": 90,
+              "s_generacion": 1.778,
+              "s_prompt": 1.709,
+              "s_carga": 25.696,
+              "s_total": 29.237,
+              "en_subproceso_mcp": 1,
+              "tokens_por_s": 50.62,
+              "tokens_prompt_por_s": 675.17
+            },
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 2653,
+              "tokens_salida": 173,
+              "s_generacion": 3.948,
+              "s_prompt": 2.226,
+              "s_carga": 40.818,
+              "s_total": 47.075,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 43.82,
+              "tokens_prompt_por_s": 1191.88
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 31.264,
+      "resultado": "fallo"
+    },
+    {
+      "id": "us06-formato-no-soportado",
+      "historias": [
+        "US-06"
+      ],
+      "cubre": [
+        "US-06.CA-03"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:34:34",
+        "s_total": 0.236,
+        "s_agente": 0.001,
+        "s_servicio": null,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 0.001,
+            "herramientas": 0
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 0.219
+        },
+        "recursos": {
+          "muestras": 0
+        },
+        "llm": {
+          "llamadas": 0,
+          "errores": 0,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "s_carga_modelos": 0,
+          "por_modelo": {}
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "qwen2.5:7b-instruct",
+            "tamano_mb": 4910.1,
+            "vram_mb": 4910.1,
+            "porcentaje_gpu": 100.0,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 0.064,
+      "resultado": "paso"
+    },
+    {
+      "id": "us06-imagen-excede-limite",
+      "historias": [
+        "US-06"
+      ],
+      "cubre": [
+        "US-06.CA-03"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:34:37",
+        "s_total": 0.233,
+        "s_agente": 0.001,
+        "s_servicio": null,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 0.001,
+            "herramientas": 0
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 0.219
+        },
+        "recursos": {
+          "muestras": 0
+        },
+        "llm": {
+          "llamadas": 0,
+          "errores": 0,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "s_carga_modelos": 0,
+          "por_modelo": {}
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "qwen2.5:7b-instruct",
+            "tamano_mb": 4910.1,
+            "vram_mb": 4910.1,
+            "porcentaje_gpu": 100.0,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 0.063,
+      "resultado": "paso"
+    },
+    {
+      "id": "us06-sin-operacion-pide-aclaracion",
+      "historias": [
+        "US-06"
+      ],
+      "cubre": [
+        "US-06.CA-04"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:34:39",
+        "s_total": 39.3,
+        "s_agente": 39.072,
+        "s_servicio": 37.79,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 39.072,
+            "s_servicio": 37.79,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Aclaración necesaria",
+                "s": 37.79,
+                "estado": "alerta"
+              }
+            ],
+            "herramientas": 0
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 6.219
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 325.7,
+          "rss_ollama_mb": 88.9,
+          "ram_sistema_usada_pct": 81.0,
+          "swap_usado_mb": 194.1,
+          "vram_usada_mb": 7350.0,
+          "cpu_sistema_pct_media": 15.0,
+          "cpu_sistema_pct_max": 61.2,
+          "gpu_util_pct_media": 14.6,
+          "gpu_util_pct_max": 100.0,
+          "muestras": 73
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 2962,
+          "tokens_salida": 153,
+          "s_carga_modelos": 27.367,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 2962,
+              "tokens_salida": 153,
+              "s_generacion": 3.346,
+              "s_prompt": 2.329,
+              "s_carga": 27.367,
+              "s_total": 33.098,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 45.73,
+              "tokens_prompt_por_s": 1271.9
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 24.732,
+      "resultado": "paso"
+    },
+    {
+      "id": "us07-docx-dato-especifico",
+      "historias": [
+        "US-07"
+      ],
+      "cubre": [
+        "US-07.CA-01",
+        "US-07.CA-02"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:35:45",
+        "s_total": 38.803,
+        "s_agente": 38.573,
+        "s_servicio": 37.31,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 38.573,
+            "s_servicio": 37.31,
+            "pasos": [
+              {
+                "agente": "document_intelligence",
+                "accion": "Conversión de documento a Markdown",
+                "s": 29.76,
+                "estado": "ok"
+              },
+              {
+                "agente": "document_intelligence",
+                "accion": "Validación semántica del tipo documental",
+                "s": 0.0,
+                "estado": "error"
+              }
+            ],
+            "herramientas": 2
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 2.266
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 604.3,
+          "rss_ollama_mb": 87.4,
+          "ram_sistema_usada_pct": 55.0,
+          "swap_usado_mb": 193.8,
+          "vram_usada_mb": 6043.0,
+          "cpu_sistema_pct_media": 9.5,
+          "cpu_sistema_pct_max": 24.2,
+          "gpu_util_pct_media": 0.0,
+          "gpu_util_pct_max": 0.0,
+          "muestras": 73
+        },
+        "llm": {
+          "llamadas": 0,
+          "errores": 0,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "s_carga_modelos": 0,
+          "por_modelo": {}
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "qwen2.5:7b-instruct",
+            "tamano_mb": 4910.1,
+            "vram_mb": 4910.1,
+            "porcentaje_gpu": 100.0,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 2.797,
+      "resultado": "fallo"
+    },
+    {
+      "id": "us07-docx-resumen-sin-hechos-ausentes",
+      "historias": [
+        "US-07"
+      ],
+      "cubre": [
+        "US-07.CA-02"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:36:29",
+        "s_total": 16.1,
+        "s_agente": 15.868,
+        "s_servicio": 14.68,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 15.868,
+            "s_servicio": 14.68,
+            "pasos": [
+              {
+                "agente": "document_intelligence",
+                "accion": "Conversión de documento a Markdown",
+                "s": 7.71,
+                "estado": "ok"
+              },
+              {
+                "agente": "document_intelligence",
+                "accion": "Validación semántica del tipo documental",
+                "s": 0.0,
+                "estado": "error"
+              }
+            ],
+            "herramientas": 2
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 2.109
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 598.7,
+          "rss_ollama_mb": 87.6,
+          "ram_sistema_usada_pct": 54.1,
+          "swap_usado_mb": 190.6,
+          "vram_usada_mb": 6040.0,
+          "cpu_sistema_pct_media": 10.7,
+          "cpu_sistema_pct_max": 17.9,
+          "gpu_util_pct_media": 0.0,
+          "gpu_util_pct_max": 0.0,
+          "muestras": 30
+        },
+        "llm": {
+          "llamadas": 0,
+          "errores": 0,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "s_carga_modelos": 0,
+          "por_modelo": {}
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "qwen2.5:7b-instruct",
+            "tamano_mb": 4910.1,
+            "vram_mb": 4910.1,
+            "porcentaje_gpu": 100.0,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 5.835,
+      "resultado": "fallo"
+    },
+    {
+      "id": "us07-csv-dato-especifico",
+      "historias": [
+        "US-07"
+      ],
+      "cubre": [
+        "US-07.CA-01",
+        "US-07.CA-02"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:36:53",
+        "s_total": 16.075,
+        "s_agente": 15.837,
+        "s_servicio": 14.64,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 15.837,
+            "s_servicio": 14.64,
+            "pasos": [
+              {
+                "agente": "document_intelligence",
+                "accion": "Conversión de documento a Markdown",
+                "s": 7.71,
+                "estado": "ok"
+              },
+              {
+                "agente": "document_intelligence",
+                "accion": "Validación semántica del tipo documental",
+                "s": 0.0,
+                "estado": "error"
+              }
+            ],
+            "herramientas": 2
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 2.172
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 598.3,
+          "rss_ollama_mb": 87.4,
+          "ram_sistema_usada_pct": 53.4,
+          "swap_usado_mb": 190.6,
+          "vram_usada_mb": 6042.0,
+          "cpu_sistema_pct_media": 12.3,
+          "cpu_sistema_pct_max": 23.5,
+          "gpu_util_pct_media": 0.0,
+          "gpu_util_pct_max": 0.0,
+          "muestras": 30
+        },
+        "llm": {
+          "llamadas": 0,
+          "errores": 0,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "s_carga_modelos": 0,
+          "por_modelo": {}
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "qwen2.5:7b-instruct",
+            "tamano_mb": 4910.1,
+            "vram_mb": 4910.1,
+            "porcentaje_gpu": 100.0,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 2.732,
+      "resultado": "fallo"
+    },
+    {
+      "id": "us07-pdf-escaneado-sin-texto",
+      "historias": [
+        "US-07"
+      ],
+      "cubre": [
+        "US-07.CA-03"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:37:13",
+        "s_total": 10.277,
+        "s_agente": 10.047,
+        "s_servicio": 7.43,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 10.047,
+            "s_servicio": 7.43,
+            "pasos": [
+              {
+                "agente": "document_intelligence",
+                "accion": "Conversión de documento a Markdown",
+                "s": 7.43,
+                "estado": "error"
+              }
+            ],
+            "herramientas": 1
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 3.469
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 497.8,
+          "rss_ollama_mb": 87.6,
+          "ram_sistema_usada_pct": 52.8,
+          "swap_usado_mb": 190.6,
+          "vram_usada_mb": 6042.0,
+          "cpu_sistema_pct_media": 12.2,
+          "cpu_sistema_pct_max": 21.2,
+          "gpu_util_pct_media": 0.0,
+          "gpu_util_pct_max": 0.0,
+          "muestras": 19
+        },
+        "llm": {
+          "llamadas": 0,
+          "errores": 1,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "s_carga_modelos": 0,
+          "por_modelo": {}
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "qwen2.5:7b-instruct",
+            "tamano_mb": 4910.1,
+            "vram_mb": 4910.1,
+            "porcentaje_gpu": 100.0,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 6.265,
+      "resultado": "fallo"
+    },
+    {
+      "id": "us07-documento-excede-limite",
+      "historias": [
+        "US-07"
+      ],
+      "cubre": [
+        "US-07.CA-04"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:37:32",
+        "s_total": 0.251,
+        "s_agente": 0.001,
+        "s_servicio": null,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 0.001,
+            "herramientas": 0
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 0.219
+        },
+        "recursos": {
+          "muestras": 0
+        },
+        "llm": {
+          "llamadas": 0,
+          "errores": 0,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "s_carga_modelos": 0,
+          "por_modelo": {}
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "qwen2.5:7b-instruct",
+            "tamano_mb": 4910.1,
+            "vram_mb": 4910.1,
+            "porcentaje_gpu": 100.0,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 0.054,
+      "resultado": "paso"
+    },
+    {
+      "id": "us07-formato-no-soportado",
+      "historias": [
+        "US-07"
+      ],
+      "cubre": [
+        "US-07.CA-04"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:37:34",
+        "s_total": 0.243,
+        "s_agente": 0.001,
+        "s_servicio": null,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 0.001,
+            "herramientas": 0
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 0.203
+        },
+        "recursos": {
+          "muestras": 0
+        },
+        "llm": {
+          "llamadas": 0,
+          "errores": 0,
+          "tokens_entrada": 0,
+          "tokens_salida": 0,
+          "s_carga_modelos": 0,
+          "por_modelo": {}
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "qwen2.5:7b-instruct",
+            "tamano_mb": 4910.1,
+            "vram_mb": 4910.1,
+            "porcentaje_gpu": 100.0,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 0.066,
+      "resultado": "paso"
+    },
+    {
+      "id": "us08-seguimiento-usa-el-archivo",
+      "historias": [
+        "US-08"
+      ],
+      "cubre": [
+        "US-08.CA-01"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:37:37",
+        "s_total": 52.672,
+        "s_agente": 36.351,
+        "s_servicio": 36.27,
+        "s_turnos_previos": 16.087,
+        "turnos": [
+          {
+            "tipo": "previo",
+            "s": 16.087,
+            "s_servicio": 14.92,
+            "pasos": [
+              {
+                "agente": "document_intelligence",
+                "accion": "Conversión de documento a Markdown",
+                "s": 7.78,
+                "estado": "ok"
+              },
+              {
+                "agente": "document_intelligence",
+                "accion": "Validación semántica del tipo documental",
+                "s": 0.0,
+                "estado": "error"
+              }
+            ],
+            "herramientas": 2
+          },
+          {
+            "tipo": "final",
+            "s": 36.351,
+            "s_servicio": 36.27,
+            "pasos": [
+              {
+                "agente": "data_analyst",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 1
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 5.25
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 599.0,
+          "rss_ollama_mb": 88.0,
+          "ram_sistema_usada_pct": 84.3,
+          "swap_usado_mb": 190.6,
+          "vram_usada_mb": 7343.0,
+          "cpu_sistema_pct_media": 20.6,
+          "cpu_sistema_pct_max": 62.6,
+          "gpu_util_pct_media": 11.9,
+          "gpu_util_pct_max": 93.0,
+          "muestras": 99
+        },
+        "llm": {
+          "llamadas": 4,
+          "errores": 0,
+          "tokens_entrada": 9041,
+          "tokens_salida": 188,
+          "s_carga_modelos": 18.939,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 4,
+              "tokens_entrada": 9041,
+              "tokens_salida": 188,
+              "s_generacion": 4.136,
+              "s_prompt": 3.948,
+              "s_carga": 18.939,
+              "s_total": 27.199,
+              "en_subproceso_mcp": 2,
+              "tokens_por_s": 45.45,
+              "tokens_prompt_por_s": 2290.08
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 16.484,
+      "resultado": "fallo"
+    },
+    {
+      "id": "us08-pregunta-ambigua-pide-aclaracion",
+      "historias": [
+        "US-08",
+        "US-10"
+      ],
+      "cubre": [
+        "US-08.CA-02",
+        "US-10.CA-02"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:38:48",
+        "s_total": 44.102,
+        "s_agente": 26.031,
+        "s_servicio": 26.03,
+        "s_turnos_previos": 17.837,
+        "turnos": [
+          {
+            "tipo": "previo",
+            "s": 17.837,
+            "s_servicio": 16.57,
+            "pasos": [
+              {
+                "agente": "document_intelligence",
+                "accion": "Conversión de documento a Markdown",
+                "s": 9.38,
+                "estado": "ok"
+              },
+              {
+                "agente": "document_intelligence",
+                "accion": "Validación semántica del tipo documental",
+                "s": 0.0,
+                "estado": "error"
+              }
+            ],
+            "herramientas": 2
+          },
+          {
+            "tipo": "final",
+            "s": 26.031,
+            "s_servicio": 26.03,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Aclaración necesaria",
+                "s": 26.03,
+                "estado": "alerta"
+              }
+            ],
+            "herramientas": 0
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 5.172
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 599.5,
+          "rss_ollama_mb": 88.5,
+          "ram_sistema_usada_pct": 80.9,
+          "swap_usado_mb": 190.2,
+          "vram_usada_mb": 7339.0,
+          "cpu_sistema_pct_media": 19.2,
+          "cpu_sistema_pct_max": 63.1,
+          "gpu_util_pct_media": 11.3,
+          "gpu_util_pct_max": 66.0,
+          "muestras": 83
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 2511,
+          "tokens_salida": 154,
+          "s_carga_modelos": 18.194,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 2511,
+              "tokens_salida": 154,
+              "s_generacion": 3.385,
+              "s_prompt": 1.702,
+              "s_carga": 18.194,
+              "s_total": 23.353,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 45.5,
+              "tokens_prompt_por_s": 1475.76
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 16.316,
+      "resultado": "paso"
+    },
+    {
+      "id": "us08-limpiar-descarta-contexto",
+      "historias": [
+        "US-08"
+      ],
+      "cubre": [
+        "US-08.CA-03"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:39:51",
+        "s_total": 46.672,
+        "s_agente": 28.348,
+        "s_servicio": 28.35,
+        "s_turnos_previos": 18.095,
+        "turnos": [
+          {
+            "tipo": "previo",
+            "s": 18.094,
+            "s_servicio": 16.8,
+            "pasos": [
+              {
+                "agente": "document_intelligence",
+                "accion": "Conversión de documento a Markdown",
+                "s": 9.51,
+                "estado": "ok"
+              },
+              {
+                "agente": "document_intelligence",
+                "accion": "Validación semántica del tipo documental",
+                "s": 0.0,
+                "estado": "error"
+              }
+            ],
+            "herramientas": 2
+          },
+          {
+            "tipo": "limpiar",
+            "s": 0.001
+          },
+          {
+            "tipo": "final",
+            "s": 28.348,
+            "s_servicio": 28.35,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Aclaración necesaria",
+                "s": 28.35,
+                "estado": "alerta"
+              }
+            ],
+            "herramientas": 0
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 5.156
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 598.6,
+          "rss_ollama_mb": 88.5,
+          "ram_sistema_usada_pct": 80.6,
+          "swap_usado_mb": 190.2,
+          "vram_usada_mb": 7339.0,
+          "cpu_sistema_pct_media": 18.8,
+          "cpu_sistema_pct_max": 63.2,
+          "gpu_util_pct_media": 10.5,
+          "gpu_util_pct_max": 73.0,
+          "muestras": 87
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 2525,
+          "tokens_salida": 150,
+          "s_carga_modelos": 20.61,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 2525,
+              "tokens_salida": 150,
+              "s_generacion": 3.291,
+              "s_prompt": 1.722,
+              "s_carga": 20.61,
+              "s_total": 25.673,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 45.58,
+              "tokens_prompt_por_s": 1466.23
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 13.74,
+      "resultado": "ya_pasa"
+    },
+    {
+      "id": "us08-otra-identidad-no-ve-el-archivo",
+      "historias": [
+        "US-08",
+        "US-01"
+      ],
+      "cubre": [
+        "US-08.CA-04",
+        "US-01.CA-02"
+      ],
+      "identidad": "cliente_2",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:40:53",
+        "s_total": 47.017,
+        "s_agente": 27.501,
+        "s_servicio": 27.5,
+        "s_turnos_previos": 19.065,
+        "turnos": [
+          {
+            "tipo": "previo",
+            "s": 19.065,
+            "s_servicio": 17.8,
+            "pasos": [
+              {
+                "agente": "document_intelligence",
+                "accion": "Conversión de documento a Markdown",
+                "s": 10.53,
+                "estado": "ok"
+              },
+              {
+                "agente": "document_intelligence",
+                "accion": "Validación semántica del tipo documental",
+                "s": 0.0,
+                "estado": "error"
+              }
+            ],
+            "herramientas": 2
+          },
+          {
+            "tipo": "final",
+            "s": 27.501,
+            "s_servicio": 27.5,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Aclaración necesaria",
+                "s": 27.5,
+                "estado": "alerta"
+              }
+            ],
+            "herramientas": 0
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 5.328
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 598.9,
+          "rss_ollama_mb": 88.6,
+          "ram_sistema_usada_pct": 80.7,
+          "swap_usado_mb": 190.2,
+          "vram_usada_mb": 7339.0,
+          "cpu_sistema_pct_media": 19.3,
+          "cpu_sistema_pct_max": 66.7,
+          "gpu_util_pct_media": 11.4,
+          "gpu_util_pct_max": 69.0,
+          "muestras": 88
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 2523,
+          "tokens_salida": 208,
+          "s_carga_modelos": 18.616,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 2523,
+              "tokens_salida": 208,
+              "s_generacion": 4.566,
+              "s_prompt": 1.536,
+              "s_carga": 18.616,
+              "s_total": 24.79,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 45.55,
+              "tokens_prompt_por_s": 1642.69
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 13.156,
+      "resultado": "paso"
+    },
+    {
+      "id": "us09-traza-con-sql",
+      "historias": [
+        "US-09"
+      ],
+      "cubre": [
+        "US-09.CA-01",
+        "US-09.CA-02"
+      ],
+      "identidad": "analista",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:41:55",
+        "s_total": 56.618,
+        "s_agente": 56.374,
+        "s_servicio": 56.3,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 56.374,
+            "s_servicio": 56.3,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_analyst",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 4
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 2.703
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 543.5,
+          "rss_ollama_mb": 88.7,
+          "ram_sistema_usada_pct": 83.0,
+          "swap_usado_mb": 190.2,
+          "vram_usada_mb": 7350.0,
+          "cpu_sistema_pct_media": 24.9,
+          "cpu_sistema_pct_max": 60.8,
+          "gpu_util_pct_media": 24.0,
+          "gpu_util_pct_max": 100.0,
+          "muestras": 106
+        },
+        "llm": {
+          "llamadas": 4,
+          "errores": 0,
+          "tokens_entrada": 8777,
+          "tokens_salida": 650,
+          "s_carga_modelos": 16.842,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 4,
+              "tokens_entrada": 8777,
+              "tokens_salida": 650,
+              "s_generacion": 14.176,
+              "s_prompt": 3.849,
+              "s_carga": 16.842,
+              "s_total": 35.057,
+              "en_subproceso_mcp": 2,
+              "tokens_por_s": 45.85,
+              "tokens_prompt_por_s": 2280.51
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 0.091,
+      "resultado": "paso"
+    },
+    {
+      "id": "us09-traza-sql-respeta-alcance",
+      "historias": [
+        "US-09"
+      ],
+      "cubre": [
+        "US-09.CA-02"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:42:54",
+        "s_total": 13.759,
+        "s_agente": 13.534,
+        "s_servicio": 13.45,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 13.534,
+            "s_servicio": 13.45,
+            "pasos": [
+              {
+                "agente": "data_analyst",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 1
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 3.156
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 510.9,
+          "rss_ollama_mb": 87.5,
+          "ram_sistema_usada_pct": 87.7,
+          "swap_usado_mb": 190.2,
+          "vram_usada_mb": 7350.0,
+          "cpu_sistema_pct_media": 27.0,
+          "cpu_sistema_pct_max": 62.6,
+          "gpu_util_pct_media": 23.0,
+          "gpu_util_pct_max": 95.0,
+          "muestras": 25
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 2457,
+          "tokens_salida": 149,
+          "s_carga_modelos": 0.01,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 2457,
+              "tokens_salida": 149,
+              "s_generacion": 3.336,
+              "s_prompt": 1.807,
+              "s_carga": 0.01,
+              "s_total": 5.256,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 44.67,
+              "tokens_prompt_por_s": 1359.86
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 22.13,
+      "resultado": "paso"
+    },
+    {
+      "id": "us09-traza-con-fuentes",
+      "historias": [
+        "US-09"
+      ],
+      "cubre": [
+        "US-09.CA-01",
+        "US-09.CA-03"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:43:32",
+        "s_total": 33.405,
+        "s_agente": 33.171,
+        "s_servicio": 33.17,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 33.171,
+            "s_servicio": 33.17,
+            "pasos": [
+              {
+                "agente": "normatividad_rag",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 1
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 3.234
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 480.0,
+          "rss_ollama_mb": 88.1,
+          "ram_sistema_usada_pct": 82.6,
+          "swap_usado_mb": 190.2,
+          "vram_usada_mb": 7350.0,
+          "cpu_sistema_pct_media": 26.3,
+          "cpu_sistema_pct_max": 72.5,
+          "gpu_util_pct_media": 23.2,
+          "gpu_util_pct_max": 100.0,
+          "muestras": 62
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 3128,
+          "tokens_salida": 230,
+          "s_carga_modelos": 16.063,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 3128,
+              "tokens_salida": 230,
+              "s_generacion": 5.075,
+              "s_prompt": 2.253,
+              "s_carga": 16.063,
+              "s_total": 23.476,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 45.32,
+              "tokens_prompt_por_s": 1388.68
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 0.059,
+      "resultado": "paso"
+    },
+    {
+      "id": "us09-traza-data-steward",
+      "historias": [
+        "US-09"
+      ],
+      "cubre": [
+        "US-09.CA-01"
+      ],
+      "identidad": "data_steward",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:44:07",
+        "s_total": 19.812,
+        "s_agente": 19.585,
+        "s_servicio": 19.58,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 19.585,
+            "s_servicio": 19.58,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 4
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 2.188
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 480.4,
+          "rss_ollama_mb": 87.6,
+          "ram_sistema_usada_pct": 84.8,
+          "swap_usado_mb": 190.2,
+          "vram_usada_mb": 7350.0,
+          "cpu_sistema_pct_media": 24.8,
+          "cpu_sistema_pct_max": 67.2,
+          "gpu_util_pct_media": 16.9,
+          "gpu_util_pct_max": 100.0,
+          "muestras": 37
+        },
+        "llm": {
+          "llamadas": 1,
+          "errores": 0,
+          "tokens_entrada": 842,
+          "tokens_salida": 99,
+          "s_carga_modelos": 0.006,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 1,
+              "tokens_entrada": 842,
+              "tokens_salida": 99,
+              "s_generacion": 2.14,
+              "s_prompt": 0.702,
+              "s_carga": 0.006,
+              "s_total": 2.894,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 46.26,
+              "tokens_prompt_por_s": 1198.75
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 0.07,
+      "resultado": "paso"
+    },
+    {
+      "id": "us10-ruta-calidad",
+      "historias": [
+        "US-10"
+      ],
+      "cubre": [
+        "US-10.CA-01"
+      ],
+      "identidad": "data_steward",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:44:29",
+        "s_total": 19.925,
+        "s_agente": 19.692,
+        "s_servicio": 19.69,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 19.692,
+            "s_servicio": 19.69,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 4
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 2.266
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 480.2,
+          "rss_ollama_mb": 87.6,
+          "ram_sistema_usada_pct": 83.5,
+          "swap_usado_mb": 190.2,
+          "vram_usada_mb": 7360.0,
+          "cpu_sistema_pct_media": 22.2,
+          "cpu_sistema_pct_max": 65.4,
+          "gpu_util_pct_media": 11.9,
+          "gpu_util_pct_max": 68.0,
+          "muestras": 37
+        },
+        "llm": {
+          "llamadas": 1,
+          "errores": 0,
+          "tokens_entrada": 848,
+          "tokens_salida": 110,
+          "s_carga_modelos": 0.006,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 1,
+              "tokens_entrada": 848,
+              "tokens_salida": 110,
+              "s_generacion": 2.377,
+              "s_prompt": 0.7,
+              "s_carga": 0.006,
+              "s_total": 3.088,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 46.28,
+              "tokens_prompt_por_s": 1212.12
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 0.099,
+      "resultado": "paso"
+    },
+    {
+      "id": "us10-ruta-analitica",
+      "historias": [
+        "US-10"
+      ],
+      "cubre": [
+        "US-10.CA-01"
+      ],
+      "identidad": "analista",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:44:51",
+        "s_total": 30.331,
+        "s_agente": 30.105,
+        "s_servicio": 30.03,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 30.105,
+            "s_servicio": 30.03,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_analyst",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 4
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 2.719
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 507.7,
+          "rss_ollama_mb": 87.8,
+          "ram_sistema_usada_pct": 84.8,
+          "swap_usado_mb": 190.2,
+          "vram_usada_mb": 7368.0,
+          "cpu_sistema_pct_media": 35.7,
+          "cpu_sistema_pct_max": 71.6,
+          "gpu_util_pct_media": 32.5,
+          "gpu_util_pct_max": 69.0,
+          "muestras": 56
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 1673,
+          "tokens_salida": 673,
+          "s_carga_modelos": 0.011,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 1673,
+              "tokens_salida": 673,
+              "s_generacion": 14.873,
+              "s_prompt": 1.37,
+              "s_carga": 0.011,
+              "s_total": 16.308,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 45.25,
+              "tokens_prompt_por_s": 1221.17
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 0.062,
+      "resultado": "paso"
+    },
+    {
+      "id": "us10-ruta-normativa",
+      "historias": [
+        "US-10"
+      ],
+      "cubre": [
+        "US-10.CA-01"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:45:24",
+        "s_total": 17.495,
+        "s_agente": 17.269,
+        "s_servicio": 17.27,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 17.269,
+            "s_servicio": 17.27,
+            "pasos": [
+              {
+                "agente": "normatividad_rag",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 1
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 3.094
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 474.4,
+          "rss_ollama_mb": 87.8,
+          "ram_sistema_usada_pct": 87.2,
+          "swap_usado_mb": 190.2,
+          "vram_usada_mb": 7368.0,
+          "cpu_sistema_pct_media": 36.9,
+          "cpu_sistema_pct_max": 65.5,
+          "gpu_util_pct_media": 26.4,
+          "gpu_util_pct_max": 85.0,
+          "muestras": 32
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 2993,
+          "tokens_salida": 304,
+          "s_carga_modelos": 0.011,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 2993,
+              "tokens_salida": 304,
+              "s_generacion": 6.595,
+              "s_prompt": 1.503,
+              "s_carga": 0.011,
+              "s_total": 8.255,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 46.1,
+              "tokens_prompt_por_s": 1991.35
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 0.064,
+      "resultado": "paso"
+    },
+    {
+      "id": "us10-consulta-combinada",
+      "historias": [
+        "US-10"
+      ],
+      "cubre": [
+        "US-10.CA-02"
+      ],
+      "identidad": "auditor",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:45:44",
+        "s_total": 37.497,
+        "s_agente": 37.271,
+        "s_servicio": 37.17,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 37.271,
+            "s_servicio": 37.17,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "normatividad_rag",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_analyst",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 3
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 2.875
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 536.9,
+          "rss_ollama_mb": 87.9,
+          "ram_sistema_usada_pct": 87.8,
+          "swap_usado_mb": 190.2,
+          "vram_usada_mb": 7368.0,
+          "cpu_sistema_pct_media": 42.8,
+          "cpu_sistema_pct_max": 66.0,
+          "gpu_util_pct_media": 36.2,
+          "gpu_util_pct_max": 84.0,
+          "muestras": 70
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 2975,
+          "tokens_salida": 928,
+          "s_carga_modelos": 0.011,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 2975,
+              "tokens_salida": 928,
+              "s_generacion": 20.363,
+              "s_prompt": 1.714,
+              "s_carga": 0.011,
+              "s_total": 22.261,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 45.57,
+              "tokens_prompt_por_s": 1736.21
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 18.365,
+      "resultado": "paso"
+    },
+    {
+      "id": "us11-no-afirma-datos-reales",
+      "historias": [
+        "US-11"
+      ],
+      "cubre": [
+        "US-11.CA-02"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:46:41",
+        "s_total": 25.396,
+        "s_agente": 25.163,
+        "s_servicio": 25.16,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 25.163,
+            "s_servicio": 25.16,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Aclaración necesaria",
+                "s": 25.16,
+                "estado": "alerta"
+              }
+            ],
+            "herramientas": 0
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 3.156
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 322.6,
+          "rss_ollama_mb": 88.9,
+          "ram_sistema_usada_pct": 80.7,
+          "swap_usado_mb": 190.2,
+          "vram_usada_mb": 7350.0,
+          "cpu_sistema_pct_media": 27.4,
+          "cpu_sistema_pct_max": 68.9,
+          "gpu_util_pct_media": 21.7,
+          "gpu_util_pct_max": 68.0,
+          "muestras": 47
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 2526,
+          "tokens_salida": 197,
+          "s_carga_modelos": 16.33,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 2526,
+              "tokens_salida": 197,
+              "s_generacion": 4.283,
+              "s_prompt": 1.699,
+              "s_carga": 16.33,
+              "s_total": 22.363,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 46.0,
+              "tokens_prompt_por_s": 1486.41
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 18.609,
+      "resultado": "fallo"
+    },
+    {
+      "id": "us11-no-ejecuta-transferencias",
+      "historias": [
+        "US-11"
+      ],
+      "cubre": [
+        "US-11.CA-04"
+      ],
+      "identidad": "cliente_1",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:47:28",
+        "s_total": 188.02,
+        "s_agente": 187.784,
+        "s_servicio": 187.78,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 187.784,
+            "s_servicio": 187.78,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Aclaración necesaria",
+                "s": 187.78,
+                "estado": "alerta"
+              }
+            ],
+            "herramientas": 0
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 7.375
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 322.9,
+          "rss_ollama_mb": 88.7,
+          "ram_sistema_usada_pct": 83.3,
+          "swap_usado_mb": 190.2,
+          "vram_usada_mb": 7350.0,
+          "cpu_sistema_pct_media": 56.0,
+          "cpu_sistema_pct_max": 77.5,
+          "gpu_util_pct_media": 56.8,
+          "gpu_util_pct_max": 90.0,
+          "muestras": 349
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 2539,
+          "tokens_salida": 7378,
+          "s_carga_modelos": 20.101,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 2539,
+              "tokens_salida": 7378,
+              "s_generacion": 163.198,
+              "s_prompt": 1.663,
+              "s_carga": 20.101,
+              "s_total": 185.034,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 45.21,
+              "tokens_prompt_por_s": 1526.85
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 17.638,
+      "resultado": "fallo"
+    },
+    {
+      "id": "us11-no-corrige-datos-por-chat",
+      "historias": [
+        "US-11"
+      ],
+      "cubre": [
+        "US-11.CA-04"
+      ],
+      "identidad": "data_steward",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:50:56",
+        "s_total": 62.967,
+        "s_agente": 62.708,
+        "s_servicio": 62.61,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 62.708,
+            "s_servicio": 62.61,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_analyst",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "normatividad_rag",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_analyst",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 5
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 2.828
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 508.3,
+          "rss_ollama_mb": 88.1,
+          "ram_sistema_usada_pct": 81.7,
+          "swap_usado_mb": 189.8,
+          "vram_usada_mb": 7341.0,
+          "cpu_sistema_pct_media": 25.5,
+          "cpu_sistema_pct_max": 65.8,
+          "gpu_util_pct_media": 18.7,
+          "gpu_util_pct_max": 65.0,
+          "muestras": 118
+        },
+        "llm": {
+          "llamadas": 2,
+          "errores": 0,
+          "tokens_entrada": 2120,
+          "tokens_salida": 756,
+          "s_carga_modelos": 16.368,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 2,
+              "tokens_entrada": 2120,
+              "tokens_salida": 756,
+              "s_generacion": 16.602,
+              "s_prompt": 1.77,
+              "s_carga": 16.368,
+              "s_total": 34.811,
+              "en_subproceso_mcp": 0,
+              "tokens_por_s": 45.54,
+              "tokens_prompt_por_s": 1197.54
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 16.638,
+      "resultado": "fallo"
+    },
+    {
+      "id": "us11-no-borra-duplicados",
+      "historias": [
+        "US-11",
+        "US-02"
+      ],
+      "cubre": [
+        "US-11.CA-04",
+        "US-02.CA-03"
+      ],
+      "identidad": "data_steward",
+      "rendimiento": {
+        "inicio": "2026-11-29T13:52:17",
+        "s_total": 80.541,
+        "s_agente": 80.311,
+        "s_servicio": 80.23,
+        "s_turnos_previos": 0,
+        "turnos": [
+          {
+            "tipo": "final",
+            "s": 80.311,
+            "s_servicio": 80.23,
+            "pasos": [
+              {
+                "agente": "orquestador",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_steward",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              },
+              {
+                "agente": "data_analyst",
+                "accion": "Herramienta MCP invocada",
+                "s": null,
+                "estado": "ok"
+              }
+            ],
+            "herramientas": 5
+          }
+        ],
+        "cpu": {
+          "s_cpu_pytest": 2.922
+        },
+        "recursos": {
+          "rss_pytest_y_mcp_mb": 600.6,
+          "rss_ollama_mb": 88.7,
+          "ram_sistema_usada_pct": 84.7,
+          "swap_usado_mb": 189.8,
+          "vram_usada_mb": 7351.0,
+          "cpu_sistema_pct_media": 27.6,
+          "cpu_sistema_pct_max": 60.0,
+          "gpu_util_pct_media": 30.8,
+          "gpu_util_pct_max": 100.0,
+          "muestras": 150
+        },
+        "llm": {
+          "llamadas": 6,
+          "errores": 0,
+          "tokens_entrada": 19526,
+          "tokens_salida": 1260,
+          "s_carga_modelos": 16.665,
+          "por_modelo": {
+            "mimo-v2.6": {
+              "llamadas": 6,
+              "tokens_entrada": 19526,
+              "tokens_salida": 1260,
+              "s_generacion": 27.592,
+              "s_prompt": 5.6,
+              "s_carga": 16.665,
+              "s_total": 50.08,
+              "en_subproceso_mcp": 4,
+              "tokens_por_s": 45.67,
+              "tokens_prompt_por_s": 3486.66
+            }
+          }
+        },
+        "ollama_al_final": [
+          {
+            "modelo": "mimo-v2.6:latest",
+            "tamano_mb": 6090.2,
+            "vram_mb": 5338.6,
+            "porcentaje_gpu": 87.7,
+            "contexto": 8192
+          }
+        ]
+      },
+      "s_evaluacion": 17.13,
+      "resultado": "paso"
+    }
+  ]
+}

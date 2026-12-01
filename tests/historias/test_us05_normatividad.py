@@ -21,13 +21,15 @@ TERMINOS = "¿Qué indican los términos y condiciones Citibanamex sobre el acce
 
 
 @pytest.fixture
-def agente_sin_pinecone(monkeypatch):
+def agente_sin_pinecone(monkeypatch, tmp_path):
     def sin_red(*args, **kwargs):
         raise OSError("red deshabilitada en la prueba")
 
     monkeypatch.setattr(socket, "create_connection", sin_red)
     monkeypatch.setenv("PINECONE_API_KEY", "")
     monkeypatch.setenv("INDEX_NAME", "")
+    monkeypatch.setenv("RAG_EVIDENCE_CACHE", str(tmp_path / "rag_evidencia.json"))
+    monkeypatch.setenv("RAG_LOCAL_INDEX_CACHE", str(tmp_path / "rag_local_index.json"))
     from proyecto.agents.normatividad_rag_agent import NormatividadRAGAgent
 
     return NormatividadRAGAgent()
@@ -42,7 +44,8 @@ def _herramienta(agente, nombre: str):
 
 def test_ca04_sin_indice_remoto_usa_corpus_local_con_fuente(agente_sin_pinecone):
     salida = _nfc(agente_sin_pinecone.procesar(TERMINOS))
-    assert salida.startswith("Respuesta basada en fragmentos literales del corpus local")
+    assert salida.startswith("## Evidencia normativa recuperada")
+    assert "Respuesta basada en fragmentos literales del corpus local" in salida
     assert "Pinecone no disponible" in salida
     assert "mediante Pinecone" not in salida
     assert "FUENTE: términos y condiciones citibanamex.txt, página 1" in salida
@@ -55,14 +58,6 @@ def test_ca01_las_fuentes_llegan_al_contrato_de_la_ui(agente_sin_pinecone):
     assert any(_nfc(f).startswith("términos y condiciones citibanamex.txt, página 1") for f in fuentes)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "local_documents.retrieve elige archivos por coincidencia con el título; "
-        "el título largo del aviso de privacidad nunca gana y 'privacidad' "
-        "queda como término ausente en modo local."
-    ),
-)
 def test_ca04_aviso_de_privacidad_disponible_en_modo_local(agente_sin_pinecone):
     salida = agente_sin_pinecone.procesar(
         "¿Qué dice el aviso de privacidad de Banamex sobre el tratamiento de datos personales?"
@@ -114,3 +109,5 @@ def test_ca03_cita_id_ajeno_a_la_sesion_se_rechaza(agente_sin_pinecone):
     verificar = _herramienta(agente_sin_pinecone, "verificar_cita")
     resultado = json.loads(verificar.invoke({"cita": "cualquier texto", "cita_id": "inventado-1"}))
     assert resultado["existe"] is False and resultado["error"] == "cita_id_no_en_cache"
+
+

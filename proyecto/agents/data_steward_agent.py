@@ -12,11 +12,14 @@ import os
 import re
 import unicodedata
 from datetime import date
+from pathlib import Path
+
+import yaml
 
 from langchain.agents import create_agent
 from langchain_core.tools import tool
 from langchain_ollama import ChatOllama
-from sqlalchemy import inspect, text
+from sqlalchemy import String, inspect, text
 
 from proyecto.config.models import modelo_de
 
@@ -45,7 +48,9 @@ En `inspeccionar_dataset`, `catalogo_tablas` es solo el inventario de tablas y
 vistas disponibles: no son relaciones. Las relaciones reales son las que
 aparecen en `relaciones` (foreign keys declaradas). Si `relaciones` está vacío,
 di que no hay foreign keys declaradas; no deduzcas relaciones por la lista de
-tablas. Si la consulta menciona faltantes, nulos, duplicados, calidad o
+tablas. Nunca asumas una tabla por defecto: si la consulta no identifica una
+tabla o vista de forma inequívoca, pide aclaración y ofrece el catálogo
+disponible. Si la consulta menciona faltantes, nulos, duplicados, calidad o
 problemas, llama a `validar_calidad_datos` además de inspeccionar la tabla. Si
 la tabla es una de las capas crudas (`raw_*`) y existe un hallazgo esperado,
 usa `evaluar_calidad` para comparar lo encontrado contra
@@ -356,12 +361,15 @@ def _resolver_tabla(tabla: str):
 
     solicitada = (tabla or "").strip()
     if not solicitada:
-        for candidata in ("raw_clientes", "vw_cliente_publico"):
-            if candidata in disponibles:
-                solicitada = candidata
-                break
-        else:
-            solicitada = disponibles[0]
+        return (
+            engine,
+            inspector,
+            "",
+            tablas,
+            vistas,
+            disponibles,
+            "No se indicó una tabla o vista.",
+        )
 
     if solicitada not in disponibles:
         return (
@@ -394,11 +402,20 @@ def inspeccionar_dataset(tabla: str = "") -> str:
     """Devuelve tablas/vistas, columnas, tipos, filas y faltantes de la base sintética.
 
     Args:
-        tabla: Tabla o vista a inspeccionar. Vacío usa raw_clientes.
+        tabla: Tabla o vista a inspeccionar. Si se omite, solicita aclaración.
     """
     try:
         engine, inspector, nombre, tablas, vistas, disponibles, error = _resolver_tabla(tabla)
         if error:
+            if not (tabla or "").strip():
+                return json.dumps(
+                    {
+                        "requiere_aclaracion": True,
+                        "mensaje": "¿Qué tabla o vista quieres inspeccionar?",
+                        "catalogo_tablas": disponibles,
+                    },
+                    ensure_ascii=False,
+                )
             return json.dumps(
                 {"error": error, "catalogo_tablas": disponibles},
                 ensure_ascii=False,
@@ -451,9 +468,6 @@ def inspeccionar_dataset(tabla: str = "") -> str:
         )
 
 
-FECHA_CORTE_CALIDAD = date(2026, 12, 31)
-
-
 def _esperados_calidad(engine, tabla: str) -> list[dict]:
     """Lee los hallazgos esperados declarados para una tabla."""
     sql = text(
@@ -470,8 +484,198 @@ def _esperados_calidad(engine, tabla: str) -> list[dict]:
         return []
 
 
+def _configuracion_calidad() -> dict:
+    """Carga reglas y claves declaradas, separadas de sus cifras esperadas."""
+    ruta = Path(__file__).resolve().parents[1] / "config" / "calidad_datos.yaml"
+    try:
+        config = yaml.safe_load(ruta.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError) as exc:
+        raise ValueError(f"No se pudo leer {ruta.name}: {exc}") from exc
+    _validar_configuracion_calidad(config)
+    return config
+
+
+def _validar_configuracion_calidad(config: object) -> None:
+    """Valida el catálogo y limita las reglas a operadores conocidos."""
+    nombre = "calidad_datos.yaml"
+    if not isinstance(config, dict):
+        raise ValueError(f"{nombre} debe contener un objeto YAML.")
+
+    claves = config.get("claves_declaradas")
+    if not isinstance(claves, dict):
+        raise ValueError(f"{nombre}: 'claves_declaradas' debe ser un objeto.")
+    for tabla, definicion in claves.items():
+        columnas = definicion.get("columnas") if isinstance(definicion, dict) else None
+        if (
+            not isinstance(tabla, str)
+            or not tabla.strip()
+            or not isinstance(columnas, list)
+            or not columnas
+            or any(not isinstance(columna, str) or not columna.strip() for columna in columnas)
+        ):
+            raise ValueError(
+                f"{nombre}: clave de negocio inválida para la tabla '{tabla}'."
+            )
+
+    reglas = config.get("reglas")
+    if not isinstance(reglas, dict) or not reglas:
+        raise ValueError(f"{nombre}: 'reglas' debe ser un objeto no vacío.")
+
+    def es_numero(valor: object) -> bool:
+        return isinstance(valor, (int, float)) and not isinstance(valor, bool)
+
+    for tipo, regla in reglas.items():
+        if not isinstance(tipo, str) or not isinstance(regla, dict):
+            raise ValueError(f"{nombre}: definición de regla inválida: '{tipo}'.")
+        operador = regla.get("operador")
+        if not isinstance(operador, str):
+            raise ValueError(f"{nombre}: la regla '{tipo}' requiere un operador de texto.")
+        if operador in {"is_null", "duplicate_rows"}:
+            continue
+        if operador == "greater_than":
+            limite = regla.get("limite")
+            try:
+                if not isinstance(limite, str):
+                    raise ValueError
+                date.fromisoformat(limite)
+            except ValueError:
+                raise ValueError(
+                    f"{nombre}: la regla '{tipo}' requiere un límite de fecha válido "
+                    "en formato ISO (AAAA-MM-DD)."
+                ) from None
+        elif operador in {"less_than", "less_than_or_equal"}:
+            if not es_numero(regla.get("limite")):
+                raise ValueError(
+                    f"{nombre}: la regla '{tipo}' requiere un límite numérico."
+                )
+        elif operador == "per_column":
+            por_columna = regla.get("columnas")
+            if not isinstance(por_columna, dict) or not por_columna:
+                raise ValueError(
+                    f"{nombre}: la regla '{tipo}' requiere reglas por columna."
+                )
+            for columna, detalle in por_columna.items():
+                if not isinstance(columna, str) or not columna.strip() or not isinstance(detalle, dict):
+                    raise ValueError(
+                        f"{nombre}: definición inválida para '{tipo}.{columna}'."
+                    )
+                operador_columna = detalle.get("operador")
+                valor = detalle.get("valor")
+                if operador_columna == "missing_substring":
+                    valor_valido = isinstance(valor, str) and bool(valor)
+                elif operador_columna == "length_not_equal":
+                    valor_valido = type(valor) is int and valor >= 0
+                else:
+                    raise ValueError(
+                        f"{nombre}: operador no soportado en '{tipo}.{columna}': "
+                        f"'{operador_columna}'."
+                    )
+                if not valor_valido:
+                    raise ValueError(
+                        f"{nombre}: valor inválido en la regla '{tipo}.{columna}'."
+                    )
+                if "excluir_nulos" in detalle and type(detalle["excluir_nulos"]) is not bool:
+                    raise ValueError(
+                        f"{nombre}: 'excluir_nulos' debe ser booleano en "
+                        f"'{tipo}.{columna}'."
+                    )
+        elif operador == "missing_catalog_value":
+            catalogos = regla.get("catalogos")
+            if not isinstance(catalogos, dict) or not catalogos:
+                raise ValueError(
+                    f"{nombre}: la regla '{tipo}' requiere un mapa de catálogos."
+                )
+            for columna, catalogo in catalogos.items():
+                if (
+                    not isinstance(columna, str)
+                    or not columna.strip()
+                    or not isinstance(catalogo, dict)
+                    or not isinstance(catalogo.get("tabla"), str)
+                    or not catalogo["tabla"].strip()
+                    or not isinstance(catalogo.get("columna"), str)
+                    or not catalogo["columna"].strip()
+                ):
+                    raise ValueError(
+                        f"{nombre}: catálogo inválido para '{tipo}.{columna}'."
+                    )
+        else:
+            raise ValueError(
+                f"{nombre}: operador no soportado para '{tipo}': '{operador}'."
+            )
+
+
+def _validar_configuracion_esquema(engine) -> None:
+    """Comprueba que las referencias del catálogo existan en la base activa."""
+    config = _configuracion_calidad()
+    inspector = inspect(engine)
+    nombres_tablas = set(inspector.get_table_names())
+    nombres_vistas = set(inspector.get_view_names())
+    columnas_por_objeto = {
+        objeto: {columna["name"] for columna in inspector.get_columns(objeto)}
+        for objeto in nombres_tablas | nombres_vistas
+    }
+    errores = []
+
+    for tabla, definicion in config["claves_declaradas"].items():
+        if tabla not in nombres_tablas:
+            errores.append(f"claves_declaradas.{tabla}: la tabla no existe")
+            continue
+        faltantes = set(definicion["columnas"]) - columnas_por_objeto[tabla]
+        if faltantes:
+            errores.append(
+                f"claves_declaradas.{tabla}: no existen las columnas "
+                f"{', '.join(sorted(faltantes))}"
+            )
+
+    reglas = config["reglas"]
+    regla_formato = reglas.get("formato_invalido", {})
+    for columna in (regla_formato.get("columnas") or {}):
+        if not any(columna in columnas for columnas in columnas_por_objeto.values()):
+            errores.append(
+                f"reglas.formato_invalido.columnas.{columna}: "
+                "la columna no existe en ninguna tabla o vista"
+            )
+
+    regla_catalogo = next(
+        (
+            regla
+            for regla in reglas.values()
+            if regla.get("operador") == "missing_catalog_value"
+        ),
+        {},
+    )
+    for columna_origen, referencia in (regla_catalogo.get("catalogos") or {}).items():
+        tabla_destino = referencia["tabla"]
+        columna_destino = referencia["columna"]
+        if tabla_destino not in nombres_tablas:
+            errores.append(
+                f"reglas.valor_no_catalogo.catalogos.{columna_origen}: "
+                f"la tabla de catálogo '{tabla_destino}' no existe"
+            )
+        elif columna_destino not in columnas_por_objeto[tabla_destino]:
+            errores.append(
+                f"reglas.valor_no_catalogo.catalogos.{columna_origen}: "
+                f"no existe {tabla_destino}.{columna_destino}"
+            )
+        if not any(
+            columna_origen in columnas
+            for columnas in columnas_por_objeto.values()
+        ):
+            errores.append(
+                f"reglas.valor_no_catalogo.catalogos.{columna_origen}: "
+                "la columna origen no existe en ninguna tabla o vista"
+            )
+
+    if errores:
+        detalle = "; ".join(errores)
+        raise ValueError(
+            "El catálogo calidad_datos.yaml no coincide con el esquema de "
+            f"la base activa: {detalle}."
+        )
+
+
 def _clave_tabla(
-    inspector, tabla: str, esperados: list[dict] | None = None
+    inspector, tabla: str
 ) -> tuple[list[str], str]:
     """Devuelve la clave declarada, no una heurística por nombre de columna."""
     columnas = {columna["name"] for columna in inspector.get_columns(tabla)}
@@ -484,19 +688,16 @@ def _clave_tabla(
         if clave and all(columna in columnas for columna in clave):
             return list(clave), "unique_constraint"
 
-    for esperado in esperados or []:
-        if esperado.get("tipo_defecto") != "fila_duplicada":
-            continue
-        columnas_esperadas = str(esperado.get("columna") or "")
-        if not columnas_esperadas or columnas_esperadas == "*":
-            continue
-        clave = [
-            columna.strip()
-            for columna in columnas_esperadas.split(",")
-            if columna.strip()
-        ]
-        if clave and all(columna in columnas for columna in clave):
-            return clave, "calidad_hallazgos_esperados"
+    config = _configuracion_calidad()
+    claves = config.get("claves_declaradas", {})
+    regla = claves.get(tabla, {}) if isinstance(claves, dict) else {}
+    clave = regla.get("columnas", []) if isinstance(regla, dict) else []
+    if (
+        isinstance(clave, list)
+        and clave
+        and all(isinstance(columna, str) and columna in columnas for columna in clave)
+    ):
+        return list(clave), "calidad_datos.yaml"
 
     return [], "sin_clave"
 
@@ -522,10 +723,16 @@ def _evaluar_hallazgo(
     q = engine.dialect.identifier_preparer.quote
     tipo = str(hallazgo.get("tipo_defecto") or "")
     columna = str(hallazgo.get("columna") or "")
+    regla = _configuracion_calidad().get("reglas", {}).get(tipo)
+    if not isinstance(regla, dict):
+        return {**hallazgo, "encontradas": None, "coincide": False,
+                "detalle": f"No hay regla configurada para el defecto '{tipo}'."}
+    operador = regla.get("operador")
     encontradas: int | None = None
     detalle = ""
+    parametros: dict | None = None
 
-    if tipo == "valor_nulo":
+    if operador == "is_null":
         if columna not in columnas:
             return {**hallazgo, "encontradas": None, "coincide": False,
                     "detalle": f"La columna '{columna}' no existe."}
@@ -533,7 +740,7 @@ def _evaluar_hallazgo(
             f"SELECT COUNT(*) FROM {q(tabla)} "
             f"WHERE {q(columna)} IS NULL"
         )
-    elif tipo == "fila_duplicada":
+    elif operador == "duplicate_rows":
         if columna == "*":
             sql = (
                 f"SELECT COUNT(*) - (SELECT COUNT(*) FROM "
@@ -552,61 +759,85 @@ def _evaluar_hallazgo(
                         "detalle": f"La clave '{columna}' no existe en la tabla."}
             encontradas = _sobrantes_por_clave(engine, tabla, clave)
             detalle = "filas sobrantes por clave"
-    elif tipo == "fecha_futura":
+    elif operador == "greater_than":
         if columna not in columnas:
             return {**hallazgo, "encontradas": None, "coincide": False,
                     "detalle": f"La columna '{columna}' no existe."}
+        limite = regla.get("limite")
+        if limite is None:
+            return {**hallazgo, "encontradas": None, "coincide": False,
+                    "detalle": f"La regla '{tipo}' no tiene límite configurado."}
         sql = (
             f"SELECT COUNT(*) FROM {q(tabla)} "
-            f"WHERE {q(columna)} > :fecha_corte"
+            f"WHERE {q(columna)} > :limite"
         )
-        encontradas = _contar(
-            engine, sql, {"fecha_corte": FECHA_CORTE_CALIDAD.isoformat()}
-        )
-        detalle = f"fechas posteriores a {FECHA_CORTE_CALIDAD.isoformat()}"
-    elif tipo == "formato_invalido":
+        parametros = {"limite": limite}
+        detalle = f"valores posteriores a {limite}"
+    elif operador == "per_column":
         if columna not in columnas:
             return {**hallazgo, "encontradas": None, "coincide": False,
                     "detalle": f"La columna '{columna}' no existe."}
-        if columna.casefold() == "correo":
+        regla_columna = (regla.get("columnas") or {}).get(columna.casefold())
+        if not isinstance(regla_columna, dict):
+            return {**hallazgo, "encontradas": None, "coincide": False,
+                    "detalle": "No hay regla de formato configurada para esta columna."}
+        operador_formato = regla_columna.get("operador")
+        excluir_nulos = bool(regla_columna.get("excluir_nulos", False))
+        condicion_nulos = f"{q(columna)} IS NOT NULL AND " if excluir_nulos else ""
+        if operador_formato == "missing_substring":
+            valor = regla_columna.get("valor")
+            if not isinstance(valor, str) or not valor:
+                return {**hallazgo, "encontradas": None, "coincide": False,
+                        "detalle": "La regla de formato requiere un texto configurado."}
             if engine.dialect.name.startswith("postgres"):
-                condicion = f"POSITION('@' IN {q(columna)}) = 0"
+                condicion = f"POSITION(:valor IN {q(columna)}) = 0"
             else:
-                condicion = f"INSTR({q(columna)}, '@') = 0"
+                condicion = f"INSTR({q(columna)}, :valor) = 0"
             sql = (
                 f"SELECT COUNT(*) FROM {q(tabla)} "
-                f"WHERE {q(columna)} IS NOT NULL AND {condicion}"
+                f"WHERE {condicion_nulos}{condicion}"
             )
-            detalle = "correos sin arroba"
-        elif columna.casefold() == "curp":
+            parametros = {"valor": valor}
+            detalle = str(regla_columna.get("descripcion") or "formato inválido")
+        elif operador_formato == "length_not_equal":
+            longitud = regla_columna.get("valor")
+            if type(longitud) is not int or longitud < 0:
+                return {**hallazgo, "encontradas": None, "coincide": False,
+                        "detalle": "La regla de formato requiere una longitud válida."}
             sql = (
                 f"SELECT COUNT(*) FROM {q(tabla)} "
-                f"WHERE {q(columna)} IS NOT NULL "
-                f"AND LENGTH({q(columna)}) <> 18"
+                f"WHERE {condicion_nulos}LENGTH({q(columna)}) <> :valor"
             )
-            detalle = "CURP con longitud distinta de 18"
+            parametros = {"valor": longitud}
+            detalle = str(regla_columna.get("descripcion") or "longitud inválida")
         else:
             return {**hallazgo, "encontradas": None, "coincide": False,
-                    "detalle": "Formato no implementado para esta columna."}
-    elif tipo == "valor_negativo":
+                    "detalle": f"Operador de formato no soportado: {operador_formato}"}
+    elif operador in {"less_than", "less_than_or_equal"}:
         if columna not in columnas:
             return {**hallazgo, "encontradas": None, "coincide": False,
                     "detalle": f"La columna '{columna}' no existe."}
-        sql = f"SELECT COUNT(*) FROM {q(tabla)} WHERE {q(columna)} < 0"
-    elif tipo == "valor_no_positivo":
-        if columna not in columnas:
+        limite = regla.get("limite")
+        if limite is None:
             return {**hallazgo, "encontradas": None, "coincide": False,
-                    "detalle": f"La columna '{columna}' no existe."}
-        sql = f"SELECT COUNT(*) FROM {q(tabla)} WHERE {q(columna)} <= 0"
-    elif tipo == "valor_no_catalogo":
-        catalogo = {
-            "cve_producto": ("dim_producto", "cve_producto"),
-            "cve_txn": ("dim_txn", "cve_txn"),
-        }.get(columna.casefold())
-        if not catalogo or columna not in columnas:
+                    "detalle": f"La regla '{tipo}' no tiene límite configurado."}
+        comparador = "<" if operador == "less_than" else "<="
+        sql = (
+            f"SELECT COUNT(*) FROM {q(tabla)} "
+            f"WHERE {q(columna)} {comparador} :limite"
+        )
+        parametros = {"limite": limite}
+        detalle = f"valores {operador.replace('_', ' ')} {limite}"
+    elif operador == "missing_catalog_value":
+        catalogo = (regla.get("catalogos") or {}).get(columna.casefold())
+        if not isinstance(catalogo, dict) or columna not in columnas:
             return {**hallazgo, "encontradas": None, "coincide": False,
                     "detalle": "No hay catálogo declarado para esta columna."}
-        tabla_catalogo, columna_catalogo = catalogo
+        tabla_catalogo = catalogo.get("tabla")
+        columna_catalogo = catalogo.get("columna")
+        if not isinstance(tabla_catalogo, str) or not isinstance(columna_catalogo, str):
+            return {**hallazgo, "encontradas": None, "coincide": False,
+                    "detalle": "La relación con el catálogo está mal configurada."}
         sql = (
             f"SELECT COUNT(*) FROM {q(tabla)} t "
             f"WHERE NOT EXISTS (SELECT 1 FROM {q(tabla_catalogo)} c "
@@ -615,10 +846,10 @@ def _evaluar_hallazgo(
         detalle = f"valores fuera de {tabla_catalogo}"
     else:
         return {**hallazgo, "encontradas": None, "coincide": False,
-                "detalle": f"Tipo de defecto no soportado: {tipo}"}
+                "detalle": f"Operador no soportado para '{tipo}': {operador}"}
 
     if encontradas is None:
-        encontradas = _contar(engine, sql)
+        encontradas = _contar(engine, sql, parametros)
     esperadas = int(hallazgo.get("filas_afectadas") or 0)
     return {
         **hallazgo,
@@ -638,11 +869,20 @@ def validar_calidad_datos(tabla: str = "") -> str:
     """Detecta faltantes, duplicados y claves repetidas en una tabla o vista.
 
     Args:
-        tabla: Tabla o vista a validar. Vacío usa raw_clientes.
+        tabla: Tabla o vista a validar. Si se omite, solicita aclaración.
     """
     try:
         engine, inspector, nombre, tablas, vistas, disponibles, error = _resolver_tabla(tabla)
         if error:
+            if not (tabla or "").strip():
+                return json.dumps(
+                    {
+                        "requiere_aclaracion": True,
+                        "mensaje": "¿Qué tabla o vista quieres revisar por calidad?",
+                        "catalogo_tablas": disponibles,
+                    },
+                    ensure_ascii=False,
+                )
             return json.dumps(
                 {"error": error, "catalogo_tablas": disponibles},
                 ensure_ascii=False,
@@ -650,44 +890,64 @@ def validar_calidad_datos(tabla: str = "") -> str:
 
         q = engine.dialect.identifier_preparer.quote
         columnas = [columna["name"] for columna in inspector.get_columns(nombre)]
-        esperados = _esperados_calidad(engine, nombre)
-        clave, origen_clave = _clave_tabla(inspector, nombre, esperados)
-        faltantes: dict[str, int] = {}
-        total = 0
+        clave, origen_clave = _clave_tabla(inspector, nombre)
+        columnas_texto = [
+            columna["name"]
+            for columna in inspector.get_columns(nombre)
+            if isinstance(columna["type"], String)
+        ]
+        columnas_negativas = [
+            columna for columna in columnas
+            if "saldo" in columna.casefold() or "importe" in columna.casefold()
+        ]
+
+        expresiones = ["COUNT(*) AS total"]
+        for indice, columna in enumerate(columnas):
+            expresiones.append(
+                f"COUNT(CASE WHEN {q(columna)} IS NULL THEN 1 END) AS nulo_{indice}"
+            )
+        condicion_nulos = " OR ".join(f"{q(columna)} IS NULL" for columna in columnas)
+        if condicion_nulos:
+            expresiones.append(
+                f"COUNT(CASE WHEN {condicion_nulos} THEN 1 END) AS filas_con_nulo"
+            )
+        for indice, columna in enumerate(columnas_texto):
+            expresiones.append(
+                f"COUNT(CASE WHEN {q(columna)} IS NOT NULL "
+                f"AND TRIM({q(columna)}) = '' THEN 1 END) AS vacio_{indice}"
+            )
+        condicion_vacios = " OR ".join(
+            f"({q(columna)} IS NOT NULL AND TRIM({q(columna)}) = '')"
+            for columna in columnas_texto
+        )
+        if condicion_vacios:
+            expresiones.append(
+                f"COUNT(CASE WHEN {condicion_vacios} THEN 1 END) AS filas_con_vacio"
+            )
+        for indice, columna in enumerate(columnas_negativas):
+            expresiones.append(
+                f"COUNT(CASE WHEN {q(columna)} < 0 THEN 1 END) AS negativo_{indice}"
+            )
 
         with engine.connect() as conexion:
-            total = int(
-                conexion.exec_driver_sql(f"SELECT COUNT(*) FROM {q(nombre)}").scalar()
-                or 0
-            )
-            for columna in columnas:
-                faltantes[columna] = int(
-                    conexion.exec_driver_sql(
-                        f"SELECT COUNT(*) FROM {q(nombre)} "
-                        f"WHERE {q(columna)} IS NULL"
-                    ).scalar()
-                    or 0
-                )
-
-            if columnas:
-                condicion = " OR ".join(
-                    f"{q(columna)} IS NULL" for columna in columnas
-                )
-                filas_con_faltante = int(
-                    conexion.exec_driver_sql(
-                        f"SELECT COUNT(*) FROM {q(nombre)} WHERE {condicion}"
-                    ).scalar()
-                    or 0
-                )
-            else:
-                filas_con_faltante = 0
-
-            negativos = {
-                columna: int(conexion.exec_driver_sql(
-                    f'SELECT COUNT(*) FROM {q(nombre)} WHERE {q(columna)} < 0'
-                ).scalar() or 0)
-                for columna in columnas if 'saldo' in columna.casefold() or 'importe' in columna.casefold()
+            agregados = conexion.exec_driver_sql(
+                f"SELECT {', '.join(expresiones)} FROM {q(nombre)}"
+            ).mappings().one()
+            total = int(agregados["total"] or 0)
+            faltantes = {
+                columna: int(agregados[f"nulo_{indice}"] or 0)
+                for indice, columna in enumerate(columnas)
             }
+            vacios = {
+                columna: int(agregados[f"vacio_{indice}"] or 0)
+                for indice, columna in enumerate(columnas_texto)
+            }
+            negativos = {
+                columna: int(agregados[f"negativo_{indice}"] or 0)
+                for indice, columna in enumerate(columnas_negativas)
+            }
+            filas_con_faltante = int(agregados.get("filas_con_nulo") or 0)
+            filas_con_valor_vacio = int(agregados.get("filas_con_vacio") or 0)
             distintas = int(
                 conexion.exec_driver_sql(
                     f"SELECT COUNT(*) FROM "
@@ -709,6 +969,12 @@ def validar_calidad_datos(tabla: str = "") -> str:
                     for columna, cantidad in faltantes.items()
                     if cantidad > 0
                 },
+                "filas_con_algun_valor_vacio": filas_con_valor_vacio,
+                "valores_vacios_por_columna": {
+                    columna: cantidad
+                    for columna, cantidad in vacios.items()
+                    if cantidad > 0
+                },
                 "filas_duplicadas_exactas": max(0, total - distintas),
                 "clave_usada": clave,
                 "origen_clave": origen_clave,
@@ -721,8 +987,8 @@ def validar_calidad_datos(tabla: str = "") -> str:
                 "nota": (
                     "Un duplicado o una clave repetida es un hallazgo para "
                     "revisar; no confirma por sí solo que deban eliminarse "
-                    "registros. La clave usada es la declarada (PK, restricción "
-                    "única o hallazgo esperado), no una heurística por nombre."
+                "registros. La clave usada es la declarada (PK, restricción "
+                "única o calidad_datos.yaml), no una heurística por nombre."
                 ),
             },
             ensure_ascii=False,
@@ -740,16 +1006,26 @@ def evaluar_calidad(tabla: str = "") -> str:
     """Compara una tabla contra los hallazgos esperados declarados.
 
     Args:
-        tabla: Tabla o vista a evaluar. Vacío usa raw_clientes.
+        tabla: Tabla o vista a evaluar. Si se omite, solicita aclaración.
     """
     try:
         engine, inspector, nombre, tablas, vistas, disponibles, error = _resolver_tabla(tabla)
         if error:
+            if not (tabla or "").strip():
+                return json.dumps(
+                    {
+                        "requiere_aclaracion": True,
+                        "mensaje": "¿Qué tabla o vista quieres evaluar?",
+                        "catalogo_tablas": disponibles,
+                    },
+                    ensure_ascii=False,
+                )
             return json.dumps(
                 {"error": error, "catalogo_tablas": disponibles},
                 ensure_ascii=False,
             )
 
+        _validar_configuracion_esquema(engine)
         columnas = [columna["name"] for columna in inspector.get_columns(nombre)]
         esperados = _esperados_calidad(engine, nombre)
         evaluaciones = [
@@ -860,7 +1136,7 @@ def _formatear_inspeccion(datos: dict) -> str:
         f"- Filas: {filas:,}",
         f"- Columnas: {len(columnas)}",
         "",
-        "| Columna | Tipo | Valores faltantes |",
+        "| Columna | Tipo | Valores NULL |",
         "|---|---|---:|",
     ]
     for columna in columnas:
@@ -916,19 +1192,35 @@ def _formatear_calidad(datos: dict) -> str:
     lineas = [
         f"**Calidad de `{tabla}`:**",
         f"- Filas: {filas:,}",
-        f"- Filas con algún valor faltante: {filas_con_faltante:,}",
+        f"- Filas con algún valor NULL: {filas_con_faltante:,}",
     ]
 
     if faltantes:
         lineas.extend([
             "",
-            "| Columna | Valores faltantes |",
+            "| Columna | Valores NULL |",
             "|---|---:|",
         ])
         for columna, cantidad in faltantes.items():
             lineas.append(f"| `{columna}` | {int(cantidad):,} |")
     else:
-        lineas.append("- Valores faltantes por columna: ninguno.")
+        lineas.append("- Valores NULL por columna: ninguno.")
+
+    vacios = datos.get("valores_vacios_por_columna") or {}
+    filas_con_vacio = int(datos.get("filas_con_algun_valor_vacio") or 0)
+    lineas.append(
+        f"- Filas con algún campo de texto vacío o compuesto solo por espacios: {filas_con_vacio:,}"
+    )
+    if vacios:
+        lineas.extend([
+            "",
+            "| Columna de texto | Valores vacíos o compuestos solo por espacios |",
+            "|---|---:|",
+        ])
+        for columna, cantidad in vacios.items():
+            lineas.append(f"| `{columna}` | {int(cantidad):,} |")
+    else:
+        lineas.append("- Campos de texto vacíos o compuestos solo por espacios: ninguno.")
 
     clave = datos.get("clave_usada") or []
     origen = datos.get("origen_clave") or ""
@@ -938,7 +1230,7 @@ def _formatear_calidad(datos: dict) -> str:
             f"({origen})."
         )
     else:
-        lineas.append("- Clave usada: no hay PK, restricción única ni hallazgo esperado.")
+        lineas.append("- Clave usada: no hay PK, restricción única ni clave configurada.")
 
     lineas.append(f"- Filas duplicadas exactas: {duplicadas:,}")
     if sobrantes is None:
@@ -1005,6 +1297,16 @@ def formatear_resultados_verificados(resultados: list[dict]) -> str:
     for resultado in resultados:
         nombre = resultado.get("herramienta")
         datos = resultado.get("datos") or {}
+        if datos.get("requiere_aclaracion"):
+            mensaje = str(
+                datos.get("mensaje") or "¿Qué tabla o vista quieres consultar?"
+            )
+            catalogo = datos.get("catalogo_tablas") or []
+            if catalogo:
+                mensaje += "\n\nTablas y vistas disponibles: " + ", ".join(
+                    f"`{tabla}`" for tabla in catalogo
+                ) + "."
+            return mensaje
         if nombre == "inspeccionar_dataset":
             partes.append(_formatear_inspeccion(datos))
         elif nombre == "validar_calidad_datos":
@@ -1020,6 +1322,8 @@ def formatear_resultados_verificados(resultados: list[dict]) -> str:
 
 class DataStewardAgent:
     def __init__(self):
+        # Detecta errores del catálogo al inicializar, no durante una consulta.
+        _configuracion_calidad()
         self.nombre = "data_steward"
         self.descripcion = (
             "Revisa estructura y calidad de la base sintética: tablas, columnas, "

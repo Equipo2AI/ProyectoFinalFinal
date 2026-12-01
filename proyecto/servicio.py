@@ -283,13 +283,14 @@ def procesar_imagen(ruta: str, operacion: str = "ocr") -> Respuesta:
     except Exception as exc:  # noqa: BLE001 - se intenta el respaldo local
         try:
             token = _token_actual()
-            if token:
-                from proyecto.security.local_auth import authenticated
-
-                with authenticated(token):
+            from langsmith import tracing_context
+            with tracing_context(enabled=False):
+                if token:
+                    from proyecto.security.local_auth import authenticated
+                    with authenticated(token):
+                        texto = herramienta_local.invoke({"image_path": str(ruta_path)})
+                else:
                     texto = herramienta_local.invoke({"image_path": str(ruta_path)})
-            else:
-                texto = herramienta_local.invoke({"image_path": str(ruta_path)})
             # El servidor MCP ya filtra por relevancia; el respaldo local
             # debe aplicar el mismo filtro.
             texto = filtrar_imagen_documental(texto, ruta_path.name)
@@ -1319,9 +1320,9 @@ def preguntar_orquestador(
 
         if token:
             from langsmith import tracing_context
-            from proyecto.security.local_auth import authenticated, authorize_request
+            from proyecto.security.local_auth import authenticated, authorize_request, traza_evaluacion
 
-            with authenticated(token), tracing_context(enabled=False):
+            with authenticated(token), tracing_context(enabled=traza_evaluacion()):
                 if not selection_pending:
                     authorize_request(consulta)
                 texto = orquestador.procesar(consulta, perfil=perfil, **adjuntos_solicitud)

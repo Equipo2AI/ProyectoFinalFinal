@@ -1,0 +1,60 @@
+{
+  "results": [
+    {
+      "scenario": "imagen",
+      "exceptions": [],
+      "errors": [],
+      "reply": "Proporciona la ruta local de una imagen o documento (por ejemplo: ruta/a/tu-imagen.png o data_governance_files/archivo.pdf).",
+      "artifact_tools": [
+        "extraer_texto_imagen"
+      ],
+      "steps": [
+        {
+          "agente": "document_intelligence",
+          "accion": "OCR de imagen",
+          "detalle": "doc_aa080fd4ea99cbd72843bc552c17ccf7095a512a63bed830.png · vía MCP",
+          "duracion": 26.67,
+          "estado": "ok"
+        },
+        {
+          "agente": "orquestador",
+          "accion": "Respondió directamente",
+          "detalle": "Sin herramientas MCP",
+          "duracion": 32.85
+        }
+      ],
+      "message_count": 2,
+      "registered": 1,
+      "tools": [],
+      "artifact_error": null,
+      "seconds": 61.85
+    },
+    {
+      "scenario": "registro_expediente",
+      "image_in_registry": true,
+      "raw_context_documents": 1,
+      "last_graph": {
+        "rutas": [
+          "document_intelligence"
+        ],
+        "plan": [
+          "document_intelligence"
+        ],
+        "pasos": null,
+        "respuesta": "Proporciona la ruta local de una imagen o documento (por ejemplo: ruta/a/tu-imagen.png o data_governance_files/archivo.pdf).",
+        "plan_origen": "llm contextual",
+        "plan_razon": ""
+      },
+      "expediente_pdf_count": 1
+    },
+    {
+      "scenario": "logout",
+      "login_visible": true,
+      "exceptions": 0
+    }
+  ],
+  "calls": [],
+  "database_unchanged": true,
+  "browser_verified": false,
+  "temporary_model": "qwen2.5vl:7b"
+}

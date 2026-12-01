@@ -1,0 +1,333 @@
+{
+  "results": [
+    {
+      "scenario": "imagen",
+      "exceptions": [],
+      "errors": [],
+      "reply": "La identificación cumple las comprobaciones documentales de esta revisión.\nEsta revisión no certifica autenticidad ni titularidad y no equivale a aprobación bancaria.",
+      "artifact_tools": [
+        "evaluar_expediente_micuenta"
+      ],
+      "steps": [
+        {
+          "agente": "document_intelligence",
+          "accion": "Evaluación documental individual por MCP",
+          "detalle": "VALIDO_SEGUN_REGLAS",
+          "estado": "ok"
+        }
+      ],
+      "message_count": 2,
+      "registered": 1,
+      "tools": [
+        {
+          "tool": "evaluar_expediente_micuenta",
+          "module": "proyecto.mcp_servers.document_intelligence_server",
+          "completed": true,
+          "backend": {
+            "code": "OK",
+            "requisitos": [
+              {
+                "requisito": "ine",
+                "aplica": true,
+                "estado": "VALIDO_SEGUN_REGLAS",
+                "cumple": true,
+                "incidencias": [],
+                "evidencias": [
+                  {
+                    "documento_id": "doc_2de4d0eb620441130f13035aae85cb43a73172936ee36b0d",
+                    "paginas": [
+                      1
+                    ],
+                    "secciones": []
+                  }
+                ],
+                "fuente": "producto",
+                "explicacion": "Cumple únicamente las reglas documentales declaradas y verificables de esta etapa."
+              },
+              {
+                "requisito": "domicilio",
+                "aplica": true,
+                "estado": "FALTANTE",
+                "cumple": false,
+                "incidencias": [],
+                "evidencias": [],
+                "fuente": "producto",
+                "explicacion": "No se presentó el documento requerido."
+              },
+              {
+                "requisito": "curp",
+                "aplica": null,
+                "estado": "NO_VERIFICABLE",
+                "cumple": null,
+                "incidencias": [],
+                "evidencias": [],
+                "fuente": "producto",
+                "explicacion": "No se puede determinar si la INE incluye CURP; la constancia separada no se exige por inferencia."
+              },
+              {
+                "requisito": "rfc",
+                "aplica": false,
+                "estado": null,
+                "cumple": null,
+                "incidencias": [],
+                "evidencias": [],
+                "fuente": "producto",
+                "explicacion": "No aplica al perfil o la condición documental comprobada."
+              }
+            ],
+            "completo_segun_reglas": false,
+            "autenticidad_verificada": null,
+            "titularidad_verificada": false,
+            "aprobacion_bancaria": null,
+            "aviso": "Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria. Procedencia de extracción: Documento 1, página 1: ocr, estado ok, modelo qwen2.5vl:7b; OCR no verificado."
+          },
+          "seconds": 26.88,
+          "ocr_models": [
+            "qwen2.5vl:7b"
+          ]
+        }
+      ],
+      "artifact_error": null,
+      "seconds": 67.13
+    },
+    {
+      "scenario": "pdf_escaneado",
+      "exceptions": [],
+      "errors": [],
+      "reply": "Falta presentar el comprobante de domicilio.\nFalta presentar la constancia CURP.\nEsta revisión no certifica autenticidad ni titularidad y no equivale a aprobación bancaria.",
+      "artifact_tools": [
+        "evaluar_expediente_micuenta"
+      ],
+      "steps": [
+        {
+          "agente": "document_intelligence",
+          "accion": "Herramienta MCP invocada",
+          "detalle": "evaluar_expediente_micuenta · documentos=1 documentos autorizados",
+          "estado": "ok"
+        }
+      ],
+      "message_count": 2,
+      "registered": 1,
+      "tools": [
+        {
+          "tool": "evaluar_expediente_micuenta",
+          "module": "proyecto.mcp_servers.document_intelligence_server",
+          "completed": true,
+          "backend": {
+            "code": "OK",
+            "requisitos": [
+              {
+                "requisito": "ine",
+                "aplica": true,
+                "estado": "VALIDO_SEGUN_REGLAS",
+                "cumple": true,
+                "incidencias": [],
+                "evidencias": [
+                  {
+                    "documento_id": "doc_1721a2a0ddbd4b0420cdf221428683db9abb0c4e5f4ca671",
+                    "paginas": [
+                      1
+                    ],
+                    "secciones": []
+                  }
+                ],
+                "fuente": "producto",
+                "explicacion": "Cumple únicamente las reglas documentales declaradas y verificables de esta etapa."
+              },
+              {
+                "requisito": "domicilio",
+                "aplica": true,
+                "estado": "FALTANTE",
+                "cumple": false,
+                "incidencias": [],
+                "evidencias": [],
+                "fuente": "producto",
+                "explicacion": "No se presentó el documento requerido."
+              },
+              {
+                "requisito": "curp",
+                "aplica": true,
+                "estado": "FALTANTE",
+                "cumple": false,
+                "incidencias": [],
+                "evidencias": [],
+                "fuente": "producto",
+                "explicacion": "No se presentó el documento requerido."
+              },
+              {
+                "requisito": "rfc",
+                "aplica": false,
+                "estado": null,
+                "cumple": null,
+                "incidencias": [],
+                "evidencias": [],
+                "fuente": "producto",
+                "explicacion": "No aplica al perfil o la condición documental comprobada."
+              }
+            ],
+            "completo_segun_reglas": false,
+            "autenticidad_verificada": null,
+            "titularidad_verificada": false,
+            "aprobacion_bancaria": null,
+            "aviso": "Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria. Procedencia de extracción: Documento 1, página 1: ocr, estado ok, modelo qwen2.5vl:7b; OCR no verificado."
+          },
+          "seconds": 32.41,
+          "ocr_models": [
+            "qwen2.5vl:7b"
+          ]
+        }
+      ],
+      "artifact_error": null,
+      "seconds": 82.94
+    },
+    {
+      "scenario": "registro_expediente",
+      "image_in_registry": true,
+      "expediente_pdf_count": 1
+    },
+    {
+      "scenario": "logout",
+      "login_visible": true,
+      "exceptions": 0
+    }
+  ],
+  "calls": [
+    {
+      "tool": "evaluar_expediente_micuenta",
+      "module": "proyecto.mcp_servers.document_intelligence_server",
+      "completed": true,
+      "backend": {
+        "code": "OK",
+        "requisitos": [
+          {
+            "requisito": "ine",
+            "aplica": true,
+            "estado": "VALIDO_SEGUN_REGLAS",
+            "cumple": true,
+            "incidencias": [],
+            "evidencias": [
+              {
+                "documento_id": "doc_2de4d0eb620441130f13035aae85cb43a73172936ee36b0d",
+                "paginas": [
+                  1
+                ],
+                "secciones": []
+              }
+            ],
+            "fuente": "producto",
+            "explicacion": "Cumple únicamente las reglas documentales declaradas y verificables de esta etapa."
+          },
+          {
+            "requisito": "domicilio",
+            "aplica": true,
+            "estado": "FALTANTE",
+            "cumple": false,
+            "incidencias": [],
+            "evidencias": [],
+            "fuente": "producto",
+            "explicacion": "No se presentó el documento requerido."
+          },
+          {
+            "requisito": "curp",
+            "aplica": null,
+            "estado": "NO_VERIFICABLE",
+            "cumple": null,
+            "incidencias": [],
+            "evidencias": [],
+            "fuente": "producto",
+            "explicacion": "No se puede determinar si la INE incluye CURP; la constancia separada no se exige por inferencia."
+          },
+          {
+            "requisito": "rfc",
+            "aplica": false,
+            "estado": null,
+            "cumple": null,
+            "incidencias": [],
+            "evidencias": [],
+            "fuente": "producto",
+            "explicacion": "No aplica al perfil o la condición documental comprobada."
+          }
+        ],
+        "completo_segun_reglas": false,
+        "autenticidad_verificada": null,
+        "titularidad_verificada": false,
+        "aprobacion_bancaria": null,
+        "aviso": "Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria. Procedencia de extracción: Documento 1, página 1: ocr, estado ok, modelo qwen2.5vl:7b; OCR no verificado."
+      },
+      "seconds": 26.88,
+      "ocr_models": [
+        "qwen2.5vl:7b"
+      ]
+    },
+    {
+      "tool": "evaluar_expediente_micuenta",
+      "module": "proyecto.mcp_servers.document_intelligence_server",
+      "completed": true,
+      "backend": {
+        "code": "OK",
+        "requisitos": [
+          {
+            "requisito": "ine",
+            "aplica": true,
+            "estado": "VALIDO_SEGUN_REGLAS",
+            "cumple": true,
+            "incidencias": [],
+            "evidencias": [
+              {
+                "documento_id": "doc_1721a2a0ddbd4b0420cdf221428683db9abb0c4e5f4ca671",
+                "paginas": [
+                  1
+                ],
+                "secciones": []
+              }
+            ],
+            "fuente": "producto",
+            "explicacion": "Cumple únicamente las reglas documentales declaradas y verificables de esta etapa."
+          },
+          {
+            "requisito": "domicilio",
+            "aplica": true,
+            "estado": "FALTANTE",
+            "cumple": false,
+            "incidencias": [],
+            "evidencias": [],
+            "fuente": "producto",
+            "explicacion": "No se presentó el documento requerido."
+          },
+          {
+            "requisito": "curp",
+            "aplica": true,
+            "estado": "FALTANTE",
+            "cumple": false,
+            "incidencias": [],
+            "evidencias": [],
+            "fuente": "producto",
+            "explicacion": "No se presentó el documento requerido."
+          },
+          {
+            "requisito": "rfc",
+            "aplica": false,
+            "estado": null,
+            "cumple": null,
+            "incidencias": [],
+            "evidencias": [],
+            "fuente": "producto",
+            "explicacion": "No aplica al perfil o la condición documental comprobada."
+          }
+        ],
+        "completo_segun_reglas": false,
+        "autenticidad_verificada": null,
+        "titularidad_verificada": false,
+        "aprobacion_bancaria": null,
+        "aviso": "Completo según estas reglas no significa autenticidad, titularidad comprobada ni aprobación bancaria. Procedencia de extracción: Documento 1, página 1: ocr, estado ok, modelo qwen2.5vl:7b; OCR no verificado."
+      },
+      "seconds": 32.41,
+      "ocr_models": [
+        "qwen2.5vl:7b"
+      ]
+    }
+  ],
+  "database_unchanged": true,
+  "browser_verified": false,
+  "temporary_model": "qwen2.5vl:7b"
+}

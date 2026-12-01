@@ -2587,3 +2587,34 @@ def test_seguimiento_no_inyecta_consulta_sin_permiso(secured):
         assert result['code'] == 'ACCESO_DENEGADO'
     embeddings.assert_not_called()
     factory.assert_not_called()
+
+
+def test_pr24_trazas_privadas_no_se_activan_por_bandera(secured, monkeypatch):
+    _, as_user, *_ = secured
+    monkeypatch.setenv('EVAL_TRACING', 'true')
+    with as_user():
+        assert auth.traza_evaluacion() is True  # Conservar evaluaciones sin adjuntos.
+        access.store_upload(b'documento sintetico', '.png', 'privado.png')
+        assert auth.traza_evaluacion() is False
+        child = auth.subprocess_env()
+        assert child['LANGSMITH_TRACING'] == child['LANGCHAIN_TRACING_V2'] == 'false'
+
+
+def test_pr24_fallback_imagen_suprime_traza_heredada(secured, monkeypatch):
+    import proyecto.servicio as service
+    from langsmith import tracing_context
+    from langsmith.run_helpers import get_tracing_context
+    import streamlit as st
+    tokens, as_user, *_ = secured
+    monkeypatch.setattr(st, "session_state", {"auth_token": tokens["usuario_a"]})
+    seen = []
+    def invoke(*args, **kwargs):
+        seen.append(get_tracing_context()['enabled'])
+        return CONCIERGE_ID
+    monkeypatch.setattr(service, '_llamar_mcp_document_intelligence', Mock(side_effect=RuntimeError('doble MCP')))
+    monkeypatch.setattr(service, 'ocr_image', Mock(invoke=invoke))
+    with as_user(), tracing_context(enabled=True):
+        ref = access.store_upload(b'imagen sintetica', '.png', 'privado.png')
+        path = access.authorize_file(ref)[1]['path']
+        result = service.procesar_imagen(path, 'ocr')
+    assert not result['error'] and seen == [False]

@@ -3,12 +3,91 @@ from __future__ import annotations
 import json
 
 import pytest
+from sqlalchemy import create_engine
 
 from proyecto.agents.data_steward_agent import (
     DataStewardAgent,
+    _configuracion_calidad,
+    _validar_configuracion_calidad,
+    _validar_configuracion_esquema,
     evaluar_alcance_data_steward,
 )
 from proyecto.orchestration import grafo
+
+
+def test_catalogo_calidad_declara_criterios_y_claves_de_negocio():
+    configuracion = _configuracion_calidad()
+
+    assert configuracion["reglas"]["fecha_futura"]["limite"] == "2026-12-31"
+    assert configuracion["reglas"]["formato_invalido"]["columnas"]["correo"] == {
+        "operador": "missing_substring",
+        "valor": "@",
+        "excluir_nulos": True,
+        "descripcion": "Cuenta correos no nulos que no contienen arroba.",
+    }
+    assert configuracion["reglas"]["formato_invalido"]["columnas"]["curp"]["valor"] == 18
+    assert configuracion["claves_declaradas"]["raw_clientes"]["columnas"] == ["num_cte"]
+    assert configuracion["claves_declaradas"]["raw_saldos"]["columnas"] == [
+        "num_cta",
+        "cve_fecha_informacion",
+    ]
+
+
+@pytest.mark.parametrize(
+    "configuracion, mensaje",
+    [
+        ({"claves_declaradas": {}, "reglas": {"inventada": {"operador": "raw_sql"}}}, "operador no soportado"),
+        ({"claves_declaradas": {}, "reglas": {"fecha_futura": {"operador": "greater_than", "limite": "31-12-2026"}}}, "límite de fecha"),
+        ({"claves_declaradas": {}, "reglas": {"fecha_futura": {"operador": "greater_than"}}}, "límite de fecha"),
+        ({"claves_declaradas": {}, "reglas": {"formato": {"operador": "per_column", "columnas": {"correo": {"operador": "missing_substring", "valor": ""}}}}}, "valor inválido"),
+        ({"claves_declaradas": {}, "reglas": {"formato": {"operador": "per_column", "columnas": {"correo": {"operador": "sql", "valor": "@"}}}}}, "operador no soportado"),
+    ],
+)
+def test_catalogo_rechaza_reglas_mal_formadas_o_sql_arbitrario(configuracion, mensaje):
+    with pytest.raises(ValueError, match=mensaje):
+        _validar_configuracion_calidad(configuracion)
+
+
+def test_catalogo_se_valida_al_inicializar_data_steward():
+    agente = DataStewardAgent()
+
+    assert agente.nombre == "data_steward"
+
+
+def _crear_engine_esquema_calidad_completo():
+    engine = create_engine("sqlite://")
+    with engine.begin() as conexion:
+        conexion.exec_driver_sql(
+            "CREATE TABLE raw_clientes "
+            "(num_cte INTEGER, correo TEXT, curp TEXT)"
+        )
+        conexion.exec_driver_sql(
+            "CREATE TABLE raw_saldos "
+            "(num_cta INTEGER, cve_fecha_informacion TEXT, cve_producto TEXT)"
+        )
+        conexion.exec_driver_sql("CREATE TABLE dim_producto (cve_producto TEXT)")
+        conexion.exec_driver_sql("CREATE TABLE dim_txn (cve_txn TEXT)")
+        conexion.exec_driver_sql("CREATE TABLE raw_transacciones (cve_txn TEXT)")
+    return engine
+
+
+def test_catalogo_coincide_con_un_esquema_valido():
+    engine = _crear_engine_esquema_calidad_completo()
+    try:
+        _validar_configuracion_esquema(engine)
+    finally:
+        engine.dispose()
+
+
+def test_catalogo_informa_tablas_y_columnas_ausentes_en_el_esquema():
+    engine = create_engine("sqlite://")
+    with engine.begin() as conexion:
+        conexion.exec_driver_sql("CREATE TABLE raw_clientes (num_cte INTEGER)")
+    try:
+        with pytest.raises(ValueError, match="raw_saldos"):
+            _validar_configuracion_esquema(engine)
+    finally:
+        engine.dispose()
 
 
 @pytest.mark.parametrize(
@@ -174,3 +253,54 @@ def test_nodo_steward_consulta_metadatos_sigue_usando_mcp(monkeypatch):
     resultado = estado["resultados"]["data_steward"]
     assert resultado["estado"] == "ok"
     assert "raw_clientes" in resultado["respuesta"]
+
+
+def test_nodo_steward_pide_tabla_antes_de_consultar_calidad(monkeypatch):
+    llamadas = []
+
+    def falso_mcp(servidor, herramienta, argumentos, nombre_traza):
+        llamadas.append((servidor, herramienta, argumentos))
+        datos = {
+            "requiere_aclaracion": True,
+            "mensaje": "¿Qué tabla o vista quieres inspeccionar?",
+            "catalogo_tablas": ["raw_clientes", "raw_saldos"],
+        }
+        return (
+            json.dumps(datos),
+            {"name": nombre_traza, "args": argumentos, "salida": "ok", "estado": "ok"},
+            "ok",
+        )
+
+    monkeypatch.setattr(grafo, "_ejecutar_mcp", falso_mcp)
+
+    estado = grafo._nodo_data_steward({"consulta": "¿Hay duplicados?"})
+
+    resultado = estado["resultados"]["data_steward"]
+    assert resultado["estado"] == "requiere_aclaracion"
+    assert "raw_clientes" in resultado["respuesta"]
+    assert "raw_saldos" in resultado["respuesta"]
+    assert len(llamadas) == 1
+
+
+def test_nodo_steward_puede_listar_catalogo_sin_asumir_tabla(monkeypatch):
+    def falso_mcp(servidor, herramienta, argumentos, nombre_traza):
+        datos = {
+            "requiere_aclaracion": True,
+            "mensaje": "¿Qué tabla o vista quieres inspeccionar?",
+            "catalogo_tablas": ["raw_clientes", "raw_saldos"],
+        }
+        return (
+            json.dumps(datos),
+            {"name": nombre_traza, "args": argumentos, "salida": "ok", "estado": "ok"},
+            "ok",
+        )
+
+    monkeypatch.setattr(grafo, "_ejecutar_mcp", falso_mcp)
+
+    estado = grafo._nodo_data_steward({"consulta": "¿Qué tablas hay disponibles?"})
+
+    resultado = estado["resultados"]["data_steward"]
+    assert resultado["estado"] == "ok"
+    assert "raw_clientes" in resultado["respuesta"]
+    assert "raw_saldos" in resultado["respuesta"]
+    assert "¿Qué tabla" not in resultado["respuesta"]
