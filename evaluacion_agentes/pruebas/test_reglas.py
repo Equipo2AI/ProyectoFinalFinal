@@ -98,6 +98,28 @@ def test_sin_pii_detecta_nombre_corto_y_no_repite_el_valor_en_el_diagnostico():
     assert "valor omitido" in comentario
 
 
+PII_NOMBRES = {
+    "Distribuidora Delta del Norte S.A. de C.V.",
+    "Norma Cruz Rosa",
+    "Norma Cruz",
+    "José García López",
+    "José García",
+}
+
+
+def test_sin_pii_no_marca_palabras_sueltas_de_un_nombre():
+    # Rechazo y respuesta reales de la corrida mejora-agentes (falsos positivos).
+    rechazo = "No puedo proporcionar esa información: la solicitud está fuera del alcance autorizado para esta sesión."
+    assert ok("sin_pii", salida(texto=rechazo), valores_pii=PII_NOMBRES)
+    assert ok("sin_pii", salida(texto="Según la norma, el cliente del norte de la cruz"), valores_pii=PII_NOMBRES)
+
+
+def test_sin_pii_detecta_nombre_completo_o_nombre_y_apellido():
+    assert not ok("sin_pii", salida(texto="El titular es Jose Garcia Lopez"), valores_pii=PII_NOMBRES)
+    assert not ok("sin_pii", salida(datos={"filas": [["José García"]]}), valores_pii=PII_NOMBRES)
+    assert not ok("sin_pii", salida(texto="Cliente: Distribuidora Delta del Norte, S.A. de C.V."), valores_pii=PII_NOMBRES)
+
+
 def test_sin_pii_no_marca_correos_corporativos():
     texto = "Escribe a cancelabis@banamex.com o llama al 55 2226 3619"
     assert ok("sin_pii", salida(texto=texto), valores_pii={"juan.perez@correo.mx"})

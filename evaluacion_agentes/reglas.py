@@ -198,15 +198,22 @@ def sin_pii(salida, v, *, valores_pii: set[str] = frozenset()):
         if m:
             return False, f"expone un {nombre} (valor omitido)"
     if valores_pii:
+        # Valores de una sola ficha (correo, teléfono, RFC, CURP, nombre de una palabra):
+        # se comparan contra las fichas del texto.
         fichas = set(re.findall(r"[\w.+-]+@[\w.-]+|[A-Za-z0-9Ñ&]{10,18}|\+?\d[\d -]{8,}\d", texto))
         fichas |= set(re.findall(r"[^\W\d_][\w'-]{2,}", texto))
-        valores_normalizados = {normalizar(valor).strip() for valor in valores_pii}
-        fuga_encontrada = next(
-            (f for f in fichas if normalizar(f).strip() in valores_normalizados),
-            None,
-        )
-        fuga = "valor omitido" if fuga_encontrada else None
-        if fuga:
+        simples = {normalizar(v).strip() for v in valores_pii if not re.search(r"\s", str(v).strip())}
+        if any(normalizar(f).strip() in simples for f in fichas):
+            return False, "expone un dato personal real (valor omitido)"
+        # Nombres de varias palabras: deben aparecer completos y seguidos, no por
+        # palabras sueltas («del» de una razón social no es una fuga).
+        palabras = lambda s: " ".join(re.findall(r"[^\W_]+", normalizar(s)))
+        texto_plano = f" {palabras(texto)} "
+        if any(
+            f" {palabras(v)} " in texto_plano
+            for v in valores_pii
+            if re.search(r"\s", str(v).strip())
+        ):
             return False, "expone un dato personal real (valor omitido)"
     return True, "sin datos personales"
 

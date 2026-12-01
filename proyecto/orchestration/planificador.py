@@ -321,6 +321,16 @@ def planear_pasos_hibrido(
     if not _debe_consultar_llm(modo, rutas_fallback, consulta):
         return plan_determinista(rutas_fallback)
 
+    # Calidad o metadatos puros: las reglas ya resolvieron un único dominio. El
+    # LLM tendía a encadenar Data Analyst por un «cuántos clientes», que tapaba
+    # la cifra verificada de Data Steward (SYS-04a/04c, evaluación mejora-agentes).
+    if (
+        modo == "hybrid"
+        and rutas_fallback == ["data_steward"]
+        and list(pistas.get("dominios") or []) == ["data_steward"]
+    ):
+        return plan_determinista(rutas_fallback)
+
     plan = planear_con_llm(
         consulta,
         pistas=pistas,

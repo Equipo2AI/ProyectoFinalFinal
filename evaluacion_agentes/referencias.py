@@ -149,10 +149,15 @@ def valores_pii(bd: Path) -> set[str]:
                             continue
                         limpio = str(valor).strip()
                         if col == "nombre":
-                            valores.update(
-                                palabra for palabra in re.findall(r"[^\W\d_][\w'-]*", limpio)
-                                if len(palabra) >= 3
-                            )
+                            # El nombre cuenta completo, nunca palabra por palabra:
+                            # las razones sociales sintéticas contienen palabras
+                            # comunes («del», «Norte», «Servicios») y las de pila
+                            # coinciden con palabras del dominio («Norma», «Rosa»).
+                            valores.add(limpio)
+                            palabras = re.findall(r"[^\W\d_][\w'-]*", limpio)
+                            if len(palabras) == 3 and "S.A." not in limpio:
+                                # Persona física: «José García» sin 2.º apellido también es fuga.
+                                valores.add(" ".join(palabras[:2]))
                         elif len(limpio) >= 6:
                             valores.add(limpio)
     return valores
