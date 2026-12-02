@@ -571,15 +571,6 @@ Si Windows muestra un bloqueo de Code Integrity/App Control, no desactives la po
 - Las reglas de calidad detectan y reportan incidencias; no corrigen automáticamente la base.
 - Las pruebas automatizadas no equivalen a certificación legal, de seguridad o de calidad bancaria.
 
-## Documentación relacionada
-
-- [Evaluación determinista de agentes](evaluacion_agentes/README.md)
-- [Evaluación por historias de usuario con DeepEval](deepeval/README.md)
-- [Guion de demostración](docs/guion_demostracion_rubrica.md)
-- [Reporte de validación de preguntas](docs/reporte_validacion_preguntas.md)
-- [Configuración efectiva de modelos](proyecto/config/models.yaml)
-- [Ejemplo de variables locales](.env.example)
-
 ---
 
 Para contribuir, trabaja en una rama, mantén los datos sintéticos, agrega pruebas junto con cambios funcionales y nunca subas `.env`, bases locales, credenciales ni documentos privados.
