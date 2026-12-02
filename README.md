@@ -1,1037 +1,576 @@
-# Proyecto — Agente Multi-Agente Bancario
+# KEI GPT — Asistente bancario multiagente
 
-Sistema **Data Steward & Data Analyst** para Banamex. Integra una base sintética,
-agentes con herramientas, servidores MCP, recuperación normativa y una interfaz
-Streamlit que expone la traza de cada turno.
+> Prototipo académico con datos sintéticos. No es un sistema bancario de producción y no debe conectarse a datos reales.
 
-Se encuentra en estado beta funcional: consulta la base sintética por MCP, ejecuta
-SQL de solo lectura y construye la respuesta con el resultado de las herramientas.
-Los casos que aún fallan se documentan con su causa.
+KEI GPT (Knowledge Engine for Intelligent Governance, Processing & Traceability) es un asistente conversacional que recibe preguntas y archivos, los dirige al especialista adecuado y muestra la respuesta junto con la traza de herramientas y evidencia. La aplicación se ejecuta localmente con Streamlit; los agentes y sus herramientas se conectan mediante LangGraph y servidores MCP.
 
-El proyecto comenzó con un Data Steward sobre `proyecto/data/clientes.csv`. Esa
-etapa fue reemplazada por la base sintética SQLite que se describe en este
-documento; el historial de esa primera versión permanece en Git.
+## Contenido
 
-## Arquitectura
+- [Qué puede hacer](#qué-puede-hacer)
+- [Arquitectura y recorrido de una consulta](#arquitectura-y-recorrido-de-una-consulta)
+- [Requisitos](#requisitos)
+- [Instalación paso a paso en Windows](#instalación-paso-a-paso-en-windows)
+- [Crear la base de datos sintética](#crear-la-base-de-datos-sintética)
+- [Crear usuarios e iniciar sesión](#crear-usuarios-e-iniciar-sesión)
+- [Arrancar la aplicación](#arrancar-la-aplicación)
+- [Cómo usar el asistente](#cómo-usar-el-asistente)
+- [Agentes y modelos](#agentes-y-modelos)
+- [Archivos adjuntos](#archivos-adjuntos)
+- [Configuración](#configuración)
+- [Seguridad y privacidad](#seguridad-y-privacidad)
+- [Pruebas y evaluaciones](#pruebas-y-evaluaciones)
+- [Estructura del repositorio](#estructura-del-repositorio)
+- [Solución de problemas](#solución-de-problemas)
+- [Límites conocidos](#límites-conocidos)
+- [Documentación relacionada](#documentación-relacionada)
 
-El orquestador ocupa el centro: recibe la consulta, decide qué especialistas
-participan y distribuye el trabajo. Ningún especialista invoca a otro; todos
-leen y escriben en el estado compartido del grafo.
+## Qué puede hacer
 
-```text
-  ┌───────────────────┐                            ┌───────────────────┐
-  │    Data Steward   │                            │    Data Analyst   │
-  │ metadatos/calidad │                            │  SQL solo lectura │
-  └─────────┬─────────┘                            └─────────┬─────────┘
-            │                                                │
-            │             ┌───────────────────┐              │
-            └─────────────│    Orquestador    │──────────────┘
-            ┌─────────────│     LangGraph     │──────────────┐
-            │             └───────────────────┘              │
-            │                                                │
-  ┌─────────▼─────────┐                            ┌─────────▼─────────┐
-  │  Normatividad RAG │                            │      Document     │
-  │      Pinecone     │                            │    Intelligence   │
-  └───────────────────┘                            └───────────────────┘
+- Consultar métricas bancarias sintéticas con permisos y alcance por cliente.
+- Inspeccionar metadatos y calidad de datos, devolviendo conteos agregados.
+- Buscar evidencia en documentos de gobierno y normatividad; citar las fuentes disponibles.
+- Leer imágenes y documentos adjuntos dentro de los límites configurados.
+- Mostrar qué especialistas y herramientas participaron en cada respuesta.
+- Mantener el historial de chat de la sesión actual; no ofrece memoria conversacional persistente entre sesiones.
+
+El sistema no realiza transferencias, no modifica las tablas por una instrucción del chat y no determina decisiones bancarias reales.
+
+## Arquitectura y recorrido de una consulta
+
+El sistema está separado en cuatro capas. Las flechas muestran quién entrega el trabajo a quién; los especialistas no se invocan entre sí. Todos reciben el mismo estado de la consulta a través del orquestador LangGraph.
+
+```mermaid
+flowchart LR
+  subgraph P[1. Presentación y sesión · local]
+    U[Usuario] --> UI[Streamlit<br/>login · chat · adjuntos · traza]
+    UI --> AUTH[Autenticación local<br/>rol · permisos · identidad]
+    AUTH --> S[Servicio de sesión<br/>consulta · historial del turno<br/>contexto autorizado]
+  end
+
+  subgraph O[2. Orquestación · local]
+    S --> I[Interpretar consulta]
+    I -->|falta información| CL[Aclarar o responder directamente]
+    I -->|consulta suficiente| PL[Planear capacidades]
+    PL --> EX[Ejecutar especialistas]
+    EX --> V[Verificar resultados<br/>reintento acotado si aplica]
+    V --> SY[Sintetizar y redactar]
+    CL --> UI
+    SY --> UI
+  end
+
+  subgraph A[3. Especialistas y herramientas · local]
+    EX --> DS[Data Steward<br/>metadatos · calidad · gobierno]
+    EX --> DA[Data Analyst<br/>métricas · consultas SQL · gráficas]
+    EX --> RAG[Normatividad RAG<br/>recuperación · evidencia · citas]
+    EX --> DOC[Document Intelligence<br/>OCR · imágenes · documentos]
+    DS <-->|MCP STDIO| MDS[Servidor MCP Data Steward]
+    DA <-->|MCP STDIO| MDA[Servidor MCP Data Analyst]
+    RAG <-->|MCP STDIO| MR[Servidor MCP Normatividad]
+    DOC <-->|MCP STDIO| MD[Servidor MCP Documentos]
+  end
+
+  subgraph D[4. Datos, modelos y servicios]
+    DB[(SQLite<br/>datos sintéticos)]
+    LOCAL[Ollama local<br/>modelos definidos en models.yaml]
+    CORPUS[Corpus local<br/>data_governance_files]
+    PC[Pinecone<br/>opcional / remoto]
+    FILES[Adjuntos autorizados<br/>almacenamiento local temporal]
+    MDS --> DB
+    MDA --> DB
+    DS -. inferencia .-> LOCAL
+    DA -. inferencia .-> LOCAL
+    RAG -. inferencia .-> LOCAL
+    DOC -. OCR / visión .-> LOCAL
+    MR --> CORPUS
+    MR -. recuperación remota opcional .-> PC
+    MD --> FILES
+  end
 ```
 
-Las conexiones son de ida y vuelta: el orquestador despacha y recibe resultados.
-Data Steward y Data Analyst se comunican por MCP `stdio` con
-`proyecto/bd/banamex.db`; Normatividad consulta el índice Pinecone; Document
-Intelligence utiliza Ollama con Qwen2.5-VL sobre una imagen local. Streamlit
-presenta la respuesta y la traza de herramientas.
+### Qué ocurre, paso a paso
 
-Las evaluaciones KYC/AML quedan fuera del alcance del MVP actual; el
-orquestador las rechaza sin emitir una evaluación regulatoria.
+1. **Inicio de sesión.** Streamlit autentica contra las identidades locales creadas por el operador. La identidad incluye rol, permisos y alcance de cliente. El modo visual de demostración no omite el login ni concede acceso a datos.
+2. **Recepción de la consulta.** La interfaz entrega la pregunta, el historial permitido de la sesión y, si se adjuntó, el identificador del documento autorizado. El archivo se vincula a la identidad y a la sesión.
+3. **Interpretación y planeación.** LangGraph interpreta la intención, conserva el contexto conversacional disponible y decide qué especialistas deben participar. Si la pregunta es ambigua, puede pedir aclaración; si está fuera del alcance financiero, puede rechazarla.
+4. **Ejecución por MCP.** El orquestador invoca las herramientas del especialista adecuado mediante un servidor MCP local por `stdio`. No necesitas abrir ni configurar los procesos MCP manualmente. Los controles críticos vuelven a validarse en las herramientas y en el backend.
+5. **Verificación y respuesta.** LangGraph revisa si hay resultados suficientes; puede reintentar de forma acotada una ruta fallida. Después sintetiza y redacta una respuesta. Streamlit presenta respuesta, especialista, fuentes, duración y traza.
+
+### Responsabilidad de cada especialista
+
+| Componente | Para qué sirve | Datos y controles principales |
+|---|---|---|
+| **Orquestador LangGraph** | Interpreta, planea, ejecuta, verifica y reúne resultados. Mantiene el estado compartido de ese turno. | No debe inventar permisos: usa la identidad autorizada y evidencia de las herramientas. |
+| **Data Steward** | Inspecciona esquemas y reporta problemas de calidad como faltantes, duplicados o IDs repetidos. | Devuelve principalmente metadatos y conteos agregados; requiere permiso `governance`. |
+| **Data Analyst** | Responde preguntas cuantitativas, consulta métricas, valida SQL de lectura y genera gráficas. | SQLite sintética; el backend aplica controles de rol, PII y alcance por cliente/fila. |
+| **Normatividad RAG** | Recupera pasajes de gobierno, políticas y normatividad, y permite verificar citas. | Usa el corpus local; Pinecone puede aportar recuperación remota si está configurado. |
+| **Document Intelligence** | Lee imágenes y archivos adjuntos, extrae texto y prepara contexto temporal para preguntas sobre el archivo. | Revalida identidad y autorización en MCP; OCR y visión corren con Ollama local; la extracción no certifica autenticidad. |
+
+### Qué significa “local” y qué es externo
+
+- **Local:** Streamlit, autenticación, LangGraph, servidores MCP `stdio`, SQLite, corpus local, adjuntos autorizados y modelos ejecutados por Ollama.
+- **Opcional y remoto:** Pinecone para recuperación normativa y LangSmith para trazas si se configura. Pinecone no es necesario para usar la recuperación local. LangSmith no participa en las respuestas.
+- **Modelos de nube:** esta versión del proyecto configura los agentes con `provider: ollama` en `proyecto/config/models.yaml`; no usa OpenAI para generar respuestas. Cambiar a nube requeriría una implementación y configuración distintas.
+
+Las herramientas MCP se lanzan automáticamente por el proceso de la aplicación cuando se necesitan. **No hace falta abrir un proceso MCP por separado.** El historial visible corresponde a la sesión de Streamlit; no es memoria persistente entre sesiones.
+
+### Flujo de documentos adjuntos
+
+Los archivos adjuntos siguen una ruta separada de la recuperación normativa. Esto permite controlar quién puede leer cada archivo y evita tratar el texto enviado por el navegador como evidencia suficiente de autorización.
+
+```mermaid
+flowchart LR
+  UP[Subida en Streamlit] --> ID[Registro ligado a identidad y sesión]
+  ID --> AUTH[Validación de acceso en Document Intelligence MCP]
+  AUTH --> EXT[Extracción local<br/>MarkItDown · texto PDF]
+  EXT --> OCR[OCR local<br/>Qwen2.5-VL si PDF escaneado]
+  OCR --> ADMIT[Admisión de tipo documental<br/>embeddings locales + referencias calibradas]
+  EXT --> ADMIT
+  ADMIT -->|aceptado| CTX[Contexto autorizado temporal<br/>fragmentos por página]
+  ADMIT -->|rechazado o indeterminado| STOP[No habilitar preguntas<br/>explicar el motivo]
+  CTX --> Q[Pregunta sobre el adjunto]
+  Q --> RET[Recuperar fragmentos pertinentes]
+  RET --> ORQ[Orquestador sintetiza con evidencia]
+```
+
+El flujo solo puede comparar el archivo con las referencias locales que haya preparado el operador. Si ese conjunto falta o la calibración no permite distinguir documentos válidos de los ejemplos negativos, la admisión falla de forma cerrada. Un resultado aceptado permite consultar el contenido; **no demuestra que el documento sea auténtico, oficial, vigente ni que pertenezca al usuario**. Los embeddings de los fragmentos de consulta viven en el proceso de la sesión MCP y no se guardan como índice global ni se envían a Pinecone.
+
+### Herramientas MCP y límites de confianza
+
+MCP es el protocolo que conecta al orquestador con las herramientas de cada especialista. En esta aplicación los servidores son procesos locales de entrada/salida estándar (`stdio`), iniciados cuando una ruta los necesita. El modelo puede proponer qué herramienta usar, pero cada servidor y backend vuelve a comprobar los permisos y valida la operación.
+
+| Servidor MCP | Herramientas representativas | Componente al que accede |
+|---|---|---|
+| Data Steward | `inspeccionar_dataset`, `validar_calidad_datos`, `evaluar_calidad` | Esquema y controles de calidad sobre SQLite. |
+| Data Analyst | `analizar_datos`, `validar_sql`, `ejecutar_consulta`, `consultar_metrica`, `graficar_consulta` | Backend SQL de solo lectura con permisos y alcance por identidad. |
+| Normatividad RAG | `buscar_normatividad`, `buscar_evidencia`, `verificar_cita` | Recuperación híbrida sobre Pinecone opcional y corpus local; verificación de citas. |
+| Document Intelligence | `convertir_documento_markdown`, `validar_tipo_documental`, `preparar_documento_consultable` y herramientas de imagen | Archivos autorizados, extracción/OCR, admisión y contexto temporal por sesión. |
+
+La interfaz mejora la experiencia, pero no es la única frontera de seguridad: el backend SQL y los servidores MCP también revisan acceso. El registro local de usuarios es para desarrollo académico en una máquina local; no sustituye un proveedor de identidad corporativo ni una autenticación de producción.
 
 ## Requisitos
 
-- Python >= 3.12 y [`uv`](https://docs.astral.sh/uv/).
-- Ollama >= 0.40.15 (`mimo-v2.6` requiere esa versión, según los requisitos del equipo).
-- Los modelos oficiales por agente se leen de `proyecto/config/models.yaml`;
-  ese archivo es la fuente de sus nombres y asignaciones.
-- En equipos de 16 GB los modelos compiten por memoria; Ollama descarga de
-  memoria el que queda inactivo.
-- Claves de Pinecone para el corpus normativo (`PINECONE_API_KEY`, `INDEX_NAME`).
+- Windows 10/11, macOS o Linux.
+- Git para clonar el repositorio.
+- Python 3.12 o posterior. `uv` crea y administra el entorno virtual del proyecto.
+- Ollama instalado y ejecutándose localmente. Los modelos se descargan aparte y ocupan varios GB.
+- Conexión a Internet para instalar paquetes y descargar los modelos la primera vez.
+- Espacio libre y memoria suficientes para los modelos. La velocidad depende mucho de la RAM, GPU y del modelo que esté cargado.
 
-Preparar el entorno Python si aún no existe, desde la raíz del repositorio:
+**Modelos actuales:** `proyecto/config/models.yaml` configura Ollama local para los agentes. En esta configuración no se requiere una clave de OpenAI ni se activa un proveedor de nube.
 
-```bash
+### Instalar herramientas en Windows
+
+1. Instala Git y `uv` siguiendo sus instaladores oficiales.
+2. Instala Ollama y abre la aplicación de Ollama. En muchos equipos queda ejecutándose en segundo plano. Si no está activo, abre otra terminal y ejecuta `ollama serve`.
+3. Abre PowerShell en la carpeta del repositorio. Todos los comandos de las siguientes secciones se ejecutan desde esa carpeta, la que contiene `pyproject.toml`.
+
+En macOS/Linux también se puede usar `uv`; las instrucciones de base de datos, configuración y aplicación son las mismas, sustituyendo las rutas propias de PowerShell cuando corresponda.
+
+## Instalación paso a paso en Windows
+
+### 1. Clonar el repositorio
+
+Si todavía no tienes una copia local:
+
+```powershell
+git clone https://github.com/Equipo2AI/ProyectoFinalFinal.git
+cd ProyectoFinalFinal
+```
+
+Si ya tienes el repositorio, entra en su carpeta en PowerShell:
+
+```powershell
+cd C:\Users\Admin\Documents\PryectoAI\ProyectoFinalFinal
+```
+
+Comprueba que estás en la raíz. Este comando debe mostrar `pyproject.toml` y `README.md`:
+
+```powershell
+Get-ChildItem
+```
+
+### 2. Instalar las dependencias de Python
+
+```powershell
 uv sync
 ```
 
-Abre Ollama o ejecuta `ollama serve`. Después comprueba los modelos:
+Espera a que termine. `uv` crea `.venv` y descarga las dependencias descritas en `pyproject.toml`. Si también vas a ejecutar las pruebas DeepEval, instala el grupo de desarrollo:
 
-```bash
+```powershell
+uv sync --all-groups
+```
+
+### 3. Crear el archivo de configuración local
+
+`.env.example` es una plantilla sin claves privadas. Cópiala solo si aún no tienes `.env`:
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+El archivo `.env` es local y no debe subirse a Git. Para el primer arranque local normalmente puedes dejar la plantilla tal cual. No escribas claves de API en el README, en el código fuente ni en capturas que compartas.
+
+### 4. Verificar e instalar los modelos
+
+Primero asegúrate de que Ollama esté abierto. En una terminal puedes consultar el servicio y los modelos instalados:
+
+```powershell
+ollama list
+```
+
+Comprueba si están todos los modelos que declara el proyecto:
+
+```powershell
 uv run python -m proyecto.config.preparar_modelos
+```
+
+Si el resultado indica que faltan modelos, descárgalos:
+
+```powershell
 uv run python -m proyecto.config.preparar_modelos --instalar
 ```
 
-El primer comando comprueba el servicio y los modelos; termina con código 1
-si faltan modelos y 2 si hay un error de conexión o configuración. El segundo
-instala solo los faltantes con sus nombres oficiales y verifica el resultado.
-Las descargas ocupan varios GB. Abre Ollama (o ejecuta `ollama serve`) antes.
-Se respeta `OLLAMA_HOST` si está definido. Los mismos comandos funcionan en
-macOS, Linux y PowerShell con `uv` instalado.
-
-`.env.example` sirve como plantilla de `.env`. `DATABASE_URL` es opcional: si no
-se define, se usa la ruta de `proyecto/config/data_connection.yaml`. `MCP_TIMEOUT` (segundos, 180 por defecto)
-limita cada llamada MCP `stdio` para que una tool colgada no bloquee la UI. El
-valor por defecto cubre el arranque en frío de Ollama; si tu equipo es más lento,
-súbelo en `.env`. Las llamadas de documentos usan `MCP_DOCUMENT_TIMEOUT` (1,800
-segundos por defecto) porque un PDF escaneado puede tardar varios minutos en
-OCR.
-
-## Base sintética
-
-La base SQLite se regenera desde el script SQL:
-
-```bash
-uv run python proyecto/bd/cargar_bd.py
-```
-
-El comando crea `proyecto/bd/banamex.db` con las tablas y vistas que utilizan el
-Data Steward y el Data Analyst. El archivo está en `.gitignore`: en un clon
-nuevo, el cargador debe ejecutarse antes de consultar datos.
-
-Las herramientas del Data Steward calculan conteos de estructura y calidad. No
-envían al modelo filas ni valores personales: reportan nombres de columnas, tipos
-detectados y cantidades agregadas. Un identificador repetido se reporta para
-revisión, no como instrucción para borrar datos. La clave de duplicados sale de
-la PK/restricción única o de `calidad_hallazgos_esperados`, no de una heurística
-por nombre. `evaluar_calidad` compara lo encontrado contra esos hallazgos
-esperados y marca coincidencias y diferencias. Si una consulta clara de otro
-dominio llega al Data Steward, responde con su alcance y redirige al especialista
-adecuado; el enrutamiento principal sigue en el orquestador.
-
-## Interfaz Streamlit
-
-Streamlit forma parte de las dependencias del proyecto. Desde la raíz:
-
-```bash
-uv run streamlit run proyecto/ui/app.py
-```
-
-El panel de traza muestra, por turno, la herramienta MCP invocada, sus
-argumentos, el estado, la consulta SQL, la gráfica y las fuentes. La interfaz
-también admite imágenes para OCR o descripción y documentos adjuntos (PDF, DOCX,
-XLSX, PPTX, CSV, HTML y texto) para convertirlos a Markdown. Con una sesión
-autenticada, `document_intelligence` solo puede leer archivos dentro de
-`DOCUMENT_UPLOAD_ROOT` (por defecto `proyecto/data/uploads`), aislados por
-identidad; las rutas locales arbitrarias se rechazan.
-
-La interfaz muestra la respuesta, la traza de agentes y las fuentes recuperadas.
-
-## Agentes, modelos y herramientas
-
-| Agente | Descripción | Modelo | Herramientas MCP |
-|---|---|---|---|
-| `orchestrator` | Enruta la consulta y compone la respuesta | `mimo-v2.6` | — |
-| `data_steward` | Gobierno y calidad de datos bancarios | `qwen2.5:7b-instruct` | `inspeccionar_dataset`, `validar_calidad_datos`, `evaluar_calidad` |
-| `data_analyst` | Análisis cuantitativo sobre datos bancarios | `mimo-v2.6` | `analizar_datos`, `listar_tablas`, `describir_tabla`, `valores_columna`, `validar_sql`, `ejecutar_consulta`, `graficar_consulta`, `catalogo_metricas`, `consultar_metrica`, `resolver_periodo`, `resolver_valor`, `verificar_cifras` |
-| `normatividad_rag` | Búsqueda semántica sobre documentación | `llama3.1:latest` | `buscar_normatividad`, `buscar_evidencia`, `verificar_cita` |
-| `document_intelligence` | Lectura de imágenes y documentos | `qwen2.5vl:7b` | `extraer_texto_imagen`, `describir_imagen`, `convertir_documento_markdown` |
-
-`convertir_documento_markdown` usa **MarkItDown** para DOCX, XLSX, PPTX, CSV,
-HTML y texto. Los PDF se procesan por página: si tienen capa de texto se extrae
-directamente; si una página está escaneada o tiene poco texto, se rasteriza y se
-transcribe con **OCR local** (`DOCUMENT_PDF_MODEL`, por defecto
-`qwen2.5vl:3b`). El resultado conserva marcas `## Página N` y se guarda en el
-contexto privado. `DOCUMENT_PDF_OCR_MAX_PAGES` limita cuántas páginas sin texto
-se procesan por PDF (20 por defecto); las páginas de texto nativo no consumen
-ese límite. `DOCUMENT_PDF_DPI` controla la resolución de rasterizado (150 por
-defecto). Si el PDF excede el límite, se puede indicar un rango en el mensaje de
-carga, por ejemplo «lee las páginas 21-30». El resultado de OCR, descripción o
-Markdown se entrega al orquestador,
-que decide qué responder al cliente en lugar de mostrar el texto crudo
-directamente. Los formatos no soportados y los archivos que exceden el límite
-(10 MB en imágenes, 25 MB en documentos) se rechazan con un mensaje legible
-que lista los formatos permitidos; el servicio no propaga el traceback a la UI.
-
-Los documentos de usuario son temporales y vinculados al registro de la sesión.
-Sus originales se guardan en AppData; texto, fragmentos y vectores solo viven
-en memoria. El orquestador reutiliza la selección de secciones del equipo sin
-abrir `document_context.db`, sin historial entre sesiones y sin enviar contenido
-documental a la memoria persistente de largo plazo. La clase histórica de
-almacenamiento SQLite permanece en el módulo, pero no se instancia desde el
-flujo de usuario; tampoco se admite inyectarla al orquestador privado.
-**No se indexan documentos privados en Pinecone ni en las referencias internas.**
-Logout, limpiar chat y expiración revocan y limpian archivos registrados, con
-reintentos y los límites descritos en la sección de autorización documental.
-
-En el Data Analyst, `analizar_datos` recibe la pregunta en lenguaje natural y la
-resuelve con las herramientas SQL (`listar_tablas`, `describir_tabla`,
-`valores_columna`, `validar_sql` y `ejecutar_consulta`). `validar_sql` revisa el
-AST con `sqlglot`: una sola sentencia, catálogo real, solo lectura, PII y
-row-level security (`num_cte` del cliente o una `num_cta` que le pertenezca).
-Las tools auxiliares también aplican el alcance del perfil. El agente usa
-`mimo-v2.6`: en la práctica, `qwen2.5-coder:7b` describió las tablas pero no
-ejecutó las herramientas SQL. Cuando `ejecutar_consulta` o `consultar_metrica`
-devuelve filas, el backend se detiene y presenta ese resultado; no sigue
-explorando otras dimensiones ni métricas. Si LangGraph alcanza su límite de
-pasos, devuelve un mensaje para reformular la pregunta en lugar de propagar el
-error de recursión.
-
-El backend del Data Analyst cachea el esquema (`listar_tablas`, `describir_tabla`)
-y el catálogo de métricas en `proyecto/data/data_analyst_metadata_cache.json`.
-Como cada llamada MCP arranca un subproceso nuevo, el caché vive en disco y se
-comparte entre consultas; la clave incluye la versión de esquema de SQLite y los
-permisos PII de la sesión. No se cachean filas, valores ni conteos: el número de
-filas de `describir_tabla` se recalcula con el alcance actual. El TTL se controla
-con `DATA_ANALYST_METADATA_CACHE_TTL` (3,600 segundos por defecto) y el caché se
-desactiva con `DATA_ANALYST_METADATA_CACHE=0`. El backend inyecta un resumen
-compacto de tablas, columnas y métricas en el prompt para que el agente no tenga
-que pedir `listar_tablas`, `describir_tabla` ni `catalogo_metricas` en cada
-consulta; se puede desactivar con `DATA_ANALYST_PROMPT_CATALOG=0`.
-
-`graficar_consulta` no ejecuta código generado por el modelo: valida y ejecuta
-una consulta agregada y dibuja el PNG con matplotlib en el backend. Rechaza
-identificadores, datos personales, resultados truncados, ejes no numéricos y
-categorías repetidas. El grafo la genera cuando el usuario pide una gráfica; la
-UI la muestra y permite descargarla desde `Respuesta.grafica`.
-
-Para evitar SQL libre en preguntas frecuentes, `catalogo_metricas` declara
-métricas cerradas (clientes, cuentas, saldos, transacciones e importes brutos o
-netos) con sus dimensiones y `consultar_metrica` las ejecuta con allowlist. Los
-saldos se marcan como `snapshot`: la consulta debe indicar un corte
-(`anio_mes`/`cve_fecha_informacion`) o agrupar por `anio_mes`; así no se suman
-cortes distintos. `resolver_periodo` convierte expresiones como `2026-02`,
-`1T 2026` o `mes pasado` a claves de `dim_fecha`; `resolver_valor` normaliza una
-categoría antes del `WHERE`. `verificar_cifras` contrasta cifras y PII de la
-redacción contra la evidencia de la última consulta.
-
-La capa semántica adaptada a SQLite vive en `proyecto/semantic/`. Valida tablas,
-vistas, columnas, métricas, reglas y relaciones contra `banamex.db`:
-
-```bash
-.venv/bin/python -m proyecto.semantic.validar
-.venv/bin/python -m proyecto.semantic.validar --json
-```
-
-No modifica la base ni las respuestas por sí sola: es el contrato que mantiene
-alineados el esquema real, las vistas `vw_*` y el catálogo de métricas.
-
-El orquestador usa `mimo-v2.6` para la planificación y la síntesis.
-
-## Integración MCP
-
-Todos los especialistas se exponen como servidores MCP y el grafo los invoca por
-`stdio`, con un subproceso por llamada:
-
-| Servidor | Archivo |
-|---|---|
-| Data Steward | `proyecto/mcp_servers/data_steward_server.py` |
-| Data Analyst | `proyecto/mcp_servers/data_analyst_server.py` |
-| Normatividad | `proyecto/mcp_servers/normatividad_rag_server.py` |
-| Document Intelligence | `proyecto/mcp_servers/document_intelligence_server.py` |
-
-El orquestador no describe la base en el prompt: solicita metadatos o ejecuta SQL
-y devuelve el resultado de la herramienta.
-
-## RAG de gobernanza
-
-El agente `normatividad_rag` responde únicamente con evidencia recuperada:
-
-- **Corpus** (`data_governance_files/`): Ley Federal de Protección de Datos
-  Personales en Posesión de los Particulares, Ley de Protección y Defensa al
-  Usuario de Servicios Financieros, Ley para Regular las Sociedades de
-  Información Crediticia, Circular Única de Bancos, Aviso de Privacidad Integral
-  de Banamex, Aviso legal y Términos y condiciones Citibanamex.
-- **Índice**: Pinecone (`INDEX_NAME`), embeddings `llama-text-embed-v2`,
-  fragmentos de 1200 caracteres con 150 de traslape y 3 documentos finales.
-- **Recuperación híbrida**: recupera hasta `RAG_CANDIDATES` candidatos (12 por
-  defecto), combina el score semántico con cobertura léxica y coincidencia de
-  fuente, deduplica fragmentos y exige `RAG_MIN_SCORE`/`RAG_MIN_COVERAGE`/
-  `RAG_MIN_SOURCE_MATCH`. Si un término distintivo no aparece en el corpus,
-  devuelve `sin_evidencia` en lugar de evidencia tangencial. Los scores quedan
-  en la traza, no en la respuesta final.
-- **Respuesta final**: si el RAG aporta evidencia, el orquestador agrega una
-  sección `Evidencia normativa recuperada` con los fragmentos literales y sus
-  fuentes, aunque la síntesis multiagente los haya resumido. Los scores quedan
-  en la traza; si no hay evidencia, la respuesta lo declara.
-- **Prompt**: la evidencia es la única fuente válida; prohíbe usar conocimiento
-  previo, inventar artículos o plazos, y obliga a citar archivo y página. Si la
-  evidencia no alcanza, la respuesta lo declara.
-- **Enrutamiento**: las preguntas normativas de alta confianza (leyes, privacidad,
-  avisos, políticas) se envían directo al servidor de normatividad con la
-  subpregunta normativa, para que el modelo no reformule la pregunta y pierda
-  artículos. Las preguntas informativas sobre Banamex/Citibanamex también van a
-  RAG; si además piden datos (conteos, saldos, transacciones), se conserva la
-  ruta analítica. Una pregunta general sobre una afore sin marca no se fuerza a
-  RAG.
-- **Evidencia cruda**: `buscar_evidencia` devuelve fragmentos con `fuente`,
-  `pagina`/`fila` y `cita_id` sin sintetizar. `verificar_cita` comprueba que una
-  cita textual exista en la evidencia recuperada; `buscar_normatividad` se
-  conserva por compatibilidad. Las tres reutilizan la misma recuperación
-  cacheada por consulta: no repiten la búsqueda en Pinecone.
-
-Para reindexar el corpus:
-
-```bash
-uv run python data_governance_files/upload_files.py
-```
-
-El RAG cubre preguntas de un solo tema. La relación entre la normativa y los
-datos almacenados no está resuelta; se detalla en el diagnóstico.
-
-## Diagnóstico y formulación de consultas
-
-### Diagnóstico
-
-El análisis funcional señala que el origen principal de los fallos está en el
-orquestador, no en los especialistas:
-
-1. El plan híbrido cubre consultas multi-intención y conserva las rutas
-   deterministas cuando el planner LLM omite un dominio. Las reglas ya no se
-   quedan con el primer especialista.
-2. El verificador comprueba que el especialista respondió, pero todavía no que
-   el SQL cubra exactamente el producto o el periodo pedidos.
-3. Ya existe un nodo de aclaración: si falta un dato que cambiaría la respuesta,
-   el grafo pregunta y no ejecuta especialistas. La primera versión es
-   determinista y cubre periodos relativos, gráficas sin métrica, saldos
-   ambiguos y documentos sin archivo.
-4. Los modelos de 7-9B sostienen bien una herramienta aislada, pero pierden el
-   hilo en consultas SQL largas o en inferencias.
-
-Las conclusiones son preliminares y se basan en la observación del flujo actual.
-La siguiente iteración profundiza en la suficiencia de los resultados y en las
-ambigüedades que no cubren las reglas.
-
-### Formulación de consultas
-
-Los mejores resultados se obtienen cuando la consulta es explícita y nombra la
-tabla o la herramienta:
-
-| Vago | Explícito |
-|---|---|
-| ¿Cuál es la estructura de las tablas? | Inspecciona la tabla `raw_clientes` con el Data Steward. |
-| ¿Cómo va lo de los clientes? | ¿Cuántos clientes hay por tipo de persona en la base sintética? |
-| ¿Y lo de la ley? | ¿Qué dice la Ley Federal de Protección de Datos Personales sobre el consentimiento? |
-
-En general, una consulta con una sola idea, la tabla nombrada y el agente o la
-herramienta explícitos produce mejores resultados.
-
-## Orquestación en grafo
-
-`proyecto/orchestration/grafo.py` implementa un `StateGraph` de LangGraph con
-estado compartido:
-
-```text
-interpretar -> planear -> ejecutar -> verificar
-   |             ^                         |
-   |             └── reintento (máximo 1) ──┘
-   |                                        |
-   └──── aclaración (sin especialistas) ─ sintetizar
-```
-
-- `interpretar` lee la consulta antes de planear. Si detecta una ambigüedad
-  material (por ejemplo, «últimos meses» sin una ventana), responde con una
-  pregunta y opciones, y no ejecuta especialistas. Si el supuesto es seguro, lo
-  declara en la respuesta para que el usuario pueda corregirlo.
-- `planear` produce un plan de **capacidades**, no solo una lista de agentes.
-  Cada paso declara `id`, `capacidad`, `args` y `depende_de`. El planner recibe
-  el catálogo de `proyecto/orchestration/capacidades.py` y puede combinar
-  capacidades para consultas nuevas. Las reglas léxicas siguen siendo pistas y
-  el plan determinista es el respaldo si el LLM falla o devuelve un plan
-  inválido. No se pueden inventar capacidades, ejecutar efectos que no sean de
-  lectura ni saltarse dependencias.
-- `ejecutar` corre los pasos en orden topológico, comparte resultados y
-  artefactos entre pasos, y deja las fuentes en `resultados`/`artefactos` para
-  que la síntesis no las pierda. Si un paso falla, sus dependientes no se
-  ejecutan.
-- `verificar` revisa si todos los especialistas del plan respondieron; si alguno
-  falló, reintenta una vez. El reintento es único: el fallo típico de un modelo
-  pequeño es de planificación, y repetir el mismo plan no lo corrige, solo suma
-  latencia. Si el reintento también falla, el sintetizador responde con lo que sí
-  llegó y deja el error visible en la traza.
-- `sintetizar` compone la respuesta final. Si hay un solo especialista, conserva
-  su salida verificada; si hay varios, el orquestador integra las respuestas y
-  las fuentes en una sola explicación. Si el modelo no está disponible, cae a la
-  presentación por bloques.
-- Antes de formatear, el nodo de Data Steward valida el contrato de las tools
-  (tipos y rangos de los agregados). Una salida fuera de contrato se reporta como
-  error y no se publica.
-- El estado guarda `interpretacion`, `aclaracion`, `supuestos`, `plan`,
-  `pasos`, `subpreguntas`, `resultados`, `artefactos`, `evidencia`, `trazas`,
-  `errores` e `intentos`.
-- `ORCHESTRATION_PLANNER` controla el planner:
-  - `hybrid` (por defecto): el LLM piensa toda consulta sustantiva y las reglas
-    son pistas/respaldo; solo evita la llamada en saludos o aclaraciones muy
-    cortas.
-  - `capabilities`: fuerza el planner de capacidades, con respaldo determinista.
-  - `llm`: alias de `capabilities`.
-  - `rules`: conserva solo las reglas anteriores, sin planner LLM.
-- `ORCHESTRATION_SYNTHESIS` controla la respuesta multiagente:
-  - `auto` (por defecto): el orquestador integra varios resultados.
-  - `llm`: fuerza la síntesis con LLM.
-  - `rules`: concatena los bloques por especialista.
-
-La comunicación entre agentes es por estado compartido, no por llamadas directas
-entre servidores MCP. Así el verificador y el sintetizador pueden ver la evidencia
-de todos los especialistas sin crear una malla de dependencias.
-
-Para agregar una capacidad nueva, se registra en
-`proyecto/orchestration/capacidades.py`, se conecta su ejecutor en
-`_EJECUTORES` (o se expone como tool MCP) y se agregan pruebas. El planner la
-descubre desde el catálogo; no hace falta agregar una ruta léxica por cada frase.
-Las capacidades deben ser de solo lectura y declarar sus entradas, salidas,
-permisos y requisitos.
-
-## Estructura
-
-```text
-proyecto/
-├── config/
-│   ├── models.yaml           # Modelo por agente y OCR de PDF (fuente efectiva)
-│   ├── data_connection.yaml  # Fuente de datos (SQLite banamex.db)
-│   └── memory.yaml           # Memoria de largo plazo (desactivada)
-├── bd/
-│   ├── crear_bd.sql          # Script de la base sintética de Banamex
-│   └── cargar_bd.py          # Genera banamex.db
-├── agents/
-│   ├── data_steward_agent.py
-│   ├── normatividad_rag_agent.py
-│   ├── data_analyst_agent.py
-│   ├── document_intelligence_agent.py
-│   └── pdf_reader.py         # Texto nativo + OCR por página de PDF
-├── mcp_servers/              # Servidores MCP por especialista
-├── orchestration/
-│   ├── capacidades.py        # Catálogo de capacidades y contrato de pasos
-│   ├── planificador.py       # Planner LLM por capacidades con fallback
-│   ├── comun.py              # Helpers compartidos (MCP, normalización)
-│   ├── grafo.py              # Grafo LangGraph
-│   └── orquestador.py        # Adaptador entre UI y grafo
-├── ui/                       # Streamlit, estilos y delta del tema claro
-├── servicio.py               # Contrato entre UI y orquestador
-└── main.py                   # CLI
-```
-
-## Configuración
-
-La conexión a datos se toma de `proyecto/config/data_connection.yaml`, que apunta a
-`proyecto/bd/banamex.db`. Cuando `DATABASE_URL` está definida, tiene prioridad; si
-falta el YAML o `data_source.path`, el arranque falla con un mensaje claro.
-
-La memoria de largo plazo se configura en `proyecto/config/memory.yaml`, que es la
-fuente de todos sus parámetros, y está desactivada por defecto. Es independiente
-del contexto documental privado, que vive solo en memoria de la sesión y se
-recorta por presupuesto de caracteres antes de llegar al modelo. Los turnos
-documentales no preparan ni actualizan resúmenes persistentes de esa memoria.
-El historial de chat también tiene una ventana propia
-(`CHAT_HISTORY_MESSAGES`, `CHAT_HISTORY_CHARS`).
-
-El modelo de cada agente y el de OCR de PDF se toman de
-`proyecto/config/models.yaml`; es la única fuente de nombres. Si falta el
-archivo o una entrada, el arranque falla con un mensaje claro.
-`DOCUMENT_INTELLIGENCE_MODEL` sobrescribe el modelo de visión de imágenes y
-`DOCUMENT_PDF_MODEL` el de OCR de PDF.
-
-## Límites conocidos
-
-Estos límites corresponden a la arquitectura actual:
-
-- El planner por capacidades cubre combinaciones nuevas de las capacidades
-  registradas; si el LLM falla o devuelve un plan inválido, se usa el plan
-  determinista. Las capacidades que todavía no existen no se inventan: el
-  orquestador debe pedir aclaración o declarar el límite.
-- El nodo de aclaración es determinista: cubre patrones comunes, pero una
-  ambigüedad no prevista puede llegar al especialista. En ese caso el Data
-  Analyst debe pedir aclaración o declarar el supuesto.
-- El verificador valida que el especialista respondió, no que el contenido exista
-  en el esquema ni que el SQL haya aplicado todos los filtros. Si no puede
-  confirmar un filtro de producto o de periodo, añade una nota visible; aun así
-  pueden aparecer columnas inexistentes o resultados más amplios de lo pedido.
-- Los modelos de 7-9B resuelven bien una herramienta aislada, pero pierden
-  consistencia en SQL largo o en inferencias entre fuentes.
-- El OCR de PDF está limitado a 20 páginas sin texto por archivo. Un PDF
-  escaneado de 20 páginas puede tardar unos 15 minutos en un Mac de 16 GB; el
-  texto nativo se extrae sin OCR y es mucho más rápido.
-
-## Siguientes pasos
-
-1. **Verificador de suficiencia**: contrastar que el SQL y el resultado cubran
-   el producto, el periodo y los filtros pedidos antes de publicar la respuesta.
-2. **Aclaraciones más generales**: ampliar el nodo determinista con un intérprete
-   LLM para ambigüedades que no cubren los patrones actuales, manteniendo el
-   fallback y el límite de latencia.
-3. **Verificador contra esquema**: contrastar las tablas y columnas citadas con
-   los metadatos antes de publicar la respuesta.
-4. **Comparación de modelos**: medir 14B y 32B con la misma arquitectura para
-   evaluar el efecto en planificación e inferencia.
-
-
-## Acceso local y modo demo
-
-La interfaz exige login y usa las identidades existentes en AppData. El modo
-visual `demo` del equipo se conserva como opcion de presentacion, pero nunca
-crea un auditor anonimo ni concede acceso a todos los clientes. El valor
-predeterminado es `PROYECTO_AUTH_MODE=local`; incluso si se indica `demo`, los
-permisos de datos requieren una sesion autenticada real.
-
-Se conservan `render_login`, `identidad_actual` y `cerrar_sesion` para los
-consumidores del componente del equipo. La pantalla principal usa `render_access`
-con tema, validacion por rerun y borrado del historial al cerrar sesion.
-No hay selector de rol: el operador aprovisiona identidades y permisos.
-
-```bash
-uv run python -m proyecto.security.local_auth --usuario usuario_prueba --rol normal --clientes 1
-uv run python -m proyecto.security.local_auth --usuario auditor_prueba --rol auditor --clientes 1,2,25 --permisos audit,aggregate,governance,pii:nombre,pii:rfc
-```
-
-Estos son ejemplos de asignacion del operador, no identidades precargadas:
-confirma primero que la fuente es de prueba y que existe autorizacion para
-esos clientes. La clave se pide por consola (minimo 16 caracteres), se deriva
-con PBKDF2-SHA256 y no se versiona. Para consultas globales el operador debe
-otorgar explicitamente todo el alcance necesario; `aggregate` no amplia el
-conjunto de clientes. `audit` habilita auditorias dentro de ese conjunto y los
-campos personales necesitan permisos adicionales. El chat nunca modifica roles.
-
-La sesion opaca dura una hora y puede revocarse al cerrar sesion. Esta ligada
-al archivo y SHA-256 de SQLite: si cambia la base hay que reprovisionar una
-identidad autorizada; no se reutiliza automaticamente contra otra fuente.
-En Windows, los registros privados y la auditoria se guardan fuera del repositorio
-y de OneDrive, en `%LOCALAPPDATA%\ProyectoFinalFinal\auth\<id-del-proyecto>`.
-La consola, Streamlit y los procesos MCP calculan la misma ruta para este proyecto.
-Ejecuta todos con tu usuario habitual de Windows, sin administrador. Puedes consultar
-la ubicacion efectiva sin leer credenciales:
-
-```powershell
-.\.venv\Scripts\python.exe -m proyecto.security.local_auth --ruta
-```
-
-`PROYECTO_AUTH_DIR` permite configurar otra carpeta privada; si lo usas, debe tener
-el mismo valor en la consola y en Streamlit. No compartas ese directorio, claves,
-tokens ni capturas con datos personales. La carpeta antigua `.local_auth/` no se
-borra ni se alteran sus permisos y sigue excluida de Git. Si puedes leer legitimamente
-su registro, `--migrar-desde <ruta-a-identities.json>` importa identidades con sus
-hashes y permisos sin sobrescribir identidades distintas ni importar sesiones.
-Tras cambiar de ubicacion, reinicia Streamlit desde tu consola habitual.
-
-Ejecuta el servicio solo en localhost para desarrollo:
-
-```bash
-uv run streamlit run proyecto/ui/app.py --server.address 127.0.0.1
-```
-
-Las consultas de Data Analyst usan una proyeccion SQLite efimera en memoria,
-limitada por `dim_cuenta.num_cte -> dim_cliente.num_cte` y por `num_cta` en
-saldos y movimientos. El SQL no puede acceder al archivo fuente ni usar ATTACH
-ni escrituras. La fuente se abre en mode=ro; no se modifica ni regenera.
-Data Steward exige `governance` para sus agregados de calidad. Los historiales
-son por sesion. Las consultas sensibles registran sujeto, rol, alcance resumido
-y hash SQL, sin nombres, cuentas, consultas literales ni resultados personales.
-Se desactiva el trazado externo durante consultas autenticadas sensibles.
-
-Este mecanismo confia en el operador y en el acceso al sistema de archivos del
-usuario de Windows. No es un proveedor de identidad de produccion: quien puede
-editar el registro o leer la base fuera de la aplicacion pertenece a esa frontera
-de confianza. Aprovisiona fuera de sesiones activas; para despliegues compartidos
-se necesita un IdP, gestion de secretos, almacenamiento transaccional de sesiones
-y controles de acceso del sistema operativo.
-
-
-### Respuestas verificadas de las preguntas bancarias
-
-Data Analyst reconoce intenciones acotadas de productos, saldos, movimientos,
-gastos, crecimiento, agregados y auditoria. Construye SELECT de solo lectura
-con periodos e identificadores tipados y ejecuta la herramienta SQL existente
-sobre el alcance autenticado. La tabla visible y el SQL proceden de esa ejecucion,
-sin una segunda reformulacion que cambie filas o cifras. No hay cuentas bloqueadas
-globalmente. Las consultas no reconocidas conservan el agente general con el
-modelo oficial; sus llamadas tienen limite de espera.
-
-Normatividad intenta Pinecone con espera acotada. Si no esta disponible,
-recupera fragmentos literales de los PDF/TXT reales de `data_governance_files`,
-indicando archivo, pagina y modo local. El fallback léxico usa `pypdf`, que es
-dependencia declarada del proyecto; el lector principal de PDF usa `pypdfium2`.
-Esto no certifica conectividad Pinecone ni vigencia legal externa del corpus.
-Las respuestas locales no usan conocimiento inventado del modelo.
-
-El gobierno de datos se adapta explícitamente a `raw_clientes` y `raw_saldos`
-de SQLite, no a recreaciones de `clientes.csv`. Las herramientas reportan
-conteos de negativos y clasificación PII por nombres del esquema, sin mostrar
-valores individuales.
-
-
-### Login visual y sesiones
-
-La pantalla de acceso usa la autenticacion local anterior, sin otro registro ni
-selector de permisos. Aprovisiona tu usuario con el comando de la seccion
-"Autenticacion local de desarrollo" (la clave se pide por consola; no hay una
-clave de demostracion fija). Abre Streamlit con el Python de `.venv` y entra con
-ese identificador y clave. El login y el chat permiten cambiar entre claro y
-oscuro. Cerrar sesion revoca el token y descarta el historial; una sesion vencida
-vuelve al acceso. Los permisos se validan de nuevo en el backend y MCP.
-
-### Mitigacion provisional de MiMo en Windows
-
-Se reprodujo el error CUDA en Ollama 0.40.16 durante el calentamiento de Flash
-Attention. Con `use_mmap=true` se observaron una carga directa y otra a traves
-del orquestador exitosas por GPU. Esto es una mitigacion observada, **no una
-reparacion garantizada del fallo intermitente** ni una prueba de causa unica.
-No se cambiaron controladores, modelos, servicio ni configuracion de Windows.
-
-`proyecto/config/ollama_runtime.py` envia esa opcion dentro de `options` de la
-solicitud para MiMo en Windows; el constructor original de la version instalada
-de LangChain no la serializa por si solo. Los demas modelos conservan sus
-opciones. Para desactivar la mitigacion solo en la terminal actual:
-
-```powershell
-$env:PROYECTO_OLLAMA_MMAP = "0"
-```
-
-Para volver al comportamiento de la aplicacion, elimina esa variable de la
-terminal (`Remove-Item Env:PROYECTO_OLLAMA_MMAP`). No uses `setx` ni cambies `.env`.
-Referencias: [carga predeterminada de Ollama en Windows/CUDA](https://github.com/ollama/ollama/blob/main/server/sched.go)
-y [reporte de fallo intermitente de memoria del host](https://github.com/ollama/ollama/issues/17380).
-La similitud de ese reporte con los registros locales no demuestra que sea
-la misma causa en este equipo.
-
-
-### Autenticación local
-
-Las métricas y gráficas se conservan con autenticación obligatoria. El `perfil`
-recibido por API/MCP orienta el flujo pero no concede roles: el alcance y los
-permisos provienen de la sesión real de AppData. No se habilita ningún auditor
-anónimo.
-
-La evidencia y los límites posteriores a la integración se conservan fuera del
-repositorio. La autenticación usa identidades reales y no habilita acceso
-anónimo.
-
-
-## Integracion documental segura y temporal
-
-### Filtro semántico de documentos adjuntos
-
-Los adjuntos documentales de Streamlit se convierten con MarkItDown/MCP y se
-comparan, antes del orquestador, con cuatro referencias internas mediante
-`bge-large:latest` local. No son normativa oficial ni se agregan a Pinecone/RAG.
-Este filtro identifica similitud de tipo; no certifica autenticidad, cumplimiento
-legal ni permisos para acceder a datos. Imágenes y OCR conservan su flujo previo;
-un PDF sin texto extraíble informa un error y no se clasifica como irrelevante.
-
-Preparación explícita, una vez por equipo/checkout, con los cuatro PDF legítimos
-en Downloads (ajusta las rutas si los guardaste en otro lugar):
+La descarga puede tardar y ocupar varios GB. El programa verifica los modelos definidos en `proyecto/config/models.yaml`, incluido el modelo de OCR de PDF. Para el filtro local de relevancia documental también se necesita `bge-large:latest`; se instala aparte:
 
 ```powershell
 ollama pull bge-large:latest
-$pdf = Join-Path $env:USERPROFILE 'Downloads'
-.\.venv\Scripts\python.exe -m proyecto.agents.document_similarity --referencias "$pdf\01_Normativa_Data_Governance_COMPLICADA.pdf" "$pdf\01_Normativa_Data_Governance_LIMPIA.pdf" "$pdf\02_Estados_Cuenta_Banamex_Referencia_COMPLEJA.pdf" "$pdf\02_Estados_Cuenta_Banamex_Referencia_LIMPIA.pdf" --calibracion tests/fixtures/document_similarity_calibration.json
 ```
 
-El registro guarda vectores normalizados, nombres, hashes de los PDF, identidad
-del modelo y evidencia de calibración en
-`%LOCALAPPDATA%\ProyectoFinalFinal\document_similarity\<id-del-proyecto>\references.json`.
-Ese archivo no copia PDF ni guarda texto o embeddings de uploads. No es una base vectorial.
-`PROYECTO_DOCUMENT_REFERENCES_DIR` permite otra ubicación privada; debe ser la misma
-para la preparación y Streamlit. No la pongas en el repositorio ni OneDrive.
+Si Ollama está en una dirección diferente, configura `OLLAMA_HOST` en `.env` y usa esa misma dirección desde la aplicación.
 
-Se comparan hasta 24 fragmentos repartidos por el documento mediante coseno;
-cada fragmento aporta su mejor coincidencia con cada referencia y se promedian
-las coincidencias. Se toma la referencia con mayor puntuación. Los límites se
-calculan con ejemplos sintéticos etiquetados separados de la validación: mínimo
-de positivos para aceptar, máximo de negativos para rechazar. Entre ambos es
-indeterminado; si no hay separación en la calibración, no se habilita el filtro.
-Cambiar el modelo, las referencias o el algoritmo requiere preparar/calibrar otra
-vez. Los límites se guardan, no se recalculan por upload.
+## Crear la base de datos sintética
 
-Solo un resultado aceptado puede continuar al procesamiento generativo. Un indeterminado solicita más
-evidencia sin llamarlo irrelevante; los fallos de Ollama, extracción o caché son
-errores técnicos. La traza muestra decisión, modelo, similitudes y tiempo. Las
-similitudes no son porcentajes de confianza. La calibración actual es pequeña:
-no se garantiza generalización a todos los documentos financieros.
-
-Pruebas focalizadas, sin inferencia generativa:
+El archivo de la base no se incluye en Git: el repositorio lo genera desde el SQL del proyecto. Desde la raíz ejecuta:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest tests/test_document_similarity.py -q -p no:cacheprovider
-# Opcional: requiere referencias preparadas y Ollama; ejecuta los cuatro PDF sintéticos por MCP.
-$env:VALIDAR_EMBEDDINGS_REAL = '1'
-.\.venv\Scripts\python.exe -m pytest tests/test_document_similarity.py -k lote_mcp_real -q -s -p no:cacheprovider
-Remove-Item Env:VALIDAR_EMBEDDINGS_REAL
+uv run python proyecto/bd/cargar_bd.py
 ```
 
-### Preguntas sobre el adjunto aceptado
-
-Tras admitir un documento, Document Intelligence prepara fragmentos con
-`bge-large:latest` por MCP. Se conservan **en memoria de la sesión de Streamlit**,
-ligados al token autenticado, usuario, base y alcance de permisos. No se guardan
-en el caché de referencias, Pinecone ni otro índice persistente. Una nueva
-subida reemplaza el contexto anterior; limpiar el chat o cerrar sesión lo descarta.
-
-Las preguntas se comparan por coseno con todos los fragmentos y se recuperan
-los cuatro más próximos. La similitud ordena evidencia, pero no prueba que haya
-una respuesta: no se reutilizan los umbrales de admisión como si fueran límites
-de respuesta. Se comprueba apoyo textual; las preguntas claramente ajenas se
-detienen con las reglas existentes y los conceptos solicitados ausentes producen
-"sin evidencia". Una pregunta ambigua puede requerir reformularla o revisión
-del selector de evidencia; este filtro conservador no certifica todos los idiomas
-ni todas las paráfrasis posibles.
-
-MiMo usa la configuración y mitigación existentes para seleccionar **citas
-literales**, no para inventar una respuesta libre. Cada cita y su fragmento se
-validan antes de mostrarse. En PDF se indican páginas reales obtenidas mediante
-pdfplumber; otros formatos citan secciones de MarkItDown. Los fragmentos completos
-sin evidencia de respuesta no se muestran como si respondieran la pregunta.
-
-La suma de cargos utiliza `Decimal` sobre una columna inequívoca de una tabla
-extraída con separadores `|`, mostrando operandos y resultado. No se estima
-un total cuando faltan encabezados/importes, hay páginas sin texto o filas
-ambiguas. Otros diseños de tabla requieren extracción inequívoca: no se delega
-la aritmética al modelo. La evidencia y el cálculo aparecen en la traza.
-
-Los seguimientos reutilizan el adjunto y la última pregunta documental sin
-volver a subirlo. El control "Consultar el documento adjunto" permite regresar
-al asistente general. Las peticiones explícitas a SQLite, Data Analyst, Data
-Steward o normativa oficial mantienen su ruta aunque el control esté activo.
-La autorización existente se comprueba tanto en el servicio como en MCP; subir
-un PDF no amplía permisos ni convierte sus datos en normativa oficial.
-
-Pruebas nuevas, sin repetir el lote de admisión:
+Al terminar debe existir `proyecto/bd/banamex.db`. Puedes verificarlo así:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest tests/test_document_questions.py -q -p no:cacheprovider
+Test-Path proyecto/bd/banamex.db
 ```
 
-#### Alcance y resultados de las preguntas documentales
+Debe imprimir `True`. El cargador **borra y vuelve a crear** ese archivo. En un clon recién preparado está bien; si ya tienes una base local con cambios que quieras conservar, haz una copia antes de ejecutar el cargador.
 
-El documento aceptado no autoriza cualquier finalidad. La ruta documental
-reutiliza `grafo.fuera_de_alcance` antes de recuperar evidencia o invocar MiMo.
-Solicitudes explícitas de inventar historias, cuentos o canciones se rechazan
-aunque mencionen compras, saldos o un PDF. Analizar un historial, resumir datos
-o verificar un texto no equivale a pedir ficción. Las preguntas de calidad del
-documento permanecen en su contexto; no se convierten en consultas a SQLite.
-Permitir esa pregunta no certifica cumplimiento sin criterios y evidencia.
+La aplicación lee la ruta de `proyecto/config/data_connection.yaml`. Si defines `DATABASE_URL` en `.env`, esa variable tiene prioridad. Cambiar o regenerar la base cambia su hash de autorización; después tendrás que volver a crear las identidades locales.
 
-MCP comprueba la admisión del archivo real al preparar su contexto; no confía
-en el texto sustituido por el cliente. Reutiliza el clasificador, modelo y caché
-existentes: no regenera las cuatro referencias. Esta comprobación adicional es
-por subida, no por pregunta. Los contextos anteriores sin metadatos de admisión
-deben reconstruirse subiendo el documento otra vez; no se aprueban por defecto.
+## Crear usuarios e iniciar sesión
 
-El campo `code` distingue `DOCUMENTO_FUERA_DE_ALCANCE`,
-`PREGUNTA_FUERA_DE_ALCANCE`, `SIN_EVIDENCIA`, `ACCESO_DENEGADO` y
-`ERROR_TECNICO`; `OK` indica respuesta válida. Se conserva además
-`DOCUMENTO_INDETERMINADO` para no llamar rechazado a un archivo inconcluyente.
-Los fallos del modelo, de extracción o embeddings no se presentan como ausencia
-de datos. Autenticación, permisos y pertenencia del contexto se verifican antes
-de responder; una coincidencia semántica no amplía permisos.
+No hay cuentas precargadas, registro web ni selector de rol. El operador crea las identidades desde PowerShell. La contraseña se solicita en la consola y debe tener al menos 16 caracteres; no se imprime ni se guarda en texto plano.
 
-Estas reglas son conservadoras, no un clasificador universal del lenguaje:
-paráfrasis o intenciones mezcladas ambiguas pueden necesitar aclaración.
+### Usuario normal
 
-#### Autorización del archivo y del contexto documental
-
-La subida documental se guarda ahora bajo el almacén privado de la autenticación
-local (`auth_directory()/documents/<huella-de-sesión>/`). El servidor crea un
-identificador opaco y registra ruta, propietario de sesión, alcance y SHA-256 en
-el registro de la sesión existente. Ese identificador no es otra credencial:
-siempre exige el token, identidad, permisos y vigencia del login actual.
-No se registra una ruta arbitraria enviada por el cliente.
-
-Antes de abrir un documento, servicio, herramientas MCP y respaldo local
-comprueban ese registro. `validar_tipo_documental` requiere `documento_id`;
-su argumento antiguo `texto` no acredita autorización y no se vectoriza.
-`file_path` de conversión/preparación admite el identificador o una ruta ya
-registrada para esa misma sesión, nunca una ruta ajena por sí sola.
-
-Orden: identidad y permiso del archivo → validación del formato/tamaño →
-extracción local controlada de Markdown y páginas → autorización de los datos
-identificados en **todas** esas representaciones → protección de campos
-personales → admisión por embeddings → preparación de fragmentos autorizados →
-alcance de la pregunta y recuperación → cálculo o selección de citas por MiMo.
-No se intenta adivinar la identidad de una persona por su nombre. Los números de
-cuenta/cliente se verifican con el autorizador existente; identificadores
-enmascarados, campos sin límites verificables o tablas de identidad ambiguas
-se deniegan conservadoramente, sin enviarlos a embeddings ni al LLM.
-
-Solo la huella del contexto se guarda en el registro privado; sus textos y
-vectores siguen en memoria de Streamlit. MCP verifica la huella completa, la
-sesión, el alcance y el archivo: modificar los fragmentos o una bandera de
-admisión en el cliente no da acceso. Se revalida antes y después de responder y
-entre lotes de embeddings. Antes de renderizar historial/artefactos se repite la
-comprobación; cambios de rol, permisos o clientes invalidan el contexto anterior.
-Expiración y logout se rigen por la autenticación existente, sin otro sistema.
-
-Los originales son temporales: logout y limpiar chat solicitan su eliminación;
-la expiración se limpia de forma oportunista al entrar al contexto autenticado,
-con hasta 64 intentos por llamada. Una extracción activa o un archivo bloqueado
-dejan el borrado pendiente para reintentar. Sin actividad de la aplicación no
-hay limpieza en segundo plano. Los huérfanos sin registro requieren revisión
-local conservadora; no se eliminan carpetas completas ni referencias internas.
-No se guardan vectores de uploads en una base nueva ni se incorporan a Pinecone.
-El usuario de Windows que administra el almacén sigue siendo confiable, como en
-el login local: esto no protege frente a un administrador del equipo. La
-autorización semántica de datos personales implícitos en texto libre no es un
-clasificador infalible, ni se certifica autenticidad del PDF frente a su emisor.
-Los formatos o titularidades ambiguos pueden requerir clasificación confiable o
-revisión; no se deben ampliar permisos para evitar esas denegaciones.
-
-Pruebas rápidas de seguridad, sin SQLite, navegador ni inferencias reales:
+El usuario normal queda vinculado a **un solo ID de cliente** y no recibe permisos administrativos. Para la base sintética, por ejemplo:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest tests/test_document_access.py -q -p no:cacheprovider
+uv run python -m proyecto.security.local_auth --usuario usuario_prueba --rol normal --clientes 1
 ```
 
-Las pruebas reales opcionales anteriores se adaptaron a referencias registradas
-e identidades autorizadas, pero no se reejecutaron tras este cambio de seguridad.
-Las corridas históricas con rutas libres o identificadores sintéticos opacos no
-certifican el contrato nuevo. El flujo de visión/OCR de imágenes queda fuera de
-esta revisión documental; no se presenta como auditado por estas pruebas.
+### Usuario auditor para probar gobierno de datos
 
-#### Integridad de documentos admitidos (reglas, sin otro modelo)
-
-Después de autorizar, extraer, proteger los datos y comprobar la admisión,
-`preparar_documento_consultable` aplica las reglas de `document_questions.py`.
-El informe se incorpora al contexto firmado de la sesión, sin otro agente,
-almacén o historial. Se vuelve a comprobar el permiso en MCP para consultarlo.
-
-El perfil de conciliación de débito o estado de cuenta genérico exige importes de resumen
-etiquetados: `Saldo inicial`, `Total de abonos`/`Abonos`, `Total de cargos`/`Cargos`
-y `Saldo final` (también `Saldo al cierre`/`Saldo de cierre`), con separador `:`
-o `|` y un importe inequívoco. Son requisitos de esta comprobación contable,
-no una lista de obligaciones legales. Reutiliza el parser monetario existente
-y `Decimal`: saldo inicial + abonos - cargos = saldo final, sin tolerancias
-ni estimaciones. Se muestran operandos, resultado esperado y páginas/secciones.
-No verifica transacción por transacción ni atribuye una diferencia a fraude.
-
-Las fechas etiquetadas de emisión, inicio/fin y vencimiento/vigencia se leen
-en formato ISO `AAAA-MM-DD` o `DD/MM/AAAA`. Se comprueba su existencia en el
-calendario, contradicciones y vencimiento explícito a la fecha local del servidor.
-La fecha de evaluación queda registrada en el informe; se actualiza al consultar
-en otro día. Un estado de cuenta histórico no caduca por antigüedad. No se
-inventan vigencias y no se interpretan todos los formatos de fecha en prosa.
-La numeración explícita `Página N de M` permite señalar saltos o contradicciones;
-un salto no prueba por sí solo que se haya perdido físicamente una página.
-
-El resultado `integridad_documental` está separado de `validacion_documental`
-(admisión semántica) y de los códigos de autorización/errores técnicos. Contiene
-un estado principal y varias incidencias con estado, campo/regla, explicación
-y página cuando está disponible: `VALIDO`, `INCOMPLETO`, `VENCIDO`,
-`INCONSISTENTE`, `OBSERVACION` y `NO_EVALUABLE`. `VALIDO` solo significa que
-pasaron las reglas implementadas, nunca autenticidad, oficialidad o certificación.
-Un campo mencionado pero no parseable se distingue de uno no encontrado; con
-extracción parcial o texto insuficiente no se afirma que falte en el original.
-Los fallos de extracción que ya impiden la admisión conservan `ERROR_TECNICO`.
-
-La UI muestra el resumen al subir y el informe en la traza. Se pueden preguntar
-las incidencias sin LLM. Los problemas críticos bloquean conclusiones y totales
-globales; siguen disponibles citas literales autorizadas con advertencia. No
-hay todavía perfiles de campos obligatorios para políticas de gobierno de datos
-u otros tipos, ni requisitos de expedientes definidos en el flujo actual: no se
-declaran completos ni se inventan archivos faltantes. La función admite una
-lista de requisitos del servidor para cuando exista una operación definida;
-no recibe esa lista desde el documento o la pregunta del usuario.
-
-Pruebas nuevas focalizadas, sintéticas y con extracción/embeddings/LLM simulados
-(no ejecutan las comprobaciones anteriores):
+Data Steward requiere el permiso `governance`. El siguiente ejemplo concede permisos de auditoría/agregados y gobierno, pero limita la sesión a los clientes `1`, `2` y `25`:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest tests/test_document_questions.py tests/test_document_access.py -k integridad -q
+uv run python -m proyecto.security.local_auth --usuario auditor_prueba --rol auditor --clientes 1,2,25 --permisos audit,aggregate,governance
 ```
 
-#### Pertinencia contextual y temporal del adjunto
+El alcance del ejemplo es solo una muestra: los resultados de esa cuenta se refieren a esos clientes, no al banco completo. Para PII hay permisos adicionales (`pii:nombre`, `pii:rfc`); no los agregues salvo que la prueba requiera expresamente esos campos.
 
-La ruta segura del adjunto reutiliza el planificador de orquestación:
-`grafo.interpretar_finalidad_documental` identifica contenido, consulta histórica,
-período específico, versión específica, actualidad y la intención de verificar
-calidad/cumplimiento, sin otro clasificador LLM. El servicio registra esa finalidad;
-MCP la vuelve a calcular sobre la pregunta y seguimiento autorizados. Las consultas
-explícitas a SQLite o al corpus normativo conservan sus rutas existentes.
+Después de aprovisionar una identidad, entra a la app con el identificador y la clave que escribiste. Si ya existía ese nombre, el programa no lo sobrescribe: elige otro identificador o revisa las identidades locales.
 
-Document Intelligence reconoce etiquetas en los primeros encabezados del texto
-protegido: débito, crédito, estado de cuenta genérico, normativa/reglamento,
-política de gobierno de datos y otro compatible. Este reconocimiento es limitado,
-no un clasificador universal ni una nueva decisión de admisión. Extrae versión,
-período, corte, límite de pago, emisión, vigencia declarada, ámbito, controles,
-referencias y artículos/secciones cuando sus etiquetas son reconocibles. Se conservan
-el texto literal y la página de cada dato dentro del contexto firmado de la sesión.
+La identidad está ligada a la ruta y al hash de la base actual. Si regeneras la base o cambias su contenido, vuelve a aprovisionar al usuario autorizado.
 
-La conciliación existente se aplica a débito/genéricos, no a crédito ni normativa.
-En crédito se comprueban fechas explícitas y contradicciones corte/límite de pago,
-sin interpretar un saldo deudor con la fórmula de débito. No existe un perfil
-completo de todos los conceptos crediticios. Normas y políticas tienen revisión
-general de fechas/páginas y consulta citada de secciones; no certificación legal
-ni perfiles completos de campos obligatorios. Otros compatibles permiten citas
-y análisis limitado, aunque su integridad global permanezca `NO_EVALUABLE`.
+## Arrancar la aplicación
 
-Antes de recuperar fragmentos por embeddings o llamar al LLM se comprueba:
-
-- Un período/versión solicitado debe estar identificado y ser compatible; enero
-  no demuestra gastos de todo un año. Períodos contradictorios no se eligen por
-  inferencia. Se reconocen meses en español con año, rangos ISO/DD-MM expresados
-  como `AAAA-MM-DD a AAAA-MM-DD` o `DD/MM/AAAA a DD/MM/AAAA`, y campos explícitos
-  de inicio/fin. No se interpreta cualquier fecha escrita en prosa.
-- El saldo o pago de un estado histórico no acredita una obligación actual.
-- El PDF no prueba que una norma/política sea la última versión o siga vigente,
-  aunque declare una vigencia futura. La recuperación RAG existente aporta citas,
-  pero no un verificador de derogaciones, sustituciones o actualidad jurídica;
-  sin corroboración autorizada no se confirma vigencia. Los cuatro PDF de
-  referencia son ejemplos sintéticos, nunca fuentes oficiales.
-- Si falta precisar período o finalidad, se devuelve `REQUIERE_ACLARACION`.
-  Si falta evidencia compatible o actualizada, `SIN_EVIDENCIA`. Estos códigos
-  siguen separados del estado de integridad y la admisión del archivo.
-
-Las respuestas históricas se delimitan al período/versión del documento. Se mantienen
-las citas, cálculos, filtros de alcance, autorización previa y posterior, aislamiento
-y limpieza temporal. El panel de trazas muestra metadatos, finalidad y pertinencia.
-Los embeddings ordenan evidencia; no demuestran vigencia ni actualidad financiera.
-
-Pruebas exclusivamente nuevas, sintéticas y con funciones simuladas:
+Desde la raíz del repositorio:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest tests/test_document_questions.py -k pertinencia -q
+uv run streamlit run proyecto/ui/app.py --server.address 127.0.0.1
 ```
 
-#### Concierge: evaluación de requisitos MiCuenta desde el chat
+Cuando Streamlit indique que está listo, abre en tu navegador:
 
-El chat normal de Streamlit acepta hasta ocho PDF por conversación. El usuario
-adjunta los documentos y pregunta «¿Estos documentos cumplen los requisitos
-para abrir MiCuenta Banamex?», sin seleccionar agente, modo ni pantalla especial.
-El orquestador distingue requisitos generales (ruta normativa), evaluación del
-expediente (`evaluar_expediente_micuenta`) y consulta individual de un PDF.
-Los seguimientos reutilizan referencias autorizadas; con varios archivos no se
-elige uno arbitrariamente para una consulta individual. Sin contexto suficiente
-se solicita aclaración o se consultan requisitos.
+```text
+http://127.0.0.1:8501
+```
 
-`proyecto/config/micuenta_requirements.json` es una matriz fija del servidor,
-versionada `2026-11-24.1`, para MiCuenta Banamex en sucursal: persona física
-mexicana **sin actividad empresarial**. Registra producto, canal, perfil,
-condiciones y fuente oficial consultada el 24 de noviembre de 2026:
-https://www.banamex.com/personas/cuentas/micuenta-debito.
+Inicia sesión con una identidad que hayas creado. Mantén abierta la terminal mientras uses la app: allí se muestran los mensajes del servidor. Para detenerla, vuelve a la terminal y presiona `Ctrl+C`.
 
-La herramienta MCP `evaluar_expediente_micuenta(documentos: list[str])` del
-servidor Document Intelligence recibe hasta ocho referencias ya registradas de
-la misma sesión (límite técnico, no requisito bancario). Autoriza todo el lote
-antes de extraer cualquier archivo y revalida antes de devolver el resultado.
-No acepta rutas libres, metadatos, políticas, perfiles ni fecha de evaluación
-aportados por el cliente. No guarda un expediente ni un historial persistente.
+Si el puerto `8501` está ocupado, Streamlit puede seleccionar otro puerto y lo indicará en la consola. Abre exactamente la URL local que muestre.
 
-Las reglas comprueban INE y fecha completa de vencimiento declarada; recibo de
-luz, telefonía fija, predial o televisión de paga con campo domiciliario presente
-y emisión no futura de hasta tres meses calendario; constancia CURP solo si se
-puede determinar que la INE no contiene ese dato. Si no se puede determinar esa
-condición, se devuelve `NO_VERIFICABLE`. El RFC conserva su condición oficial de
-actividad empresarial, pero no aplica al perfil habilitado y no se implementa
-su validación fiscal en esta etapa.
+## Cómo usar el asistente
 
-La extracción reutiliza autorización y control de datos de Document Intelligence,
-en modo `texto`, sin inferencias OCR. El reconocimiento requiere encabezados y
-campos etiquetados con `:`; fechas `AAAA-MM-DD` o `DD/MM/AAAA`. No se inventa una
-fecha a partir de la vigencia anual de una INE. Ausencia de un campo en extracción
-no demuestra ausencia en el original: la condición CURP solo se determina con
-campo legible presente o ausencia expresamente indicada. Estas son reglas sobre
-texto declarado, no validación ante INE/RENAPO ni cotejo de titularidad.
+Escribe una pregunta concreta en el chat. Nombra la tabla o el periodo cuando aplique y especifica qué quieres obtener. Ejemplos:
 
-Solo salen tipos, presencia de campos, fechas mínimas y ubicaciones numéricas.
-No se devuelven valores de CURP, nombres, domicilios ni nombres de archivo.
-Los estados son `PRESENTE`, `VALIDO_SEGUN_REGLAS`, `FALTANTE` y `NO_VERIFICABLE`.
-Presencia y cumplimiento se separan: INE vencida = `PRESENTE`, `cumple=false`,
-incidencia `VENCIDO`; un recibo antiguo conserva `ANTIGUEDAD_EXCEDIDA`. Un requisito
-no aplicable lleva `aplica=false`, sin estado de evaluación; no se cuenta como
-faltante. Se devuelven `completo_segun_reglas`, `aprobacion_bancaria=null` y
-`titularidad_verificada=false`. Completo no equivale a aprobación bancaria.
+| Para… | Prueba una pregunta como… |
+|---|---|
+| Consultar la calidad de datos (cuenta con permiso `governance`) | `¿Qué problemas de calidad tienen raw_clientes?` |
+| Elegir explícitamente una tabla | `Revisa valores faltantes y duplicados en raw_saldos.` |
+| Consultar analítica propia | `¿Cuáles fueron mis movimientos de junio de 2026?` |
+| Consultar normatividad | `¿Qué dice el aviso de privacidad sobre el uso de datos personales?` |
+| Preguntar por un archivo | Adjunta un documento admitido y pregunta por un dato específico que aparezca en él. |
 
-El expediente utiliza perfiles acotados de INE, constancia CURP y comprobante:
-reconocer el tipo no implica cumplir sus requisitos. Un documento reconocido pero
-incompleto permanece `PRESENTE`, con incidencias y campos no verificables; un tipo
-incierto o una extracción insuficiente permanece `NO_VERIFICABLE`. No se afirma
-que falta un requisito cuando un archivo desconocido podría corresponder a él.
-Esta ruta no exige el coseno global ni ejecuta embeddings. La traza informa
-`metodo=perfil_documental_acotado`, `decision=reconocido/indeterminado` y
-`admision_semantica=NO_EVALUADA`; no habilita análisis LLM por reconocer el tipo.
-Los documentos individuales de estados de cuenta y normativa mantienen su filtro
-original; las cuatro referencias activas, vectores, caché y umbrales no cambian.
+Si Data Steward no recibe un nombre de tabla claro, puede pedirte que elijas una. Si la respuesta no encuentra evidencia documental o la consulta rebasa los permisos de tu identidad, debe indicarlo en vez de inventar datos o ampliar el acceso.
 
-Verificaciones completadas el 25 de noviembre de 2026:
+El panel **Traza y evidencia** permite revisar qué herramientas se llamaron, su estado, fuentes y tiempos. Una respuesta lenta puede deberse al inicio en frío del modelo local, al OCR de un PDF o a una llamada externa a Pinecone.
 
-- Streamlit AppTest con login aislado, carga múltiple real, orquestador y MCP
-  STDIO reales: expediente sintético completo; domicilio `FALTANTE` al omitirlo;
-  INE `PRESENTE`, `cumple=false`, incidencia literal `VENCIDO` en el chat.
-- Seguimiento «¿Qué documentos me faltan?» por MCP real, sin volver a adjuntar
-  ni cambiar las referencias autorizadas. Las cinco variantes de intención y
-  la consulta individual se comprobaron además con pruebas focalizadas;
-  el procesamiento del PDF individual fue simulado en esa regresión.
-- Dieciséis casos focalizados de reconocimiento y requisitos aprobados. Incluyen
-  extracción real de PDF y casos incompletos con textos sintéticos; no todos
-  son pruebas del chat ni ejecuciones STDIO.
+## Agentes y modelos
 
-No se ejecutó revisión visual en navegador. Las pruebas no certifican autenticidad,
-titularidad ni aprobación bancaria, ni soporte universal de variantes u OCR.
+Los nombres efectivos de los modelos viven en `proyecto/config/models.yaml`; para cambiarlos, edita ese archivo y asegúrate de instalar el modelo con Ollama.
 
-#### Seguridad y ADMIN / Data Steward: evidencia final
+| Componente | Para qué sirve | Modelo configurado |
+|---|---|---|
+| Orquestador | Planea el trabajo, coordina especialistas y sintetiza resultados | `mimo-v2.6` |
+| Data Steward | Metadatos, calidad y gobierno de datos; reporta agregados | `qwen2.5:7b-instruct` |
+| Data Analyst | Consultas cuantitativas con SQL de solo lectura y alcance por cliente | `mimo-v2.6` |
+| Normatividad RAG | Busca fragmentos y fuentes de gobierno/normatividad | `llama3.1:latest` |
+| Document Intelligence | Extrae o describe imágenes y convierte documentos para consulta | `qwen2.5vl:7b` |
+| OCR de PDF | Lee páginas escaneadas o con poco texto | `qwen2.5vl:3b` |
+| Relevancia documental | Comprueba si el archivo adjunto es pertinente para el dominio | `qwen2.5:7b-instruct` |
+| Embeddings documentales | Compara adjuntos con referencias locales calibradas | `bge-large:latest` |
 
-USER no puede ejecutar `inspeccionar_dataset`, `validar_calidad_datos` ni
-`evaluar_calidad`: se comprobó denegación en backend y MCP STDIO reales, sin
-catálogos, estadísticas ni registros en la respuesta. Dos USER autenticados con
-sesiones distintas no pudieron preparar ni reutilizar los documentos privados
-del otro; `preparar_documento_consultable` y `evaluar_expediente_micuenta`
-devolvieron `ACCESO_DENEGADO` por STDIO real, sin contenido protegido.
+### Data Steward
 
-ADMIN se comprobó con una **contraparte temporal autorizada**, de rol auditor y
-con exactamente el alcance y permisos del auditor existente. No se usó el login
-habitual del auditor, no se ampliaron permisos ni se crearon usuarios permanentes.
-Las contrapartes USER también fueron temporales con los alcances ya configurados.
-Todas las sesiones de prueba fueron revocadas y las identidades habituales
-permanecieron intactas.
+- Inspecciona el catálogo, metadatos y conteos de calidad.
+- No muestra registros completos: las herramientas de calidad devuelven conteos agregados.
+- Si falta la tabla, pide aclaración en lugar de elegir una por su cuenta.
+- Requiere una identidad auditor con los permisos correspondientes.
+- Un duplicado o incidencia se reporta para revisión; no se borran filas automáticamente.
 
-El orquestador ejecutó las tres herramientas anteriores de Data Steward por MCP
-STDIO real. Sobre `raw_clientes` se verificaron contra SQL independiente de lectura:
-5.015 filas, 240 con algún nulo, 200 CURP nulas, 40 códigos de segmento nulos,
-40 segmentos nulos y 15 duplicados exactos. Los cinco hallazgos esperados
-coincidieron, sin diferencias. Son cifras de esa ejecución, no valores fijos de
-la aplicación. La respuesta mostró agregados y metadatos sin valores personales;
-SQLite conservó su SHA-256. No se verificó aquí la presentación visual de ADMIN.
+### Data Analyst
 
-Detalle y límites: `docs/reporte_validacion_preguntas.md`.
-Pasos manuales: `docs/guion_demostracion_rubrica.md`.
+- Convierte preguntas financieras en operaciones de consulta permitidas.
+- Usa SQL de solo lectura, un catálogo de métricas y validación SQL.
+- Aplica el alcance de cliente/cuenta de la sesión. El usuario normal no puede pedir datos de otros clientes.
+- Las gráficas se generan en el servidor a partir de consultas validadas; el modelo no ejecuta código gráfico arbitrario.
 
-#### Referencias semánticas Concierge: preparación experimental no activada
+### Normatividad RAG
 
-Se prepararon tres PDF exclusivamente textuales en
-`tests/fixtures/document_similarity_concierge_references/`: identificación,
-constancia CURP y comprobante domiciliario, con marca visible de simulación,
-etiquetas ficticias y sin imágenes, sellos, firmas o claves personales reales.
-Son entradas del experimento semántico anterior, no el kit final verificado de
-MiCuenta. Este utiliza `ine_completa.pdf`, `curp_completa.pdf` y
-`domicilio_completo.pdf` de `tests/fixtures/concierge_final_pdf_holdout/`, y
-`tests/fixtures/concierge_demo/identificacion_vencida_simulada.pdf`.
+- Recupera evidencia del corpus de `data_governance_files/`.
+- Puede usar el índice Pinecone si está configurado; tiene una ruta local de recuperación como alternativa.
+- Si no encuentra respaldo suficiente, la respuesta debe decirlo. Los scores de recuperación se muestran en la traza, no como hechos de la respuesta.
 
-Los datos de referencia, calibración y evaluación están separados en
-`document_similarity_concierge.json`; se conserva el conjunto inicial y su
-reporte para no ocultar intentos fallidos. Los reportes `*_results*.json`
-contienen puntuaciones reales frente a las siete referencias candidatas,
-decisiones, tiempos y el digest de `bge-large:latest`; nunca vectores privados.
-Las cuatro referencias originales no se volvieron a vectorizar.
+### Document Intelligence
 
-El preparador administrativo reutiliza chunking, coseno, embeddings, calibración
-y caché existentes. Trabaja con un candidato privado en AppData y respaldo del
-activo; solo `--aplicar` permite reemplazarlo si pasan los controles. No acepta
-documentos de usuarios como referencias. El calibrador mantiene el comportamiento
-estricto por defecto; el modo administrativo optativo deja el solapamiento y
-los ejemplos de calibración indeterminados dentro de una banda conservadora,
-sin forzar aceptación ni ajustar con las puntuaciones del lote final.
+- Acepta imágenes PNG, JPG/JPEG, WEBP, GIF y BMP de hasta 10 MB.
+- Acepta PDF, DOCX, XLSX, PPTX, CSV, HTML/HTM, TXT y Markdown de hasta 25 MB.
+- MarkItDown convierte formatos Office/texto compatibles; los PDF con capa de texto se extraen directamente y las páginas escaneadas pueden requerir OCR local.
+- El OCR de PDF tiene límites de páginas configurables. Un archivo grande o escaneado puede tardar varios minutos.
+- El filtro de relevancia de documentos usa embeddings locales y referencias documentales que debe preparar el operador. En un clon nuevo, la admisión puede estar deshabilitada hasta que esas referencias y su calibración estén disponibles. Consulta [preparar el filtro documental](#preparar-el-filtro-documental-opcional).
 
-**La ampliación candidata global sigue desactivada.** El candidato semántico inicial propuso aceptación
-desde 0.8379651425075912 y rechazo hasta 0.7676865214691387. Una guía ajena para
-armar una cometa obtuvo 0.859898 y fue aceptada; los controles bloquearon la
-promoción. Identificación quedó indeterminada (0.801636), CURP aceptada
-(0.935236) y domicilio aceptado (0.942365), con ejemplos sintéticos distintos
-de las referencias. Esos resultados describen un candidato fallido, no la
-capacidad certificada del filtro activo. El caché activo sigue con cuatro
-referencias y sus umbrales anteriores; se comprobó identidad byte a byte con
-su respaldo. No se bajaron umbrales para hacer pasar controles.
+## Archivos adjuntos
 
-Antes de activar se requiere mejorar y contrastar la separación del dominio
-frente a negativos difíciles, reservando otro lote final independiente. La
-similitud no acredita autenticidad, vigencia o cumplimiento de requisitos;
-las notas incompletas y listas de documentos requieren además la interpretación
-contextual y las reglas de expediente existentes.
+1. Confirma que iniciaste sesión.
+2. Adjunta el archivo con el botón `+` de la interfaz.
+3. Escribe la pregunta en el mismo envío; por ejemplo: `¿Qué vigencia aparece en mi identificación?`.
+4. Revisa la traza para ver extracción, filtro y evidencia.
 
-El módulo `proyecto.config.preparar_referencias_concierge` es experimental y
-administrativo; no debe ejecutarse con `--aplicar` para demostrar Concierge.
-El reconocimiento acotado del expediente no supone que ese candidato haya sido
-aprobado. Los reportes conservan los falsos positivos de las etapas posteriores;
-no se sobrescribieron para presentarlos como éxitos. Los tests unitarios del
-calibrador usan puntuaciones simuladas, separadas de las mediciones reales.
+La carga no garantiza que el documento sea admitido. Si la traza indica `indeterminado`, `rechazado` o un error técnico, la aplicación detiene la consulta al documento. Eso no necesariamente significa que el archivo no se haya recibido; revisa el evento y la configuración indicada.
+
+### Preparar el filtro documental (opcional)
+
+Para que el sistema pueda comparar adjuntos con referencias, Ollama debe tener `bge-large:latest` y el operador debe preparar referencias aprobadas y ejemplos sintéticos de calibración. La calibración debe separar ejemplos positivos de negativos; si no hay separación suficiente, el sistema falla de forma cerrada y no admite el filtro.
+
+El registro se guarda fuera del repositorio, en el almacenamiento privado local de referencias. No coloques documentos privados, originales de clientes ni vectores de adjuntos en Git, OneDrive o Pinecone. El mecanismo compara similitud de tipo; **no certifica autenticidad, titularidad, vigencia ni aprobación bancaria**.
+
+Consulta la ayuda de preparación:
+
+```powershell
+uv run python -m proyecto.agents.document_similarity --help
+```
+
+La herramienta recibe `--referencias` (PDF de referencia autorizados) y `--calibracion` (JSON de ejemplos sintéticos). Usa referencias y calibración aprobadas por el equipo; no uses documentos reales de clientes.
+
+## Configuración
+
+### Archivos principales
+
+| Archivo | Qué controla |
+|---|---|
+| `.env` | Variables locales y claves opcionales. No se sube a Git. |
+| `.env.example` | Plantilla de variables sin secretos. |
+| `proyecto/config/models.yaml` | Modelo y proveedor de cada agente y el OCR de PDF. |
+| `proyecto/config/data_connection.yaml` | Ruta SQLite por defecto. |
+| `proyecto/config/memory.yaml` | Configuración de memoria de largo plazo; desactivada por defecto. |
+| `proyecto/config/calidad_datos.yaml` | Reglas y claves declaradas de calidad (si está presente en esta versión). |
+
+### Variables de entorno usadas con frecuencia
+
+| Variable | Para qué sirve |
+|---|---|
+| `OLLAMA_HOST` | Dirección del servicio Ollama; por defecto `http://localhost:11434`. |
+| `DATABASE_URL` | Sobrescribe la ruta SQLite declarada en `data_connection.yaml`. Déjala vacía para la configuración normal. |
+| `PINECONE_API_KEY`, `INDEX_NAME` | Credenciales y nombre del índice normativo; opcionales si usarás el corpus local. |
+| `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT` | Trazado y evaluación opcionales en LangSmith. |
+| `LANGSMITH_TRACING` | Controla el trazado general. Si no vas a usar LangSmith, déjalo desactivado. |
+| `PROYECTO_AUTH_MODE` | El valor normal es `local`; `demo` no elimina el requisito de autenticación. |
+| `PROYECTO_AUTH_DIR` | Ubicación privada de identidades; si se deja vacía, el sistema usa la carpeta local del usuario. |
+| `DOCUMENT_INTELLIGENCE_MODEL` | Sobrescribe el modelo de visión de imágenes. |
+| `DOCUMENT_PDF_MODEL` | Sobrescribe el modelo OCR de PDF. |
+| `MCP_TIMEOUT` | Límite de espera MCP general; el valor predeterminado es 180 segundos. |
+| `MCP_DOCUMENT_TIMEOUT` | Límite de espera de herramientas documentales; el valor predeterminado es 1800 segundos. |
+
+No es necesario rellenar todas las variables para una ejecución básica local. Para saber qué variables reconoce esta versión, revisa `.env.example` y el módulo que las consume.
+
+## Seguridad y privacidad
+
+- Los datos de ejemplo son sintéticos. La base se genera localmente y no está versionada.
+- La autenticación local crea usuarios por operador; el chat no puede cambiar el rol ni el alcance.
+- Las identidades locales se guardan fuera del repositorio, normalmente bajo `%LOCALAPPDATA%\ProyectoFinalFinal\auth` en Windows.
+- Data Analyst aplica SQL de solo lectura y alcance por cliente/cuenta.
+- Data Steward requiere permisos de gobierno y devuelve conteos, no filas personales.
+- Los archivos cargados se vinculan a la identidad/sesión y se verifican antes de leerse. Cerrar sesión o limpiar la conversación elimina el acceso al contexto del archivo.
+- El historial de conversación y el contexto de documentos no son memoria persistente compartida entre sesiones.
+- Pinecone y LangSmith son servicios externos opcionales. Configúralos conscientemente; no envíes información real o sensible.
+
+La autenticación local es para desarrollo en un equipo controlado, no reemplaza un proveedor de identidad, gestión corporativa de secretos o controles de producción.
+
+## Pruebas y evaluaciones
+
+### Pruebas automatizadas deterministas
+
+Instala las dependencias de desarrollo con `uv sync --all-groups`. Ejecuta las pruebas del repositorio:
+
+```powershell
+uv run pytest -q
+```
+
+La configuración de pytest dirige ese comando a `tests/`. También puedes incluir las pruebas del evaluador de agentes:
+
+```powershell
+uv run pytest tests evaluacion_agentes/pruebas -q
+```
+
+Pruebas focalizadas de Data Steward:
+
+```powershell
+uv run pytest tests/historias/test_us02_data_steward.py tests/regresion/test_data_steward_alcance.py evaluacion_agentes/pruebas/test_reglas.py -q
+```
+
+### Evaluación de agentes
+
+El evaluador separado calcula respuestas esperadas desde SQL independiente y guarda reportes JSON/HTML localmente:
+
+```powershell
+uv run python -m evaluacion_agentes.correr --agente data_steward --etiqueta prueba
+```
+
+Para ver agentes, casos y opciones disponibles:
+
+```powershell
+uv run python -m evaluacion_agentes.correr --help
+```
+
+Para subir una evaluación a LangSmith se requiere configurarlo y pasar la opción `--langsmith`; sin esa opción, los resultados se guardan localmente.
+
+### DeepEval
+
+DeepEval ejecuta casos de historias de usuario contra el sistema y puede usar un modelo juez. Requiere Ollama, la base sintética y los servicios que use cada caso. Puede ser lento y generar consumo de recursos.
+
+```powershell
+uv run deepeval test run deepeval/test_agente.py
+```
+
+Para omitir las métricas que requieren un juez LLM (el agente bajo prueba todavía se ejecuta):
+
+```powershell
+$env:DEEPEVAL_SOLO_REGLAS = '1'
+uv run deepeval test run deepeval/test_agente.py
+Remove-Item Env:DEEPEVAL_SOLO_REGLAS
+```
+
+Para listar casos sin ejecutarlos:
+
+```powershell
+uv run pytest deepeval --collect-only -q
+```
+
+No ejecutes las pruebas en paralelo: las mediciones dejan de ser comparables y varios casos comparten servicios locales.
+
+## Estructura del repositorio
+
+```text
+ProyectoFinalFinal/
+├── proyecto/
+│   ├── agents/              # Especialistas y lógica de documentos
+│   ├── orchestration/       # Planner, capacidades y grafo LangGraph
+│   ├── mcp_servers/         # Servidores MCP de los agentes
+│   ├── security/            # Login local, permisos y acceso a archivos
+│   ├── ui/                  # Interfaz Streamlit
+│   ├── config/              # Modelos, base, memoria y calidad
+│   ├── bd/                  # Esquema SQL y generador de SQLite sintética
+│   └── servicio.py          # Puerta entre UI, adjuntos y orquestador
+├── data_governance_files/   # Corpus local de normatividad/gobierno
+├── tests/                   # Pruebas unitarias, integración y regresión
+├── evaluacion_agentes/      # Evaluador determinista con reportes locales/LangSmith
+├── deepeval/                # Casos de extremo a extremo por historia de usuario
+├── docs/                    # Reportes y guiones de demostración
+├── pyproject.toml           # Paquetes y configuración de pytest
+├── uv.lock                  # Versiones reproducibles de dependencias
+└── .env.example             # Plantilla de configuración local
+```
+
+## Solución de problemas
+
+### `uv` no se reconoce
+
+Instala `uv`, cierra y vuelve a abrir PowerShell, y ejecuta `uv --version`. Asegúrate de estar en la carpeta del repositorio antes de correr `uv sync`.
+
+### Ollama no responde
+
+Abre la aplicación Ollama. Si no está ejecutándose, inicia `ollama serve` en otra terminal y deja esa terminal abierta. Revisa `OLLAMA_HOST` y confirma:
+
+```powershell
+ollama list
+uv run python -m proyecto.config.preparar_modelos
+```
+
+### Falta un modelo
+
+Ejecuta `uv run python -m proyecto.config.preparar_modelos --instalar`. Para el filtro de relevancia documental ejecuta además `ollama pull bge-large:latest`.
+
+### No puedo iniciar sesión
+
+Las cuentas no vienen creadas. Crea un usuario con `proyecto.security.local_auth` y usa exactamente su identificador. La clave debe tener 16 caracteres o más. Si regeneraste la base o cambiaste su ruta, crea de nuevo la identidad autorizada.
+
+### Data Steward dice acceso denegado
+
+Inicia sesión con una identidad auditor que tenga el permiso `governance`. La cuenta normal no recibe permisos de gobierno de datos. El permiso auditor no significa acceso automático a todos los clientes: los resultados se limitan al conjunto asignado.
+
+### La base de datos no existe
+
+Desde la raíz ejecuta `uv run python proyecto/bd/cargar_bd.py` y confirma que `proyecto/bd/banamex.db` exista. Comprueba también que `DATABASE_URL`, si está definida, no apunte a otra ubicación.
+
+### No hay resultados normativos
+
+Si Pinecone no está configurado, el agente usa la recuperación local cuando está disponible. Comprueba que `data_governance_files/` contenga el corpus y pregunta por un concepto que aparezca en esos documentos. Si no existe evidencia suficiente, el agente debe indicarlo.
+
+### El adjunto queda indeterminado o no se procesa
+
+Revisa la traza: recepción, validación, filtro de relevancia y preparación de evidencia son pasos diferentes. Verifica formatos y tamaño, que Ollama esté activo, que `bge-large:latest` esté instalado y que el operador haya preparado el almacén privado de referencias con calibración. No significa automáticamente que el archivo no se haya subido.
+
+### Las respuestas son lentas
+
+Los modelos locales pueden tardar más en su primer uso porque Ollama debe cargarlos en memoria. Un equipo con poca RAM puede descargarlos y volverlos a cargar entre turnos. El OCR de PDF escaneado es especialmente lento. Evita ejecutar varias evaluaciones o conversaciones en paralelo.
+
+### Windows bloquea `python.exe`
+
+Si Windows muestra un bloqueo de Code Integrity/App Control, no desactives la política de seguridad. En un equipo administrado, solicita al área de TI que revise el evento y autorice un intérprete aprobado. El error ocurre antes de que el proyecto pueda iniciar.
+
+## Límites conocidos
+
+- Es un prototipo académico sobre datos sintéticos; no está certificado ni listo para producción bancaria.
+- Los modelos pueden equivocarse o pedir reformular preguntas. Verifica cifras y fuentes antes de usarlas en una presentación o decisión.
+- El Data Analyst responde dentro de las tablas, métricas, periodos y permisos implementados; no es SQL arbitrario.
+- La recuperación RAG depende del corpus disponible. Una cita solo es útil si apunta a una fuente presente y pertinente.
+- OCR y extracción dependen de la calidad del archivo y del modelo local. Leer un documento no verifica su autenticidad ni titularidad.
+- La admisión documental depende de referencias y calibración locales; si no están configuradas, el filtro puede detener el procesamiento.
+- Las reglas de calidad detectan y reportan incidencias; no corrigen automáticamente la base.
+- Las pruebas automatizadas no equivalen a certificación legal, de seguridad o de calidad bancaria.
+
+---
+
+Para contribuir, trabaja en una rama, mantén los datos sintéticos, agrega pruebas junto con cambios funcionales y nunca subas `.env`, bases locales, credenciales ni documentos privados.
