@@ -321,18 +321,41 @@ def _redaccion_documental_coherente(texto: str, hechos: str, resultados: dict) -
             return False
     rows = evaluation.get('requisitos', [])
     patterns = {'ine': r'\bine\b|identificacion', 'curp': r'curp', 'domicilio': r'domicilio|comprobante', 'rfc': r'\brfc\b'}
+    list_items = []
+    heading = ''
+    for line in value.splitlines():
+        if re.match(r'^\s*(?:[-*•]|\d+[.)])\s+', line):
+            list_items.append((heading, line))
+        elif line.strip():
+            heading = line if line.rstrip().endswith(':') else ''
     for row in rows:
         clauses = [s for s in re.split(r'[.!?\n]+', value) if re.search(patterns[row['requisito']], s)]
+        # Una viñeta hereda el sentido de «te faltan» o «pendientes» del encabezado.
+        clauses.extend(heading + ' ' + item for heading, item in list_items
+                       if heading and re.search(patterns[row['requisito']], item))
         if len(rows) == 1:
             clauses = [value]
         if not clauses and row.get('aplica') is not False and row.get('estado') in {'FALTANTE', 'NO_VERIFICABLE'}:
             return False  # Una reformulación no puede ocultar pendientes del expediente.
         expired = any(i.get('estado') == 'VENCIDO' for i in row.get('incidencias', []))
+        # Una evaluación ejecutada debe explicar sus hechos, no sustituirlos
+        # por una oferta genérica de subir archivos. Respetar el foco del respaldo.
+        requires_coverage = row.get('aplica') is not False and re.search(patterns[row['requisito']], source)
+        expiry_explained = False
+        if requires_coverage:
+            if not clauses:
+                return False
+            if row.get('estado') == 'VALIDO_SEGUN_REGLAS' and not any(
+                    word.startswith(('cumpl', 'valid', 'vigente', 'correct', 'verific', 'adecuad'))
+                    for clause in clauses for word in re.findall('[a-z]+', clause)):
+                return False
         for clause in clauses:
             negated_expiry = re.search(r'\bno\b(?:\s+\w+){0,4}\s+(?:vencid|caducad|expirad)\w*', clause)
             negated_validity = re.search(r'\bno\b(?:\s+\w+){0,3}\s+vigente\b|\bsin vigencia\b', clause)
             if expired and (negated_expiry or (re.search(r'\bvigente\b', clause) and not negated_validity)):
                 return False
+            if expired and (negated_validity or re.search('vencid|caducad|expirad', clause)):
+                expiry_explained = True
             if expired and re.search(r'\b(?:valida?|cumple|correct[oa])\b', clause) and not re.search(r'\bno\b', clause):
                 return False
             if not expired and re.search(r'\b(?:vencid|caducad|expirad)\w*', clause) and not negated_expiry:
@@ -342,12 +365,27 @@ def _redaccion_documental_coherente(texto: str, hechos: str, resultados: dict) -
                 return False
             if row.get('estado') == 'NO_VERIFICABLE' and not uncertain and re.search(r'\b(?:falta|necesitas|debes presentar)\b', clause):
                 return False
-            if row.get('aplica') is False and re.search(r'\b(?:necesitas|debes presentar|obligatorio)\b', clause) and not re.search(r'\bno\b', clause):
-                return False
+            if row.get('aplica') is False:
+                # No transformar no aplicabilidad en falta u obligación. La
+                # negación debe pertenecer a esa afirmación, no a otra entidad.
+                for part in re.split(r'[,;]|\b(?:pero|sin embargo|aunque|y)\b', clause):
+                    if (not re.search(patterns[row['requisito']], part) and
+                            any(re.search(pattern, part) for kind, pattern in patterns.items()
+                                if kind != row['requisito'])):
+                        continue
+                    claims = re.finditer(
+                        r'\b(?:falt\w*|pendientes?|obligatori\w*|necesit\w*|necesari\w*|'
+                        r'requier\w*|requerid\w*|exig\w*|es\s+(?:un\s+)?requisito|'
+                        r'debes?\s+(?:presentar|llevar|entregar))\b', part)
+                    for claim in claims:
+                        if not re.search(r'\b(?:no|tampoco|ni)\b(?:\s+\w+){0,4}\s*$', part[:claim.start()]):
+                            return False
             if row.get('estado') != 'VALIDO_SEGUN_REGLAS' and not expired and not uncertain and re.search(r'\b(?:valida?|vigente|cumple|correct[oa])\b', clause):
                 return False
             if row.get('estado') == 'FALTANTE' and re.search(r'\b(?:recibimos|presentaste|adjuntaste|tienes)\b', clause) and not re.search(r'\bno\b', clause):
                 return False
+        if requires_coverage and expired and not expiry_explained:
+            return False
     return True
 
 

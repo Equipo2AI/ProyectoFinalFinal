@@ -4,6 +4,35 @@ import html
 
 import streamlit as st
 
+
+def adjuntos(archivos: list[dict]) -> str:
+    """Representación visual; nunca acredita permiso ni revela referencias internas."""
+    items = []
+    for archivo in archivos:
+        nombre = str(archivo.get('nombre', '')).replace('\\', '/').rsplit('/', 1)[-1]
+        extension = nombre.rsplit('.', 1)[-1].lower()
+        icono = '📄' if extension == 'pdf' else '🖼️' if extension in {'png', 'jpg', 'jpeg', 'webp', 'bmp'} else '📎'
+        estado = archivo.get('estado')
+        if estado not in {'Registrado', 'Procesando', 'Procesado', 'No verificable', 'Error'}:
+            estado = 'Registrado' if archivo.get('registrado') else 'No enviado / error de carga'
+        items.append(f'<span class="adjunto-chat"><span class="adjunto-icono" aria-hidden="true">{icono}</span>'
+                     f'<span class="adjunto-detalle"><span class="adjunto-nombre" title="{html.escape(nombre, quote=True)}">'
+                     f'{html.escape(nombre)}</span><span class="adjunto-estado">{estado}</span></span></span>')
+    return '<div class="adjuntos-chat">' + ''.join(items) + '</div>' if items else ''
+
+
+def actualizar_adjuntos(archivos: list[dict], resultado: dict) -> None:
+    """Solo refleja estados acreditados por el backend; registrado no implica leído."""
+    estados = {a['referencia']: a['estado'] for a in resultado.get('estados_adjuntos', [])}
+    for archivo in archivos:
+        estado = estados.get(archivo.get('referencia'))
+        if estado:
+            archivo['estado'] = estado
+        elif resultado.get('code') in {'ERROR_TECNICO', 'ACCESO_DENEGADO'} or resultado.get('error'):
+            archivo['estado'] = 'Error'
+        elif len(archivos) == 1 and resultado.get('validacion_documental', {}).get('decision') in {'rechazado', 'indeterminado'}:
+            archivo['estado'] = 'No verificable'
+
 _SVG = (
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" '
     'stroke-linecap="round" stroke-linejoin="round">{}</svg>'

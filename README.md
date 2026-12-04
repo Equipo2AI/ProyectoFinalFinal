@@ -24,6 +24,17 @@ KEI GPT (Knowledge Engine for Intelligent Governance, Processing & Traceability)
 - [Límites conocidos](#límites-conocidos)
 - [Documentación relacionada](#documentación-relacionada)
 
+
+## Evaluaciones y referencias
+
+Se proporciona acceso, mediante enlaces a las evaluaciones de las 11 historias de usuario, así como a las referencias utilizadas en el proyecto. Esto permite consultar las evidencias, verificar los resultados y conocer las fuentes que respaldan el desarrollo de KEI GPT.
+
+https://docs.google.com/document/d/1R3xyuC2urmM20Wtfwmb_bKZ1yFSqHe9iILSXaxrX0eo/edit?usp=sharing
+https://docs.google.com/document/d/1MtcB9ZOEm7UPr-ubFaiRGRGp4k7sECn_HxCf66yzHaw/edit?usp=sharing
+
+
+
+
 ## Qué puede hacer
 
 - Consultar métricas bancarias sintéticas con permisos y alcance por cliente.

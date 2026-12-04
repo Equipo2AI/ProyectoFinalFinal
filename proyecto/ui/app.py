@@ -132,7 +132,8 @@ def iniciar(
 ) -> None:
     if st.session_state.pensando:
         return
-    st.session_state.mensajes.append({"rol": "user", "texto": texto})
+    st.session_state.mensajes.append({"rol": "user", "texto": texto,
+                                     "adjuntos": st.session_state.pop("adjuntos_visuales", [])})
     st.session_state.consulta_actual = texto
     st.session_state.archivo_actual = archivo_path
     st.session_state.archivo_nombre_actual = archivo_nombre
@@ -378,6 +379,11 @@ with izquierda:
                                     st.code(mensaje["texto"], language="text")
                                 else:
                                     st.markdown(componentes.texto(mensaje["texto"]))
+                                if mensaje.get('adjuntos'):
+                                    visuales = mensaje['adjuntos']
+                                    if st.session_state.pensando and indice == len(st.session_state.mensajes) - 1:
+                                        visuales = [{**a, 'estado': 'Procesando'} for a in visuales]
+                                    st.markdown(componentes.adjuntos(visuales), unsafe_allow_html=True)
                                 if mensaje["rol"] == "assistant":
                                     grafica = mensaje.get("grafica")
                                     if grafica:
@@ -419,12 +425,19 @@ with izquierda:
                 archivos = list(entrada.files or [])
 
             if archivos:
+                st.session_state.adjuntos_visuales = [
+                    {'nombre': a.name, 'registrado': False} for a in archivos
+                ]
                 guardado = None
                 if len(archivos) > 8 or (len(archivos) > 1 and any(Path(a.name).suffix.lower() != '.pdf' for a in archivos)):
                     st.error('Puedes adjuntar hasta ocho PDF juntos; otros formatos se procesan individualmente.')
                 else:
                     try:
                         guardados = [_guardar_archivo_chat(a) for a in archivos]
+                        for visual, registro in zip(st.session_state.adjuntos_visuales, guardados):
+                            visual['registrado'] = bool(registro)
+                            if registro:
+                                visual['referencia'] = registro[0]
                     except (OSError, ValueError):
                         guardados = []
                         st.error('No se pudieron registrar los adjuntos. Comprueba tu sesión y vuelve a enviarlos; no se inició ningún análisis.')
@@ -447,6 +460,12 @@ with izquierda:
                         archivo_nombre=nombre,
                         archivo_tipo=tipo,
                     )
+                if not st.session_state.pensando:
+                    st.session_state.mensajes.append({
+                        'rol': 'user', 'texto': texto or 'Adjuntos no enviados para análisis.',
+                        'adjuntos': st.session_state.pop('adjuntos_visuales', []),
+                    })
+                    st.rerun()
             elif texto:
                 iniciar(texto)
 
@@ -462,29 +481,57 @@ if abierta:
 
 # Autoscroll fuera del contenedor del chat. Si el iframe vive dentro de
 # chat_scroll altera su scrollHeight y puede colapsar el layout durante el
-# rerun. El bucle reintenta mientras Streamlit termina de montar los mensajes.
-if st.session_state.mensajes:
-    firma = (
-        f"{len(st.session_state.mensajes)}-"
-        f"{len(st.session_state.mensajes[-1].get('texto', ''))}-"
-        f"{int(abierta)}"
-    )
+# rerun. Se sigue el final solo mientras el usuario no consulte mensajes anteriores.
+if "mensajes" in st.session_state:
+    firma = f"{len(st.session_state.mensajes)}-{len(st.session_state.mensajes[-1].get('texto', '')) if st.session_state.mensajes else 0}-{int(abierta)}"
     st.iframe(
         f"""
         <script>
         const doc = window.parent.document;
-        const inicio = performance.now();
-        const alFinal = () => {{
+        const instalar = () => {{
+          const win = doc.defaultView;
+          const ajustarAltura = () => {{
+            const chat = doc.querySelector('.st-key-chat');
+            if (!chat) return;
+            const alto = Math.max(180, win.innerHeight - chat.getBoundingClientRect().top - 16);
+            chat.style.setProperty('height', alto + 'px', 'important');
+            chat.style.setProperty('min-height', '0', 'important');
+          }};
+          if (win.__keiAjustarAltura) win.removeEventListener('resize', win.__keiAjustarAltura);
+          win.__keiAjustarAltura = ajustarAltura;
+          win.addEventListener('resize', ajustarAltura);
+          ajustarAltura();
           const contenedores = [...doc.querySelectorAll('.st-key-chat_scroll')];
           const el = contenedores.find((n) => n.offsetParent !== null && n.clientHeight > 0)
             || contenedores[contenedores.length - 1];
-          if (el) el.scrollTop = el.scrollHeight;
+          if (!el) return;
+          const previo = doc.__chatScroll;
+          if (previo) {{
+            previo.observer.disconnect();
+            previo.el.removeEventListener('scroll', previo.onScroll);
+          }}
+          let seguir = previo ? previo.seguir : true;
+          if (previo && !seguir) el.scrollTop = previo.top;
+          const estado = {{el, seguir, top: el.scrollTop}};
+          doc.__chatScroll = estado;
+          estado.onScroll = () => {{
+            estado.top = el.scrollTop;
+            estado.seguir = el.scrollHeight - el.clientHeight - el.scrollTop < 8;
+          }};
+          el.addEventListener('scroll', estado.onScroll, {{passive: true}});
+          const ajustar = () => {{
+            if (estado.seguir) el.scrollTop = el.scrollHeight;
+          }};
+          estado.observer = new MutationObserver(ajustar);
+          estado.observer.observe(el, {{childList: true, subtree: true, characterData: true}});
+          ajustar();
         }};
+        const inicio = performance.now();
         const bucle = () => {{
-          alFinal();
+          instalar();
           if (performance.now() - inicio < 2200) setTimeout(bucle, 70);
         }};
-        bucle();
+        requestAnimationFrame(bucle);
         /* {firma} */
         </script>
         """,
@@ -533,12 +580,15 @@ if st.session_state.pensando:
             "pasos": pasos,
             "error": mensaje,
         }
+        componentes.actualizar_adjuntos(st.session_state.mensajes[-1].get('adjuntos', []),
+                                        st.session_state.artefacto)
         st.session_state.mensajes.append(
             {"rol": "assistant", "texto": mensaje, "pasos": pasos, "duracion": None}
         )
     else:
         pasos = artefacto.get("pasos") or []
         st.session_state.artefacto = artefacto
+        componentes.actualizar_adjuntos(st.session_state.mensajes[-1].get('adjuntos', []), artefacto)
         st.session_state.mensajes.append(
             {
                 "rol": "assistant",
