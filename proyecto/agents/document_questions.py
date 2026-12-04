@@ -451,6 +451,76 @@ def integrity_summary(report):
     return '\n'.join(lines)
 
 
+def requests_movement_chart(question: str) -> bool:
+    text = normalize(question)
+    return (bool(re.search(r'\b(?:grafica\w*|barras|chart)\b', text))
+            and bool(re.search(r'\b(?:depositos|abonos)\b', text))
+            and bool(re.search(r'\b(?:retiros|cargos)\b', text)))
+
+
+def movement_chart(question: str, document: dict) -> dict:
+    """Suma filas fechadas y firmadas, nunca saldos ni resúmenes del estado."""
+    from proyecto.security.document_access import authorize_context
+    authorize_context(document)
+    failure = {'status': 'sin_evidencia', 'code': 'SIN_EVIDENCIA', 'evidence': [],
+               'message': 'No puedo calcular ambos totales: necesito un detalle completo de movimientos fechados con importes y signo inequívocos.'}
+    compatibility = contextual_compatibility(question, document)
+    if compatibility['status'] != 'compatible':
+        return {**failure, 'message': compatibility['message'], 'compatibility': compatibility}
+    if document.get('incomplete'):
+        return failure
+    text = '\n'.join(p['text'] for p in document['pages'])
+    normalized = normalize(text)
+    if 'movimientos del periodo' not in normalized or 'resumen de movimientos' not in normalized:
+        return failure
+    period = re.search(r'periodo\s*:\s*(\d{2}/\d{2}/\d{4})\s*-\s*(\d{2}/\d{2}/\d{4})', normalized)
+    currency = re.search(r'moneda\s*:\s*([a-z]{3})\b', normalized)
+    totals = {'depositos': Decimal('0'), 'retiros': Decimal('0')}
+    evidence = []
+    active = False
+    ended = False
+    for page in document['pages']:
+        for line in page['text'].splitlines():
+            clean = normalize(line)
+            if 'movimientos del periodo' in clean:
+                if ended:
+                    return failure  # Varios listados: no sumar copias o cuentas distintas.
+                active = True
+                continue
+            if active and 'resumen de movimientos' in clean:
+                active = False
+                ended = True
+            if not active:
+                continue
+            if not re.search(r'\d{2}/\d{2}/\d{4}', line):
+                if re.search(r'[+\-]?\s*\$\s*\d|\d[,.]\d{2}\b', line):
+                    return failure  # Importe sin fecha: podría faltar una fila o su asociación.
+                continue
+            row = re.fullmatch(r'\s*(\d{2}/\d{2}/\d{4})\s+(.+?)\s+([+\-])\s*\$?\s*(\d{1,3}(?:,\d{3})*\.\d{2}|\d+\.\d{2})\s*', line)
+            if not row or re.search(r'\b(?:saldo|subtotal|total)\b', normalize(row[2])):
+                return failure
+            from datetime import datetime
+            try:
+                day = datetime.strptime(row[1], '%d/%m/%Y').date()
+                if period and not (datetime.strptime(period[1], '%d/%m/%Y').date() <= day <= datetime.strptime(period[2], '%d/%m/%Y').date()):
+                    return failure
+            except ValueError:
+                return failure
+            amount = Decimal(row[4].replace(',', ''))
+            kind = 'depositos' if row[3] == '+' else 'retiros'
+            totals[kind] += amount
+            evidence.append({'source': page['source'], 'fecha': row[1], 'tipo': kind, 'importe': str(amount)})
+    if not evidence or not ended:
+        return failure
+    authorize_context(document)
+    calculation = {**{k: format(v, '.2f') for k, v in totals.items()},
+                   'movimientos': len(evidence), 'moneda': currency[1].upper() if currency else '',
+                   'periodo': {'desde': period[1], 'hasta': period[2]} if period else None}
+    return {'status': 'respondido', 'code': 'OK', 'evidence': evidence, 'calculation': calculation,
+            'message': f"Depósitos: {totals['depositos']:,.2f}. Retiros/cargos: {totals['retiros']:,.2f} "
+                       + calculation['moneda'] + f". Calculados desde {len(evidence)} movimientos del documento; no desde SQL."}
+
+
 def verified_calculation(question: str, document: dict) -> dict | None:
     text = normalize(question)
     if not (re.search(r"\b(?:suma|suman|total|cuanto)\b", text) and re.search(_ALIASES["cargos"], text)):

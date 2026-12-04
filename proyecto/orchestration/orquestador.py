@@ -531,8 +531,11 @@ class Orquestador:
         excluded = {ref for choice in getattr(self, '_expediente_selecciones', {}).values()
                     for ref in choice['candidatos'] if choice['elegida'] in attached and ref != choice['elegida']}
         refs = [ref for ref in attached if ref not in excluded]
+        effective = {}
         for ref in refs:
-            authorize_file(ref)
+            _, entry = authorize_file(ref)
+            effective.setdefault((entry['sha256'], Path(entry['path']).suffix.lower()), ref)
+        refs = list(effective.values())
         raw = llamar_herramienta('proyecto.mcp_servers.document_intelligence_server',
                                  'evaluar_expediente_micuenta', {'documentos': refs})
         result = json.loads(raw)
@@ -556,6 +559,10 @@ class Orquestador:
                     if chosen in attached:
                         lines.append(f"Para esta revisión se utilizó {attached[chosen]}.")
                 candidates = list(dict.fromkeys(e['documento_id'] for e in row.get('evidencias', [])))
+                pending = self._aclaracion_pendiente or {}
+                if (len(candidates) == 1 and pending.get('tipo') == 'version_documental'
+                        and pending.get('requisito') == row['requisito']):
+                    self._aclaracion_pendiente = None
                 if len(candidates) > 1 and self._aclaracion_pendiente is None:
                     for ref in candidates:
                         authorize_file(ref)
@@ -572,6 +579,10 @@ class Orquestador:
                 lines.append('No faltan requisitos documentales por resolver según esta revisión.')
             lines.append('Esta revisión no certifica autenticidad ni titularidad y no equivale a aprobación bancaria.')
             text = self.redactar_concierge(consulta, lines, result)
+            expired = [row['requisito'] for row in result['requisitos']
+                       if any(issue.get('estado') == 'VENCIDO' for issue in row.get('incidencias', []))]
+            if expired and 'VENCIDO' not in text:
+                text += '\nIncidencia VENCIDO: ' + ', '.join(expired) + '.'
         self._expediente_en_curso = True
         self._ultimo_agente = 'document_intelligence'
         self.ultimas_herramientas = [{'name': 'evaluar_expediente_micuenta', 'args': {'documentos': refs},
@@ -591,6 +602,8 @@ class Orquestador:
         pending = self._aclaracion_pendiente
         names = [self._adjuntos_chat[ref].replace('\n', ' ').replace('\r', ' ')
                  for ref in pending['documentos']]
+        names = [f'{name} (carga {list(self._adjuntos_chat).index(ref) + 1})'
+                 for name, ref in zip(names, pending['documentos'])]
         return (f"¿Qué versión de {pending['requisito']} deseas utilizar?\n"
                 + '\n'.join(f'{i}. {name}' for i, name in enumerate(names, 1))
                 + '\nResponde con el nombre del archivo o su posición, por ejemplo «la segunda».')
@@ -691,6 +704,8 @@ class Orquestador:
             'selecciones': {key: aliases.get(value['elegida']) for key, value in
                             getattr(self, '_expediente_selecciones', {}).items()},
             'aclaracion_pendiente': {'tipo': pending.get('tipo'), 'requisito': pending.get('requisito'),
+                                    'accion': pending.get('accion'), 'producto': pending.get('producto'),
+                                    'confirmada': pending.get('confirmada', False),
                                     'opciones': [aliases.get(ref) for ref in pending.get('documentos', [])]},
             'resultado_anterior': result.get('publico'),
             'resultado_es_actual': False,  # Solo orienta la intención; el backend vuelve a comprobarlo.
@@ -701,7 +716,7 @@ class Orquestador:
                                      if k != 'necesidades'},
         }
 
-    def interpretar_turno(self, consulta: str) -> dict:
+    def interpretar_turno(self, consulta: str, *, documentos_adjuntos=None) -> dict:
         """Reutiliza una sola planificación de MiMo después de autorizar el turno."""
         from proyecto.security.local_auth import authorize_request
         from proyecto.security.document_access import binding, authorize_file
@@ -717,6 +732,46 @@ class Orquestador:
         if (user['role'] != 'normal' and not (analytic_chart or analytic_followup)) or fuera_de_alcance(consulta, hay_contexto=bool(self._mensajes)):
             return reading
         context = self.contexto_conversacional()
+        current_documents = []
+        attached = getattr(self, '_adjuntos_chat', {})
+        for reference in documentos_adjuntos or []:
+            identifier, _ = authorize_file(reference)
+            if identifier not in attached:
+                raise PermissionError('Adjunto fuera de la conversación.')
+            current_documents.append(f'D{list(attached).index(identifier) + 1}')
+        context['documentos_del_turno'] = list(dict.fromkeys(current_documents))
+        pending = self._aclaracion_pendiente or {}
+        if (pending.get('tipo') == 'confirmacion_expediente'
+                and pending.get('producto') == context.get('producto_confirmado')):
+            if pending.get('binding') != binding():
+                raise PermissionError('La acción pertenece a otra sesión.')
+            from proyecto.orchestration.interpretacion import _normalizar
+            # Actos breves de diálogo, solo frente a una acción pendiente concreta.
+            # Las respuestas abiertas o mixtas conservan la interpretación de MiMo.
+            words = set(''.join(c if c.isalnum() else ' ' for c in _normalizar(consulta)).split())
+            positive = (bool(words & {'si', 'claro', 'adelante', 'correcto', 'acuerdo', 'supuesto'})
+                        and words <= {'si', 'claro', 'adelante', 'correcto', 'de', 'acuerdo',
+                                      'por', 'supuesto', 'favor', 'gracias', 'muchas'})
+            negative = 'no' in words and words <= {'no', 'por', 'favor', 'gracias', 'muchas'}
+            if negative:
+                self._aclaracion_pendiente = None
+                reading['accion_cancelada'] = True
+                return reading
+            if positive:
+                reading['turno'] = {'acto': 'confirmacion', 'objetivo': 'expediente',
+                    'producto': pending['producto'], 'requisito': None, 'foco': 'general',
+                    'referencia_clara': True, 'usar_resultado': False,
+                    'necesidades': [{'tipo': 'evaluacion_documental', 'consulta': consulta}]}
+                reading['plan'] = (['document_intelligence'], [consulta], '')
+                if context['documentos']:
+                    self._validar_fuentes_turno(consulta, reading, context)
+                else:
+                    # Confirmar una tarea no inventa archivos ni exige MCP vacío.
+                    reading.update(producto_vinculado=True, producto_confirmado=True,
+                                   fuentes=[{'tipo': 'conversacion', 'consulta': consulta}],
+                                   plan=(['directo'], [], ''))
+                self.ultimo_diagnostico_plan = 'confirmacion_accion_pendiente'
+                return reading
         reading['intentado'] = True
         plan = _plan_llm(consulta, _pistas_plan(consulta, ultimo_agente=self._ultimo_agente), self.modelo,
                          contexto_conversacional=context, lectura_turno=reading['turno'])
@@ -754,6 +809,14 @@ class Orquestador:
         literal = interpretar_consulta(consulta, contexto_apertura=opening, producto_apertura=known,
                     hay_archivos=bool(context['documentos']), expediente_activo=context.get('expediente_en_curso', False))
         explicit = literal.get('slots', {}).get('producto')
+        pending = context.get('aclaracion_pendiente') or {}
+        if (pending.get('tipo') == 'confirmacion_expediente' and pending.get('producto') == known
+                and context.get('producto_confirmado') == known
+                and turn.get('acto') == 'confirmacion' and turn.get('referencia_clara')
+                and turn.get('producto') in {None, known}
+                and all(n['tipo'] in {'conversacion', 'evaluacion_documental'} for n in needs)):
+            turn.update(objetivo='expediente', producto=known, requisito=None)
+            needs = [{'tipo': 'evaluacion_documental', 'consulta': consulta}]
         product_bound = (turn['referencia_clara'] and turn['producto'] == known
                          and (context.get('producto_confirmado') == known or explicit == known or
                               (context.get('producto_mencionado') == known and turn['acto'] == 'seguimiento') or
@@ -902,6 +965,9 @@ class Orquestador:
             slots.pop('intencion_apertura', None)
             return result
         product = turn['producto'] if turn['referencia_clara'] and reading.get('producto_vinculado', False) else None
+        if (not product and context.get('producto') and context.get('confirmado', True)
+                and turn.get('acto') != 'correccion' and turn.get('producto') in {None, context['producto']}):
+            product = context['producto']
         intent = ('expediente' if objective == 'expediente' and product else
                   'requisitos' if product else 'apertura_general')
         slots.update(intencion_apertura=intent, producto=product,
@@ -935,6 +1001,12 @@ class Orquestador:
         from proyecto.security.document_access import binding
         if getattr(self, '_conversacion_scope', binding()) != binding():
             raise PermissionError('La conversación pertenece a otra sesión.')
+        # La seleccion no debe anticipar el rechazo y omitir la limpieza por revocacion.
+        try:
+            self.documentos_en_alcance()
+        except PermissionError:
+            self.reiniciar()
+            raise
         clarification = self.seleccionar_alcance_documental(consulta, documentos_adjuntos)
         if clarification:
             self.ultimas_herramientas = []
@@ -947,7 +1019,9 @@ class Orquestador:
         if lectura_turno is not None and (lectura_turno.get('scope') != binding() or lectura_turno.get('consulta') != consulta):
             raise PermissionError('Interpretación fuera de la sesión.')
         selection = self.es_respuesta_version(consulta) and not documentos_adjuntos
-        self._lectura_activa = lectura_turno if lectura_turno is not None else (None if selection else self.interpretar_turno(consulta))
+        self._lectura_activa = lectura_turno if lectura_turno is not None else (
+            None if selection else self.interpretar_turno(consulta, documentos_adjuntos=documentos_adjuntos)
+            if documentos_adjuntos else self.interpretar_turno(consulta))
         try:
             return self._procesar_con_lectura(consulta, perfil, documentos_adjuntos=documentos_adjuntos)
         finally:
@@ -996,6 +1070,13 @@ class Orquestador:
         from proyecto.security.document_access import authorize_file, binding
         if selection_pending:
             return self._resolver_version_documental(consulta)
+        if (getattr(self, '_lectura_activa', None) or {}).get('accion_cancelada'):
+            text = 'De acuerdo. No evaluaré tus documentos. Puedes solicitar la revisión cuando lo decidas.'
+            self.ultimas_herramientas = []
+            self.agentes_invocados = []
+            self.ultimo_estado_grafo = {'respuesta': text, 'accion_cancelada': True}
+            self.registrar_intercambio(consulta, text)
+            return text
         for reference in (self._imagen_pendiente, _ruta_documento_de_consulta(consulta), _ruta_imagen_de_consulta(consulta)):
             if reference:
                 named = [ref for ref, name in getattr(self, '_adjuntos_chat', {}).items()
@@ -1011,10 +1092,20 @@ class Orquestador:
         slots = interpretation.get('slots', {})
         intent = slots.get('intencion_apertura')
         turn = (getattr(self, '_lectura_activa', None) or {}).get('turno', {})
-        if turn.get('acto') == 'correccion' and not turn.get('producto'):
+        if (turn.get('acto') == 'correccion'
+                and (turn.get('objetivo') == 'apertura' or turn.get('producto') is not None)
+                and turn.get('producto') != getattr(self, '_apertura_contexto', {}).get('producto')):
             self._apertura_contexto = {}
-        if turn.get('objetivo') == 'aclarar':
+            if (self._aclaracion_pendiente or {}).get('tipo') == 'confirmacion_expediente':
+                self._aclaracion_pendiente = None
+        if (turn.get('objetivo') == 'aclarar' and (not documentos_adjuntos
+                or (self._aclaracion_pendiente or {}).get('tipo') == 'confirmacion_expediente')):
             facts = ['¿A qué producto, documento o resultado anterior te refieres?']
+            pending = self._aclaracion_pendiente or {}
+            if pending.get('tipo') == 'confirmacion_expediente':
+                facts = [f"El producto seleccionado es {pending['producto']}. "
+                         f"Hay {len(getattr(self, '_adjuntos_chat', {}))} documentos registrados. "
+                         '¿Confirmas que deseas evaluar esos documentos para este trámite?']
             if (self._aclaracion_pendiente or {}).get('tipo') == 'version_documental':
                 facts = [self._pregunta_version_documental()]
             text = self.redactar_concierge(consulta, facts)
@@ -1035,7 +1126,9 @@ class Orquestador:
             product = slots.get('producto') or context.get('producto')
             turn = (getattr(self, '_lectura_activa', None) or {}).get('turno', {})
             if (user['role'] == 'normal' and (product or getattr(self, '_expediente_en_curso', False))
-                    and (not turn or turn['objetivo'] == 'expediente')):
+                    and (not turn or turn.get('objetivo') == 'expediente'
+                         or (turn.get('objetivo') in {'documento', 'aclarar'}
+                             and not turn.get('requisito') and not turn.get('fuente_documental')))):
                 from proyecto.agents.document_requirements import requirements_matrix
                 intent = 'expediente'
                 slots.update(producto=product or requirements_matrix()['producto'], intencion_apertura=intent,
@@ -1088,12 +1181,16 @@ class Orquestador:
                     lines.append(f"- {labels[rule['id']]}: {conditions[rule['condicion']]}.{detail}")
                 for source in matrix['fuentes']:
                     lines.append(f"Fuente: Banamex, {source['url']}; consultada el {source['fecha_consulta']}.")
-                lines.append('Puedes solicitar la revisión de tus PDF autorizados en esta conversación. '
+                lines.append('¿Quieres que revise tus documentos autorizados en esta conversación? '
                              'Cumplir estos requisitos no certifica autenticidad ni aprobación de apertura.')
                 if slots.get('consulta_faltantes'):
                     lines.append('Sin evaluar tus documentos no puedo afirmar cuál te falta. '
                                  'Un requisito ausente impide declarar completo el expediente; puedes adjuntar tus PDF para revisarlos.')
             text = self.redactar_concierge(consulta, lines)
+            if intent == 'requisitos':
+                self._aclaracion_pendiente = {'tipo': 'confirmacion_expediente',
+                    'accion': 'evaluar_expediente_micuenta', 'producto': matrix['producto'],
+                    'binding': binding(), 'confirmada': False}
             if intent == 'requisitos' and not getattr(self, '_adjuntos_chat', {}):
                 text = ('Todavía no hay documentos registrados en este expediente para evaluar. '
                         'Adjúntalos para comprobar sus requisitos; por ahora solo puedo orientarte.\n\n' + text)
@@ -1111,6 +1208,20 @@ class Orquestador:
             self._mensajes.extend([HumanMessage(content=consulta), AIMessage(content=text)])
             return text
         if intent == 'expediente':
+            if not getattr(self, '_adjuntos_chat', {}):
+                self._aclaracion_pendiente = {'tipo': 'confirmacion_expediente',
+                    'accion': 'evaluar_expediente_micuenta', 'producto': slots['producto'],
+                    'binding': binding(), 'confirmada': True}
+                text = ('Todavía no hay documentos registrados para evaluar. Adjunta tus documentos '
+                        'de MiCuenta en este chat; aplicaré los requisitos y condiciones de la matriz, '
+                        'sin afirmar que ya los revisé.')
+                self.ultimas_herramientas = []
+                self.agentes_invocados = []
+                self.ultimo_estado_grafo = {'respuesta': text, 'documentos_recibidos': 0}
+                self.registrar_intercambio(consulta, text)
+                return text
+            if (self._aclaracion_pendiente or {}).get('tipo') == 'confirmacion_expediente':
+                self._aclaracion_pendiente = None
             return self._evaluar_expediente_chat(consulta)
         if (self._aclaracion_pendiente or {}).get('tipo') == 'apertura':
             self._aclaracion_pendiente = None

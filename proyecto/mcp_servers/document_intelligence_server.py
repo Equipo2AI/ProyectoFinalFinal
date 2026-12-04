@@ -19,6 +19,10 @@ from proyecto.agents.document_intelligence_agent import (
     ocr_image,
 )
 from proyecto.agents.document_relevance import filtrar_documento, filtrar_imagen_documental
+from proyecto.security.document_access import UnverifiableDocumentScope
+
+_MENSAJE_ALCANCE = ('No se pudo verificar la titularidad de los identificadores bancarios del documento. '
+                   'No se ha autorizado su contenido protegido.')
 
 mcp = FastMCP("Document Intelligence MCP")
 
@@ -80,6 +84,9 @@ def validar_tipo_documental(texto: str = "", documento_id: str = "") -> dict:
         result = evaluate(safe_text)
         authorize_file(documento_id)
         return result
+    except UnverifiableDocumentScope:
+        return {"decision": "indeterminado", "code": "ACCESO_DENEGADO", "motivo": "titularidad_no_verificable",
+                "evaluacion_semantica": "NO_EVALUADA", "message": _MENSAJE_ALCANCE}
     except PermissionError:
         return {"decision": "error_tecnico", "code": "ACCESO_DENEGADO", "message": "Documento no autorizado."}
     except Exception:
@@ -91,6 +98,9 @@ def preparar_documento_consultable(file_path: str, texto: str) -> dict:
     """Revalida y fragmenta el adjunto; devuelve contexto temporal autorizado."""
     try:
         return _preparar_documento_consultable(file_path, texto)
+    except UnverifiableDocumentScope:
+        return {"status": "acceso_denegado", "code": "ACCESO_DENEGADO", "motivo": "titularidad_no_verificable",
+                "evidence": [], "message": _MENSAJE_ALCANCE}
     except PermissionError:
         return {"status": "acceso_denegado", "code": "ACCESO_DENEGADO", "evidence": [], "message": "Acceso denegado para preparar este documento."}
     except Exception:
@@ -138,7 +148,9 @@ def responder_pregunta_documental(pregunta: str, documento: dict, anterior: str 
         if documento.get("owner") != session_owner():
             raise PermissionError("El adjunto pertenece a otra sesión o alcance.")
         authorize_context(documento)
-        result = answer(pregunta, documento, anterior)
+        from proyecto.agents.document_questions import requests_movement_chart, movement_chart
+        result = (movement_chart(pregunta, documento) if requests_movement_chart(pregunta)
+                  else answer(pregunta, documento, anterior))
         authorize_context(documento)
         authorize_request(pregunta)
         return result
@@ -158,6 +170,8 @@ def evaluar_expediente_micuenta(documentos: list[str]) -> dict:
     from proyecto.agents.document_requirements import evaluate_case
     try:
         return evaluate_case(documentos)
+    except UnverifiableDocumentScope:
+        return {'code': 'ACCESO_DENEGADO', 'motivo': 'titularidad_no_verificable', 'requisitos': [], 'message': _MENSAJE_ALCANCE}
     except PermissionError:
         return {'code': 'ACCESO_DENEGADO', 'requisitos': [], 'message': 'Expediente o archivos fuera de la sesión autorizada.'}
     except Exception:

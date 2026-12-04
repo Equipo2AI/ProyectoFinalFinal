@@ -22,6 +22,483 @@ from proyecto.orchestration import grafo as conversational_graph
 REAL_CONVERSATIONAL_PLAN = conversational_graph._plan_llm
 
 
+@pytest.mark.parametrize('label', ['Cuenta', 'Número de cuenta', 'Cuenta de prueba', 'Cuenta bancaria'])
+def test_estado_cuenta_titulo_no_es_identificador_y_cuenta_se_verifica(secured, monkeypatch, label):
+    _, as_user, *_ = secured
+    lookup = Mock(wraps=auth.authorize_request)
+    monkeypatch.setattr(auth, 'authorize_request', lookup)
+    with as_user():
+        access.authorize_content(f'Estado de cuenta - Abril 2026\nTipo de cuenta: Débito\n{label}: 100')
+    lookup.assert_called_once_with('cuenta 100')
+
+
+@pytest.mark.parametrize('label', ['Cuenta de prueba', 'Cuenta bancaria'])
+@pytest.mark.parametrize('value', ['200', '****1234', ''])
+def test_estado_cuenta_calificadores_no_evitan_titularidad(secured, label, value):
+    _, as_user, *_ = secured
+    with as_user(), pytest.raises(PermissionError):
+        access.authorize_content(f'{label}: {value}')
+
+
+@pytest.mark.parametrize('value,allowed', [('100', True), ('200', False), ('****1234', False), ('', False)])
+def test_estado_cuenta_campos_comparten_renglon(secured, monkeypatch, value, allowed):
+    _, as_user, *_ = secured
+    lookup = Mock(wraps=auth.authorize_request)
+    monkeypatch.setattr(auth, 'authorize_request', lookup)
+    text = f'Titular: Persona ficticia Cuenta de prueba: {value}'
+    with as_user():
+        if allowed:
+            access.authorize_content(text)
+            lookup.assert_called_once_with('cuenta 100')
+        else:
+            with pytest.raises(PermissionError):
+                access.authorize_content(text)
+
+
+def test_grafica_movimientos_pdf_servicio_mcp_y_denegacion(secured, monkeypatch):
+    from proyecto import servicio
+    from proyecto.orchestration.orquestador import Orquestador
+    from proyecto.mcp_servers import mcp_client
+    from proyecto.agents import database
+    import streamlit as st
+    tokens, as_user, *_ = secured
+    current = Orquestador(modelo='sin-modelo', memory=Mock())
+    monkeypatch.setattr(servicio, '_get_orquestador', lambda: current)
+    state = {'auth_token': tokens['usuario_a'], 'usar_documento': True}
+    monkeypatch.setattr(st, 'session_state', state)
+    question = 'Grafica los depósitos y retiros del período de este estado de cuenta'
+    with as_user():
+        ref = access.store_upload(('Estado de cuenta\nCuenta: 100\n'
+            'Periodo: 01/04/2026 - 30/04/2026 Moneda: MXN\nMOVIMIENTOS DEL PERIODO\n'
+            '02/04/2026 Abono +$150.25\n03/04/2026 Compra -$20.10\nRESUMEN DE MOVIMIENTOS').encode(), '.pdf', 'estado.pdf')
+        context = server.preparar_documento_consultable(ref, '')
+        current.registrar_contexto_consultable(context)
+        state['documento_consultable'] = {'owner': dq.session_owner(), 'index': context, 'previous': ''}
+    def transport(module, tool, args):
+        assert tool == 'responder_pregunta_documental'
+        assert args['documento']['document_id'] == ref
+        return json.dumps(server.responder_pregunta_documental(**args))
+    calls = Mock(side_effect=transport)
+    monkeypatch.setattr(mcp_client, 'llamar_herramienta', calls)
+    sql = Mock(side_effect=AssertionError('No consultar movimientos SQL'))
+    monkeypatch.setattr(database, 'create_readonly_engine', sql)
+    with as_user():
+        result = servicio._consultar_contextos_registrados(current, question,
+            {'turno': {'acto': 'consulta', 'fuente_documental': True}}, dq.session_owner())
+        assert result['code'] == 'OK'
+        assert result['grafica'].startswith(b'\x89PNG')
+        assert result['visualizacion']['valores'] == [150.25, 20.1]
+        assert result['calculo_documental']['movimientos'] == 2
+    calls.assert_called_once()
+    sql.assert_not_called()
+    state['auth_token'] = tokens['usuario_b']
+    denied = servicio._preguntar_documento(question)
+    assert denied['code'] == 'ACCESO_DENEGADO' and 'grafica' not in denied
+    calls.assert_called_once()
+    state['auth_token'] = tokens['usuario_a']
+    def revoked_after_tool(module, tool, args):
+        response = transport(module, tool, args)
+        auth.logout(tokens['usuario_a'])
+        return response
+    calls.side_effect = revoked_after_tool
+    denied = servicio._preguntar_documento(question)
+    assert denied['code'] == 'ACCESO_DENEGADO' and 'grafica' not in denied
+
+
+def test_grafica_pdf_autorizado_no_exige_periodo_para_capacidad_inexistente(secured, monkeypatch):
+    from proyecto import servicio
+    from proyecto.orchestration.orquestador import Orquestador
+    _, as_user, *_ = secured
+    current = Orquestador(modelo='sin-modelo', memory=Mock())
+    monkeypatch.setattr(current, 'redactar_concierge', lambda q, facts: '\n'.join(facts))
+    with as_user():
+        ref = access.store_upload(b'Estado de cuenta - Abril 2026\nCuenta: 100\nSaldo final: 9100.00', '.pdf', 'estado.pdf')
+        context = server.preparar_documento_consultable(ref, '')
+        current.registrar_contexto_consultable(context)
+        result = servicio._consultar_contextos_registrados(current, 'Grafica mis gastos de abril de 2026',
+                   {'turno': {'acto': 'consulta', 'fuente_documental': True}}, dq.session_owner())
+        assert result['code'] == 'CAPACIDAD_NO_DISPONIBLE'
+        assert not result['herramientas'] and 'grafica' not in result
+        # La consulta de contenido sí necesita evidencia del período solicitado.
+        content = servicio._consultar_contextos_registrados(current, 'Que gastos tuve en abril de 2026',
+                    {'turno': {'acto': 'consulta', 'fuente_documental': True}}, dq.session_owner())
+        assert content['code'] == 'ACLARACION_NECESARIA'
+
+
+def test_cuenta_enmascarada_explica_restriccion_sin_relajar_acceso(secured, monkeypatch):
+    from proyecto import servicio
+    from proyecto.mcp_servers import mcp_client
+    import streamlit as st
+    tokens, as_user, _, embeddings, admission, factory = secured
+    monkeypatch.setattr(st, 'session_state', {'auth_token': tokens['usuario_a']})
+    monkeypatch.setattr(mcp_client, 'llamar_herramienta', Mock(side_effect=RuntimeError('transporte simulado')))
+    with as_user():
+        ref = access.store_upload(b'Estado de cuenta\nCuenta: ****1234\nPeriodo: agosto 2025', '.pdf', 'estado.pdf')
+        access.authorize_file(ref)
+    result = servicio.procesar_documento(ref, '¿Cuál es el saldo de este documento?')
+    assert result['code'] == 'ACCESO_DENEGADO'
+    assert result.get('motivo') == 'titularidad_no_verificable'
+    assert '1234' not in result['respuesta']
+    assert 'no se pudo verificar' in result['respuesta'].lower()
+    embeddings.assert_not_called()
+    admission.assert_not_called()
+    factory.assert_not_called()
+
+
+def test_grafica_pdf_inexistente_no_extrae_datos_ni_consulta_sql(secured, monkeypatch):
+    """Seguimiento de un documento ya validado; conversión/embeddings simulados."""
+    from proyecto import servicio
+    from proyecto.orchestration.orquestador import Orquestador
+    from proyecto.mcp_servers import mcp_client
+    from proyecto.agents import database
+    import streamlit as st
+    tokens, as_user, extract, embeddings, admission, factory = secured
+    current = Orquestador(modelo='sin-modelo', memory=Mock())
+    monkeypatch.setattr(current, 'redactar_concierge', lambda q, facts: '\n'.join(facts))
+    monkeypatch.setattr(servicio, '_get_orquestador', lambda: current)
+    state = {'auth_token': tokens['usuario_a'], 'usar_documento': True}
+    monkeypatch.setattr(st, 'session_state', state)
+    with as_user():
+        # 100 pertenece al cliente de usuario_a en el lookup del fixture secured.
+        ref = access.store_upload(b'Estado de cuenta\nCuenta: 100\nPeriodo: agosto 2025\nSaldo final: 9100.00', '.pdf', 'estado.pdf')
+        access.authorize_content('Cuenta: 100')
+        index = server.preparar_documento_consultable(ref, '')
+        access.authorize_context(index)
+        assert index['document_id'] == ref and index['admission']['decision'] == 'aceptado'
+        state['documento_consultable'] = {'owner': dq.session_owner(), 'index': index, 'previous': ''}
+    # La carga/preparación ocurre antes de pedir la gráfica. Medir solo la solicitud.
+    for dependency in (extract, embeddings, admission, factory):
+        dependency.reset_mock()
+    tools = Mock(side_effect=AssertionError('No hay herramienta PDF de gráficas'))
+    monkeypatch.setattr(mcp_client, 'llamar_herramienta', tools)
+    sql = Mock(side_effect=AssertionError('No sustituir el PDF por una consulta SQL'))
+    monkeypatch.setattr(database, 'create_readonly_engine', sql)
+    with as_user():
+        result = servicio.preguntar_orquestador('¿Puedes generarme una gráfica de mis gastos del mes de agosto, por favor?')
+        assert result['code'] == 'CAPACIDAD_NO_DISPONIBLE'
+        assert ref in current._adjuntos_chat
+        assert not result['herramientas'] and 'grafica' not in result
+        assert result['fuentes'] == ['estado.pdf']
+    extract.assert_not_called()
+    embeddings.assert_not_called()
+    admission.assert_not_called()
+    factory.assert_not_called()
+    tools.assert_not_called()
+    sql.assert_not_called()
+
+
+def test_grafica_pdf_titularidad_no_verificable_sigue_bloqueada(secured, monkeypatch):
+    from proyecto import servicio
+    from proyecto.mcp_servers import mcp_client
+    import streamlit as st
+    tokens, as_user, _, embeddings, admission, factory = secured
+    monkeypatch.setattr(st, 'session_state', {'auth_token': tokens['usuario_a']})
+    transport = Mock(side_effect=RuntimeError('Transporte simulado; respaldo local autorizado'))
+    monkeypatch.setattr(mcp_client, 'llamar_herramienta', transport)
+    with as_user():
+        ref = access.store_upload(b'Cuenta: ****1234', '.pdf', 'estado.pdf')
+        access.authorize_file(ref)
+    result = servicio.procesar_documento(ref, 'Grafica mis gastos de agosto')
+    assert result['code'] == 'ACCESO_DENEGADO'
+    assert result['motivo'] == 'titularidad_no_verificable'
+    assert '1234' not in result['respuesta'] and 'grafica' not in result
+    assert all(call.args[1] == 'convertir_documento_markdown' for call in transport.call_args_list)
+    embeddings.assert_not_called()
+    admission.assert_not_called()
+    factory.assert_not_called()
+
+
+@pytest.mark.parametrize('restriction', ['otra_sesion', 'revocado', 'sin_registro'])
+def test_grafica_pdf_no_autorizado_no_revela_capacidades(secured, monkeypatch, restriction):
+    from proyecto import servicio
+    from proyecto.mcp_servers import mcp_client
+    import streamlit as st
+    tokens, as_user, extract, embeddings, admission, factory = secured
+    with as_user():
+        ref = access.store_upload(b'Cuenta: 100', '.pdf', 'estado.pdf')
+    if restriction == 'revocado':
+        auth.logout(tokens['usuario_a'])
+    if restriction == 'sin_registro':
+        ref = 'doc_' + '0' * 48
+    token = tokens['usuario_b'] if restriction == 'otra_sesion' else tokens['usuario_a']
+    monkeypatch.setattr(st, 'session_state', {'auth_token': token})
+    tools = Mock(side_effect=AssertionError('No usar herramientas sin autorización'))
+    monkeypatch.setattr(mcp_client, 'llamar_herramienta', tools)
+    result = servicio.procesar_documento(ref, 'Grafica mis gastos de agosto')
+    assert result['code'] == 'ACCESO_DENEGADO'
+    assert result.get('motivo') != 'titularidad_no_verificable'
+    assert 'estado.pdf' not in result['respuesta'] and ref not in result['respuesta']
+    for dependency in (extract, embeddings, admission, factory, tools):
+        dependency.assert_not_called()
+
+
+def test_redaccion_de_evaluacion_no_sustituye_resultados_por_pedir_upload():
+    from proyecto.orchestration.perfil_respuesta import _redaccion_documental_coherente
+    facts = 'La identificación está vencida. El comprobante de domicilio cumple las comprobaciones documentales.'
+    results = {'concierge': {'requisitos': [
+        {'requisito': 'ine', 'estado': 'PRESENTE', 'aplica': True,
+         'incidencias': [{'estado': 'VENCIDO', 'campo': 'vigencia'}]},
+        {'requisito': 'domicilio', 'estado': 'VALIDO_SEGUN_REGLAS', 'aplica': True, 'incidencias': []},
+    ]}}
+    assert not _redaccion_documental_coherente('Sube los documentos. Puedo revisar INE y comprobante.', facts, results)
+    assert _redaccion_documental_coherente(facts, facts, results)
+
+
+@pytest.mark.parametrize('confirmation', ['Sí, por favor.', 'Claro', 'Adelante'])
+def test_confirmacion_continua_revision_pendiente(secured, monkeypatch, confirmation):
+    from proyecto.orchestration.orquestador import Orquestador
+    from proyecto.agents.document_requirements import evaluate_case
+    from proyecto.mcp_servers import mcp_client
+    _, as_user, *_ = secured
+    current = Orquestador(modelo='sin-modelo', memory=Mock())
+    monkeypatch.setattr(current, 'redactar_concierge', lambda q, facts, *a: '\n'.join(facts))
+    calls = []
+    def mcp(module, name, args):
+        assert name == 'evaluar_expediente_micuenta'
+        calls.append(args['documentos'])
+        return json.dumps(evaluate_case(args['documentos']))
+    monkeypatch.setattr(mcp_client, 'llamar_herramienta', mcp)
+    with as_user():
+        current.procesar('Hola, ¿me puedes decir cuáles son los requisitos para abrir una cuenta?')
+        current.procesar('Sí, me interesa ese producto.')
+        assert (current._aclaracion_pendiente or {}).get('tipo') == 'confirmacion_expediente'
+        refs = [access.store_upload(t.encode(), '.pdf', f'{i}.pdf') for i, t in enumerate([
+            CONCIERGE_ID.replace('2027-11-24', '2020-11-24'), CONCIERGE_CURP, CONCIERGE_ADDRESS])]
+        current.registrar_adjuntos_chat(refs)
+        planner = Mock(side_effect=AssertionError('La confirmación pendiente no necesita replanificar'))
+        monkeypatch.setattr(conversational_graph, '_plan_llm', planner)
+        response = current.procesar(confirmation, documentos_adjuntos=refs)
+        planner.assert_not_called()
+        assert calls == [refs]
+        assert 'VENCIDO' in response
+        assert current._apertura_contexto['producto'] == 'MiCuenta Banamex'
+        monkeypatch.setattr(conversational_graph, '_plan_llm', lambda *a, **kw: None)
+        current.procesar('¿Qué documento me falta?')
+        assert calls == [refs, refs]
+
+
+def test_negativa_no_ejecuta_accion_pendiente(secured, monkeypatch):
+    from proyecto.orchestration.orquestador import Orquestador
+    _, as_user, *_ = secured
+    current = Orquestador(modelo='sin-modelo', memory=Mock())
+    monkeypatch.setattr(current, 'redactar_concierge', lambda q, facts, *a: '\n'.join(facts))
+    evaluate = Mock(side_effect=AssertionError('No hay consentimiento'))
+    monkeypatch.setattr(current, '_evaluar_expediente_chat', evaluate)
+    with as_user():
+        current.procesar('Requisitos de MiCuenta Banamex')
+        assert (current._aclaracion_pendiente or {}).get('tipo') == 'confirmacion_expediente'
+        planner = Mock(side_effect=AssertionError('La negativa pendiente no necesita replanificar'))
+        monkeypatch.setattr(conversational_graph, '_plan_llm', planner)
+        current.procesar('No, gracias.')
+        planner.assert_not_called()
+        evaluate.assert_not_called()
+        assert current._aclaracion_pendiente is None
+
+
+def test_confirmacion_sin_documentos_espera_sin_mcp(secured, monkeypatch):
+    from proyecto.orchestration.orquestador import Orquestador
+    from proyecto.mcp_servers import mcp_client
+    _, as_user, *_ = secured
+    current = Orquestador(modelo='sin-modelo', memory=Mock())
+    monkeypatch.setattr(current, 'redactar_concierge', lambda q, facts, *a: '\n'.join(facts))
+    tool = Mock(side_effect=AssertionError('No evaluar archivos inexistentes'))
+    monkeypatch.setattr(mcp_client, 'llamar_herramienta', tool)
+    with as_user():
+        current.procesar('Requisitos de MiCuenta Banamex')
+        response = current.procesar('Sí, por favor')
+        assert 'no hay documentos' in response
+        assert current._aclaracion_pendiente['confirmada']
+        tool.assert_not_called()
+
+
+def test_accion_pendiente_no_cruza_sesiones(secured, monkeypatch):
+    from proyecto.orchestration.orquestador import Orquestador
+    from proyecto.mcp_servers import mcp_client
+    _, as_user, *_ = secured
+    current = Orquestador(modelo='sin-modelo', memory=Mock())
+    monkeypatch.setattr(current, 'redactar_concierge', lambda q, facts, *a: '\n'.join(facts))
+    tool = Mock(side_effect=AssertionError('No procesar documentos de otra sesión'))
+    monkeypatch.setattr(mcp_client, 'llamar_herramienta', tool)
+    with as_user():
+        current.procesar('Requisitos de MiCuenta Banamex')
+        ref = access.store_upload(CONCIERGE_ID.encode(), '.pdf', 'ine.pdf')
+        current.registrar_adjuntos_chat([ref])
+    with as_user('usuario_b'):
+        with pytest.raises(PermissionError):
+            current.procesar('Sí, por favor', documentos_adjuntos=[ref])
+    tool.assert_not_called()
+
+
+def test_cambio_producto_cancela_accion_documental_pendiente(secured, monkeypatch):
+    from proyecto.orchestration.orquestador import Orquestador
+    _, as_user, *_ = secured
+    current = Orquestador(modelo='sin-modelo', memory=Mock())
+    monkeypatch.setattr(current, 'redactar_concierge', lambda q, facts, *a: '\n'.join(facts))
+    with as_user():
+        current.procesar('Requisitos de MiCuenta Banamex')
+        def planner(q, *args, lectura_turno, **kwargs):
+            lectura_turno.update(acto='correccion', objetivo='apertura', producto=None, requisito=None,
+                foco='general', referencia_clara=False, usar_resultado=False,
+                necesidades=[{'tipo': 'conversacion', 'consulta': q}])
+            return ['directo'], [], ''
+        monkeypatch.setattr(conversational_graph, '_plan_llm', planner)
+        current.procesar('Cambio de idea: ahora me interesa una tarjeta de crédito')
+        assert (current._aclaracion_pendiente or {}).get('tipo') != 'confirmacion_expediente'
+        assert current._apertura_contexto.get('producto') is None
+
+
+@pytest.mark.parametrize('clear', [True, False])
+def test_confirmacion_abierta_o_ambigua_usa_estado_y_lectura(secured, monkeypatch, clear):
+    from proyecto.orchestration.orquestador import Orquestador
+    from proyecto.agents.document_requirements import evaluate_case
+    from proyecto.mcp_servers import mcp_client
+    _, as_user, *_ = secured
+    current = Orquestador(modelo='sin-modelo', memory=Mock())
+    monkeypatch.setattr(current, 'redactar_concierge', lambda q, facts, *a: '\n'.join(facts))
+    calls = []
+    def mcp(module, name, args):
+        calls.append(args['documentos'])
+        return json.dumps(evaluate_case(args['documentos']))
+    monkeypatch.setattr(mcp_client, 'llamar_herramienta', mcp)
+    with as_user():
+        current.procesar('Requisitos de MiCuenta Banamex')
+        ref = access.store_upload(CONCIERGE_ID.encode(), '.pdf', 'ine.pdf')
+        current.registrar_adjuntos_chat([ref])
+        def planner(q, *args, lectura_turno, **kwargs):
+            lectura_turno.update(acto='confirmacion' if clear else 'consulta',
+                objetivo='otro' if clear else 'aclarar', producto=None, requisito=None,
+                referencia_clara=clear, usar_resultado=False, foco='general',
+                necesidades=[{'tipo': 'conversacion' if clear else 'aclaracion', 'consulta': q}])
+            return ['directo'], [], ''
+        monkeypatch.setattr(conversational_graph, '_plan_llm', planner)
+        response = current.procesar('Me parece perfecto, puedes proceder con la revisión que propusiste'
+                                   if clear else 'Tal vez, todavía no estoy seguro', documentos_adjuntos=[ref])
+        assert calls == ([[ref]] if clear else [])
+        if not clear:
+            assert current._aclaracion_pendiente['tipo'] == 'confirmacion_expediente'
+            assert 'MiCuenta Banamex' in response
+
+
+def test_recarga_identica_reutiliza_referencia_solo_en_su_sesion(secured):
+    _, as_user, *_ = secured
+    with as_user():
+        first = access.store_upload(b'documento sintetico', '.pdf', 'ine.pdf')
+        repeated = access.store_upload(b'documento sintetico', '.pdf', 'ine.pdf')
+        assert first == repeated
+        other = access.store_upload(b'version diferente', '.pdf', 'ine.pdf')
+        assert other != first
+    with as_user('usuario_b'):
+        own = access.store_upload(b'documento sintetico', '.pdf', 'ine.pdf')
+        assert own != first
+        with pytest.raises(PermissionError):
+            access.authorize_file(first)
+
+
+def test_archivo_propio_no_acredita_datos_bancarios_ajenos(secured, monkeypatch):
+    from proyecto import servicio
+    from proyecto.mcp_servers import mcp_client
+    import streamlit as st
+    tokens, as_user, *_ = secured
+    monkeypatch.setattr(st, 'session_state', {'auth_token': tokens['usuario_a']})
+    monkeypatch.setattr(mcp_client, 'llamar_herramienta', Mock(side_effect=RuntimeError('transporte simulado')))
+    with as_user():
+        reference = access.store_upload(b'Cuenta: 200', '.pdf', 'estado_sintetico.pdf')
+        access.authorize_file(reference)  # Propiedad del archivo confirmada.
+        with pytest.raises(PermissionError):
+            access.authorize_content('Cuenta: 200')  # Datos fuera de su alcance.
+    result = servicio.procesar_documento(reference, '¿Cuál es el saldo de este documento?')
+    assert result['code'] == 'ACCESO_DENEGADO'
+
+
+def test_interprete_recibe_aliases_de_adjuntos_del_turno(secured, monkeypatch):
+    from proyecto.orchestration.orquestador import Orquestador
+    _, as_user, *_ = secured
+    current = Orquestador(modelo='sin-modelo', memory=Mock())
+    planner = Mock(return_value=None)
+    monkeypatch.setattr(conversational_graph, '_plan_llm', planner)
+    with as_user():
+        refs = [access.store_upload(str(i).encode(), '.pdf', f'{i}.pdf') for i in range(3)]
+        current.registrar_adjuntos_chat(refs)
+        current.interpretar_turno('Revisa mis documentos', documentos_adjuntos=refs)
+        assert planner.call_count == 1
+        context = planner.call_args.kwargs['contexto_conversacional']
+        assert context['documentos_del_turno'] == ['D1', 'D2', 'D3']
+        assert len(context['documentos']) == 3
+    with as_user('usuario_b'):
+        with pytest.raises(PermissionError):
+            current.interpretar_turno('Revisa mis documentos', documentos_adjuntos=refs)
+
+
+def test_incidencia_vencido_no_se_pierde_en_redaccion(secured, monkeypatch):
+    from proyecto.orchestration.orquestador import Orquestador
+    from proyecto.agents.document_requirements import evaluate_case
+    from proyecto.mcp_servers import mcp_client
+    _, as_user, *_ = secured
+    current = Orquestador(modelo='sin-modelo', memory=Mock())
+    monkeypatch.setattr(current, 'redactar_concierge', lambda *a: 'Revisión documental realizada.')
+    calls = []
+    def mcp(module, name, args):
+        calls.append(args['documentos'])
+        return json.dumps(evaluate_case(args['documentos']))
+    monkeypatch.setattr(mcp_client, 'llamar_herramienta', mcp)
+    with as_user():
+        ref = access.store_upload(CONCIERGE_ID.replace('2027-11-24', '2020-11-24').encode(), '.pdf', 'ine.pdf')
+        current.registrar_adjuntos_chat([ref])
+        text = current._evaluar_expediente_chat('Revisa el expediente')
+        assert calls == [[ref]]
+        assert 'VENCIDO' in text
+
+
+def test_duplicados_historicos_no_son_dos_versiones_efectivas(secured, monkeypatch):
+    from proyecto.orchestration.orquestador import Orquestador
+    from proyecto.agents.document_requirements import evaluate_case
+    from proyecto.mcp_servers import mcp_client
+    tokens, as_user, *_ = secured
+    current = Orquestador(modelo='sin-modelo', memory=Mock())
+    monkeypatch.setattr(current, 'redactar_concierge', lambda q, facts, *a: '\n'.join(facts))
+    calls = []
+    def mcp(module, name, args):
+        calls.append(args['documentos'])
+        return json.dumps(evaluate_case(args['documentos']))
+    monkeypatch.setattr(mcp_client, 'llamar_herramienta', mcp)
+    with as_user():
+        first = access.store_upload(CONCIERGE_ID.encode(), '.pdf', 'ine.pdf')
+        second = access.store_upload((CONCIERGE_ID + '\nOtra copia').encode(), '.pdf', 'ine.pdf')
+        # Reproducir registros idénticos creados por la versión anterior.
+        data = auth._read()
+        records = data['sessions'][hashlib.sha256(tokens['usuario_a'].encode()).hexdigest()]['documents']
+        Path(records[second]['path']).write_bytes(CONCIERGE_ID.encode())
+        records[second]['sha256'] = records[first]['sha256']
+        auth._write(data)
+        current.registrar_adjuntos_chat([first, second])
+        current._aclaracion_pendiente = {'tipo': 'version_documental', 'requisito': 'ine',
+                                        'documentos': [first, second], 'binding': access.binding()}
+        current._evaluar_expediente_chat('Revisa mi expediente')
+        assert calls == [[first]]
+        assert current._aclaracion_pendiente is None
+        assert len(current._adjuntos_chat) == 2  # Conservar trazabilidad, no borrar registros.
+
+
+@pytest.mark.parametrize('objective', ['aclarar', 'documento'])
+def test_adjuntos_actuales_no_se_ignoran_por_aclaracion(secured, monkeypatch, objective):
+    from proyecto.orchestration.orquestador import Orquestador
+    from proyecto.agents.document_requirements import requirements_matrix
+    _, as_user, *_ = secured
+    current = Orquestador(modelo='sin-modelo', memory=Mock())
+    evaluate = Mock(return_value='Expediente evaluado')
+    monkeypatch.setattr(current, '_evaluar_expediente_chat', evaluate)
+    monkeypatch.setattr(current, 'redactar_concierge', lambda q, facts, *a: '\n'.join(facts))
+    monkeypatch.setattr(current, 'interpretar_apertura', lambda q: {'slots': {}, 'aclaracion': {'necesaria': False}})
+    with as_user():
+        refs = [access.store_upload(('archivo ' + str(i)).encode(), '.pdf', f'{i}.pdf') for i in range(3)]
+        current.registrar_adjuntos_chat(refs)
+        current._apertura_contexto = {'producto': requirements_matrix()['producto'], 'confirmado': True}
+        current._apertura_scope = access.binding()
+        current._lectura_activa = {'turno': {'objetivo': objective}}
+        current._procesar_turno('¿Puedes verificar que mis documentos estén correctos?', documentos_adjuntos=refs)
+        evaluate.assert_called_once()
+
+
 def _contexto_financiero_sintetico(o, periodo, nombre):
     """Índice firmado simulado: estos casos no prueban extracción ni embeddings."""
     ref = access.store_upload(b'fixture-sin-extraccion', '.pdf', nombre)
@@ -113,7 +590,9 @@ def test_flujo_pdf_periodo_correccion_y_grafica_no_implementada(secured, monkeyp
         _contexto_financiero_sintetico(o, 'febrero 2025', 'febrero.pdf')
         reading = {'turno': {'acto': 'consulta', 'fuente_documental': True}}
         mismatch = servicio._consultar_contextos_registrados(o, 'Grafica mis gastos de marzo', reading, 'fixture')
-        assert mismatch['code'] == 'ACLARACION_NECESARIA' and 'febrero' in mismatch['respuesta']
+        # Una sola fuente autorizada: informar la capacidad inexistente no
+        # requiere calcular ni dar por válido el período pedido.
+        assert mismatch['code'] == 'CAPACIDAD_NO_DISPONIBLE' and 'febrero' in mismatch['respuesta']
         corrected = {'turno': {'acto': 'correccion', 'fuente_documental': True, 'referencia_clara': True},
                      'fuentes': [{'tipo': 'evaluacion_documental', 'consulta': 'Grafica mis gastos de febrero 2025'}]}
         result = servicio._consultar_contextos_registrados(o, 'Era febrero, no marzo', corrected, 'fixture')
@@ -516,7 +995,9 @@ def test_seleccion_version_rechaza_otra_sesion(secured, monkeypatch):
     with as_user('usuario_b'):
         foreign = access.store_upload(CONCIERGE_ID.encode(), '.pdf', 'ine_ajena.pdf')
     with as_user():
-        refs = [access.store_upload(CONCIERGE_ID.encode(), '.pdf', n) for n in ['a.pdf', 'b.pdf']]
+        # Dos versiones reales, no los mismos bytes con nombres diferentes.
+        refs = [access.store_upload(text.encode(), '.pdf', n) for text, n in [
+            (CONCIERGE_ID, 'a.pdf'), (CONCIERGE_ID.replace('2027-11-24', '2020-11-24'), 'b.pdf')]]
         orchestrator.registrar_adjuntos_chat(refs)
         orchestrator.procesar('Evalua documentos para abrir MiCuenta')
         with pytest.raises(PermissionError):
@@ -824,7 +1305,9 @@ def test_contextual_admin_y_ambiguedad_no_seleccionan_documentos(secured, monkey
     monkeypatch.setattr(conversational_graph, '_plan_llm', planner)
     monkeypatch.setattr(style, '_llamar_ollama', lambda _, m: m[0]['content'].split('Hechos autorizados:\n')[1].split('\nContexto autorizado')[0])
     with as_user():
-        refs = [access.store_upload(CONCIERGE_ID.encode(), '.pdf', name) for name in ['una.pdf', 'otra.pdf']]
+        # La ambigüedad requiere versiones distintas; contenido idéntico se reutiliza.
+        refs = [access.store_upload(text.encode(), '.pdf', name) for text, name in [
+            (CONCIERGE_ID, 'una.pdf'), (CONCIERGE_ID.replace('2027-11-24', '2020-11-24'), 'otra.pdf')]]
         o.registrar_adjuntos_chat(refs)
         o._aclaracion_pendiente = {'tipo': 'version_documental', 'requisito': 'ine', 'documentos': refs, 'binding': access.binding()}
         answer = o.procesar('No me queda claro con cuál deberíamos continuar')
@@ -1165,7 +1648,8 @@ def test_apertura_conserva_expediente_saldo_y_seguimiento(secured, monkeypatch):
     monkeypatch.setattr(orchestrator, '_procesar_grafo', graph)
     query = '¿Mis documentos cumplen los requisitos para abrir MiCuenta?'
     with as_user():
-        refs = [access.store_upload(TEXT.encode(), '.pdf', name) for name in ['uno.pdf', 'dos.pdf']]
+        refs = [access.store_upload((TEXT + f'\nRegistro de prueba {i}').encode(), '.pdf', name)
+                for i, name in enumerate(['uno.pdf', 'dos.pdf'])]
         orchestrator.registrar_adjuntos_chat(refs)
         assert orchestrator.procesar(query) == 'ruta MCP existente'
         assert set(refs) == orchestrator._document_references
@@ -1329,7 +1813,8 @@ def test_alcance_explicito_de_expediente_llega_a_mcp(secured, monkeypatch):
         return json.dumps(evaluate_case(args['documentos']))
     monkeypatch.setattr(mcp_client, 'llamar_herramienta', mcp)
     with as_user():
-        refs = [access.store_upload(TEXT.encode(), '.pdf', name) for name in ['uno.pdf', 'dos.pdf']]
+        refs = [access.store_upload((TEXT + f'\nRegistro de prueba {i}').encode(), '.pdf', name)
+                for i, name in enumerate(['uno.pdf', 'dos.pdf'])]
         current.registrar_adjuntos_chat(refs)
     result = servicio.preguntar_orquestador('Evalua mi expediente MiCuenta Banamex usando solamente uno.pdf')
     assert calls == [refs[:1]], result.get('respuesta')
@@ -1357,7 +1842,9 @@ def test_alcance_documental_consulta_contexto_y_argumentos(secured, monkeypatch,
         names = ['uno.pdf', 'uno.pdf' if case == 'duplicados' else 'dos.pdf', 'tres.pdf']
         if case == 'con_espacios':
             names = ['estado enero.pdf', 'estado febrero.pdf', 'tres.pdf']
-        refs = [] if case == 'vacio' else [access.store_upload(TEXT.encode(), '.pdf', name) for name in names]
+        # Contenidos distintos: se prueban versiones, no la deduplicacion de una recarga.
+        refs = [] if case == 'vacio' else [access.store_upload((TEXT + f'\nRegistro de prueba {i}').encode(), '.pdf', name)
+                                         for i, name in enumerate(names)]
         current.registrar_adjuntos_chat(refs)
         for ref, name in zip(refs, names):
             current.registrar_documento(ref, 'texto', 'Contenido autorizado de ' + name, name)
@@ -1423,7 +1910,8 @@ def test_chat_concierge_lote_desde_servicio_con_archivos(secured, monkeypatch):
         return json.dumps(evaluate_case(args['documentos']))
     monkeypatch.setattr(mcp_client, 'llamar_herramienta', mcp)
     with as_user():
-        refs = [access.store_upload(TEXT.encode(), '.pdf', name) for name in ['uno.pdf', 'dos.pdf']]
+        refs = [access.store_upload((TEXT + f'\nRegistro de prueba {i}').encode(), '.pdf', name)
+                for i, name in enumerate(['uno.pdf', 'dos.pdf'])]
         result = servicio.procesar_adjuntos_chat([(r, n, 'documento') for r,n in zip(refs, ['uno.pdf','dos.pdf'])],
                                               '¿Mis documentos cumplen los requisitos de apertura MiCuenta Banamex?')
         assert calls[-1] == refs
@@ -1785,7 +2273,7 @@ def test_transcripcion_temporal_seleccion_y_autorizacion(secured, monkeypatch, c
     refs = []
     with as_user():
         for name in ['primera.png', 'segunda.png'][:2 if case in {'varias', 'varias_adjuntas'} else 1]:
-            ref = access.store_upload(b'imagen sintetica', '.png', name)
+            ref = access.store_upload(('imagen sintetica ' + name).encode(), '.png', name)
             current.registrar_documento(ref, 'ocr', CONCIERGE_ID + '\nDocumento: ' + name, name)
             current.registrar_adjuntos_chat([ref])
             refs.append(ref)
@@ -2098,6 +2586,7 @@ def test_merge_seguimiento_directo_no_reutiliza_pdf_eliminado(secured, monkeypat
     with as_user():
         reference = registered()
         _, entry = access.authorize_file(reference)
+        orq.registrar_adjuntos_chat([reference])  # Autorizado y asociado a esta conversacion.
         orq.procesar(f"¿Cuál es el saldo del documento '{entry['path']}'?")
         assert reference in orq._document_references
         access.clear_session_documents()

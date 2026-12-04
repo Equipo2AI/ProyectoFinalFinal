@@ -13,6 +13,7 @@ from proyecto.agents.normatividad_rag_agent import normatividad_rag_agent
 mcp = FastMCP("Normatividad RAG MCP")
 
 
+
 @mcp.tool()
 def buscar_normatividad(query: str) -> str:
     """Busca y sintetiza normativa, políticas, manuales y avisos de privacidad.

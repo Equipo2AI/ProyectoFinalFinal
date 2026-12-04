@@ -399,7 +399,7 @@ def procesar_documento(
 ) -> Respuesta:
     """Mantiene la identidad existente durante conversion, MCP y respaldo local."""
     from proyecto.security.local_auth import authenticated
-    from proyecto.security.document_access import authorize_file
+    from proyecto.security.document_access import authorize_file, UnverifiableDocumentScope
     try:
         _, token = _identidad_documental()
         with authenticated(token):
@@ -409,6 +409,11 @@ def procesar_documento(
                 return individual
             _identidad_documental(consulta)  # consulta general: controles PII/SQL originales
             return _procesar_documento_autorizado(ruta, consulta, nombre)
+    except UnverifiableDocumentScope:
+        return {"respuesta": "El archivo está registrado, pero no se pudo verificar la titularidad de sus identificadores bancarios. "
+                             "El contenido protegido no se enviará al modelo. No se ha generado una gráfica ni consultado otra cuenta.",
+                "code": "ACCESO_DENEGADO", "motivo": "titularidad_no_verificable", "error": "autorizacion_denegada",
+                "pasos": [], "herramientas": []}
     except PermissionError:
         return {"respuesta": "Acceso denegado al documento solicitado.", "code": "ACCESO_DENEGADO", "error": "autorizacion_denegada", "pasos": [], "herramientas": []}
 
@@ -588,7 +593,12 @@ def _procesar_documento_autorizado(
     resultado['integridad_documental'] = documento['integrity']
     resultado['metadatos_documentales'] = documento['metadata']
     if documento['integrity']['state'] != 'VALIDO':
-        resultado['respuesta'] = integrity_summary(documento['integrity']) + '\n\n' + resultado['respuesta']
+        if (resultado.get('visualizacion') or {}).get('origen') == 'documento_autorizado':
+            resultado['respuesta'] += ('\n\nLa gráfica suma únicamente el detalle de movimientos verificable. '
+                'La validación integral del documento mantiene incidencias (' + documento['integrity']['state']
+                + '); no se ha certificado su conciliación ni autenticidad. Puedes consultar las incidencias en la traza.')
+        else:
+            resultado['respuesta'] = integrity_summary(documento['integrity']) + '\n\n' + resultado['respuesta']
     # La UI y el modelo conservan la misma respuesta final; no duplicar el turno.
     from langchain_core.messages import AIMessage
     current = _get_orquestador()
@@ -837,12 +847,27 @@ def _preguntar_documento(consulta: str) -> Respuesta:
             context["previous"] = consulta + ('\nSección de referencia: ' + response['section_title'] if response.get('section_title') else '')
         text, _ = redactar_pii(response["message"])
         code = response.get("code", "OK")
+        chart_artifact = {}
+        from proyecto.agents.document_questions import requests_movement_chart
+        if code == 'OK' and requests_movement_chart(consulta) and response.get('calculation'):
+            from decimal import Decimal
+            from proyecto.charts import generar_grafica
+            calculation = response['calculation']
+            chart = generar_grafica(['Operacion', 'Importe'],
+                [['Depósitos', Decimal(calculation['depositos'])], ['Retiros/cargos', Decimal(calculation['retiros'])]],
+                tipo='bar', eje_x='Operacion', eje_y='Importe',
+                titulo='Movimientos del estado de cuenta', unidad=calculation['moneda'])
+            with authenticated(token):
+                authorize_context(context['index'])
+            chart_artifact = {'grafica': chart['png'], 'visualizacion': {
+                **chart['especificacion'], 'fuente': [context['index']['name']],
+                'periodo': calculation['periodo'], 'origen': 'documento_autorizado'}}
         if code != 'ACCESO_DENEGADO':
             with authenticated(token):
                 current = _get_orquestador()
                 current.registrar_intercambio(consulta, text)
                 current._ultimo_agente = 'document_intelligence'
-        return {"respuesta": text, "pasos": [{"agente": "document_intelligence", "accion": "Recuperación del adjunto por embeddings",
+        return {**chart_artifact, "respuesta": text, "pasos": [{"agente": "document_intelligence", "accion": "Recuperación del adjunto por embeddings",
                     "detalle": code, "estado": "error" if code in {"ERROR_TECNICO", "ACCESO_DENEGADO"} else "ok" if code == "OK" else "alerta"}],
                 "herramientas": ["responder_pregunta_documental"], "agentes": ["document_intelligence"],
                 "fuentes": [context["index"]["name"]], "evidencia_documental": response.get("evidence", []),
@@ -1146,7 +1171,11 @@ def _consultar_contextos_registrados(current, consulta, lectura, owner):
     chart = _solicita_grafica(consulta) or bool(follows and pending.get('grafica') and not re.search(r'\b(?:resume|resumen|explica)\b', consulta, re.I))
     named = [d for d in indexes if d['name'].casefold() in consulta.casefold()]
     candidates = named or indexes
-    compatibles = [d for d in candidates if contextual_compatibility(query, d)['status'] == 'compatible']
+    # Una capacidad inexistente no requiere calcular ni afirmar coincidencia de
+    # períodos. El contexto ya está autorizado; con varias fuentes no elegir una
+    # arbitrariamente. Las preguntas de contenido conservan la validación temporal.
+    compatibles = (candidates if chart and len(candidates) == 1 else
+                   [d for d in candidates if contextual_compatibility(query, d)['status'] == 'compatible'])
     def dated_source(document):
         facts = document.get('metadata', document_metadata(document['pages'])).get('facts', {})
         dates = '; '.join(k + ': ' + ', '.join(v) for k, v in facts.items()
@@ -1165,9 +1194,11 @@ def _consultar_contextos_registrados(current, consulta, lectura, owner):
         return {'respuesta': text, 'code': 'ACLARACION_NECESARIA', 'herramientas': [], 'agentes': ['document_intelligence']}
     chosen = compatibles[0]
     authorize_context(chosen)
-    if chart:
-        facts = ['Documento seleccionado: ' + dated_source(chosen),
-                 'Todavía no puedo crear gráficas verificables a partir de los movimientos de un PDF. '
+    from proyecto.agents.document_questions import requests_movement_chart
+    if chart and not requests_movement_chart(query):
+        facts = ['Documento propio disponible: ' + dated_source(chosen),
+                 'Esta modalidad de gráfica PDF no está disponible. Sí puedo graficar los totales de depósitos '
+                 'y retiros cuando el documento contiene un detalle completo con fechas e importes firmados. '
                  'Sí puedo consultar su contenido y comprobar el período. No he generado una gráfica ni calculado gastos. '
                  'No se ha consultado el banco ni la base de datos. No necesito tu número de cuenta ni tarjeta para revisar el archivo.']
         text = current.redactar_concierge(consulta, facts)
@@ -1216,7 +1247,9 @@ def preguntar_orquestador(
             selection_pending = (current.es_respuesta_version(consulta)
                                  and not documentos_adjuntos and principal()['role'] == 'normal')
             attached = current.documentos_en_alcance()
-            lectura_turno = None if selection_pending else current.interpretar_turno(consulta)
+            lectura_turno = (None if selection_pending else
+                             current.interpretar_turno(consulta, documentos_adjuntos=documentos_adjuntos)
+                             if documentos_adjuntos else current.interpretar_turno(consulta))
             turn = (lectura_turno or {}).get('turno', {})
             intent = current.interpretar_apertura(consulta, lectura_turno).get('slots', {}).get('intencion_apertura')
             target = _requisito_documental_solicitado(consulta, getattr(current, '_ultimo_requisito_seleccionado', None))
@@ -1535,6 +1568,11 @@ def preguntar_orquestador(
         "pasos": pasos,
         "agentes": agentes,
         "herramientas": nombres or invocadas,
+        "estados_adjuntos": [
+            {'referencia': item['documento_id'],
+             'estado': 'Procesado' if item.get('decision') == 'reconocido' else 'No verificable'}
+            for item in (estado_grafo.get('expediente') or {}).get('admision_semantica', [])
+        ],
         "fuentes": fuentes,
         "alertas": alertas,
         "sql": sql,

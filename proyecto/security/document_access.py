@@ -22,6 +22,15 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 
 from proyecto.security import local_auth as auth
+
+
+class UnverifiableDocumentScope(PermissionError):
+    """El archivo puede estar registrado, pero los datos no acreditan su alcance.
+
+    Sigue siendo una denegación de seguridad, nunca autorización implícita.
+    """
+
+
 _IO_HELD = ContextVar('document_io_held', default=False)
 
 
@@ -163,6 +172,13 @@ def store_upload(content: bytes, suffix: str, name: str) -> str:
         raise ValueError('Formato o tamano documental no permitido.')
     data = auth._read()
     session = _session(data)
+    digest = hashlib.sha256(content).hexdigest()
+    for reference, entry in session.get('documents', {}).items():
+        if (entry.get('binding') == scope and not entry.get('delete_pending')
+                and entry.get('sha256') == digest
+                and Path(entry['path']).suffix.lower() == suffix.lower()):
+            _authorize_file(data, reference)
+            return reference
     identifier = 'doc_' + secrets.token_hex(24)
     root = auth.ROOT.absolute() / 'documents' / scope
     _registered_path(identifier, {'path': str(root / (identifier + suffix.lower())), 'binding': scope})
@@ -172,7 +188,7 @@ def store_upload(content: bytes, suffix: str, name: str) -> str:
         stream.write(content)
     session.setdefault('documents', {})[identifier] = {
         'path': str(path), 'binding': scope, 'name': Path(name).name,
-        'sha256': hashlib.sha256(content).hexdigest(),
+        'sha256': digest,
     }
     auth._write(data)
     return identifier
@@ -182,6 +198,11 @@ def store_upload(content: bytes, suffix: str, name: str) -> str:
 def authorize_file(reference: str) -> tuple[str, dict]:
     # Verificar el registro ANTES de stat/open/read del documento.
     data = auth._read()
+    return _authorize_file(data, reference)
+
+
+def _authorize_file(data: dict, reference: str) -> tuple[str, dict]:
+    """Validación común bajo el bloqueo del registro, incluso al reutilizar bytes."""
     identifier, entry = _entry(data, reference)
     path = _registered_path(identifier, entry)
     root = (auth.ROOT / 'documents' / entry['binding']).resolve()
@@ -206,16 +227,37 @@ def authorize_content(text: str):
     for match in re.finditer(r'\b(cuenta|cliente)(?=[ \t:\n|\d*x#-]|$)([ \t]*[:|]?)[ \t]*', normalized):
         value = re.split(r'[\n|;]', normalized[match.end():], maxsplit=1)[0].strip()
         line_prefix = normalized[:match.start()].rsplit('\n', 1)[-1].strip(' #*_`|-')
-        if not value and line_prefix in {'', 'numero de', 'no. de'}:
-            raise PermissionError('Identificador protegido sin limites verificables.')
+        descriptive_value = value.lstrip(' -–—')
+        if (line_prefix in {'estado de', 'tipo de'}
+                and (not descriptive_value or descriptive_value[0].isalpha())):
+            # Título/perfil del documento, no un número de cuenta. Otros campos
+            # de la misma línea siguen recorriéndose y verificándose por separado.
+            continue
+        separated = any(c in match[2] for c in ':|')
+        if not separated and (line_prefix in {'', 'numero de', 'no. de'}
+                              or ':' in line_prefix or '|' in line_prefix):
+            # Etiquetas calificadas (p. ej. «Cuenta bancaria:»). El calificador
+            # delimita el campo, pero nunca acredita titularidad.
+            # Algunos lectores unen varios campos en un mismo renglón.
+            tail = normalized[match.end():].partition(chr(10))[0]
+            for separator in (':', '|'):
+                if separator not in tail:
+                    continue
+                qualifier, remainder = tail.split(separator, 1)
+                if 0 < len(qualifier) <= 64 and ''.join(qualifier.split()).isalpha():
+                    value = re.split('[|;]', remainder, maxsplit=1)[0].strip()
+                    separated = True
+                    break
+        if not value and (separated or line_prefix in {'', 'numero de', 'no. de'}):
+            raise UnverifiableDocumentScope('Identificador protegido sin limites verificables.')
         prefixed = bool(re.match(r'^(?:numero|num\.?|nro\.?|no\.?|n[°º])[ \t:]', value))
         if prefixed:
             value = re.sub(r'^(?:numero|num\.?|nro\.?|no\.?|n[°º])[ \t:]*', '', value)
         if re.match(r'^\d+\b', value):
             number = re.match(r'\d+', value)[0]
             auth.authorize_request(f'{match[1]} {number}')
-        elif (prefixed or any(c in match[2] for c in ':|') or re.match(r'^(?:[*x#-]+|[a-z]+[-_]*\d|demo[-_])', value)):
-            raise PermissionError('Titularidad de un identificador protegido no verificable.')
+        elif (prefixed or separated or re.match(r'^(?:[*x#-]+|[a-z]+[-_]*\d|demo[-_])', value)):
+            raise UnverifiableDocumentScope('Titularidad de un identificador protegido no verificable.')
 
 
 def extract_authorized(reference: str, modo: str = 'auto', paginas: str | None = None):

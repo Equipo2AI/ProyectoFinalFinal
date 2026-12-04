@@ -325,9 +325,21 @@ html, body, .stApp { background-color: var(--papel) !important; }
   align-items: stretch !important;
   gap: 0 !important;
   scrollbar-width: thin;
-  scrollbar-color: rgba(236, 240, 244, 0.2) transparent;
+  scrollbar-color: var(--borde) transparent;
   -ms-overflow-style: auto;
+  overscroll-behavior: contain;
 }
+.st-key-chat_scroll::-webkit-scrollbar { width: 6px; }
+.st-key-chat_scroll > * { flex-shrink: 0 !important; }
+.adjuntos-chat { display: flex; flex-direction: column; gap: 6px; margin-top: 8px;
+  width: 100%; max-width: 420px; }
+.adjunto-chat { border: 1px solid var(--borde); border-radius: 8px; padding: 4px 8px;
+  display: flex; align-items: center; gap: 8px; background: var(--papel); color: var(--tinta);
+  font-size: 13px; line-height: 1.4; min-width: 0; max-width: 100%; }
+.adjunto-icono { font-size: 19px; flex: none; }
+.adjunto-detalle { display: flex; flex-direction: column; min-width: 0; }
+.adjunto-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adjunto-estado { color: var(--tenue); font-size: 11px; }
 .st-key-chat_scroll:has(.hero) { justify-content: center; }
 .st-key-chat_scroll:has([data-testid="stChatMessage"]) .st-key-chat_empty {
   display: none !important;
@@ -517,6 +529,7 @@ html, body, .stApp { background-color: var(--papel) !important; }
 }
 [data-testid="stChatMessageContent"] [data-testid="stMarkdownContainer"],
 [data-testid="stChatMessageContent"] [data-testid="stMarkdownContainer"] > * {
+  color: var(--tinta-2);
   margin-top: 0 !important;
   margin-bottom: 0 !important;
 }
@@ -526,8 +539,11 @@ html, body, .stApp { background-color: var(--papel) !important; }
 }
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"])
   [data-testid="stChatMessageContent"] {
-  background: var(--tinta);
-  border-color: var(--tinta);
+  background: var(--papel-2);
+  color: var(--tinta);
+  border-color: var(--borde);
+  min-width: 0;
+  max-width: min(100%, 560px);
   border-radius: 18px 18px 6px 18px;
   box-shadow: 0 18px 40px -30px rgba(0, 0, 0, 0.65);
 }
@@ -542,9 +558,10 @@ html, body, .stApp { background-color: var(--papel) !important; }
   [data-testid="stChatMessageContent"] p,
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"])
   [data-testid="stChatMessageContent"] strong {
-  color: var(--inverso);
+  color: var(--tinta);
 }
 [data-testid="stChatMessageContent"] strong { color: var(--tinta); font-weight: 600; }
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color: var(--tenue); }
 [data-testid="stChatMessageContent"] img {
   display: block;
   max-width: 100%;

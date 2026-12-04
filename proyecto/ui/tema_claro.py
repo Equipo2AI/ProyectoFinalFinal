@@ -84,10 +84,7 @@ AJUSTES_CLARO: tuple[tuple[str, str], ...] = (
         '  box-shadow: 0 18px 40px -30px rgba(0, 0, 0, 0.65);',
         '  box-shadow: 0 18px 40px -30px rgba(23, 25, 35, 0.55);',
     ),
-    (
-        '  color: var(--inverso);',
-        '  color: #F8F4EC;',
-    ),
+    # La burbuja USER usa ahora --papel-2 y --tinta, definidos por cada tema.
     (
         '  background-color: rgba(236, 240, 244, 0.07);',
         '  background-color: rgba(255, 255, 255, 0.70);',
